@@ -26,6 +26,8 @@ export async function authMiddleware(
       next(error);
       return;
     }
-    next(new AppError("Token autentikasi tidak valid atau kedaluwarsa", 401, "INVALID_TOKEN"));
+    console.error("[authMiddleware] verifyIdToken error:", error);
+    const detail = error instanceof Error ? error.message : String(error);
+    next(new AppError(`Token autentikasi tidak valid atau kedaluwarsa (${detail})`, 401, "INVALID_TOKEN"));
   }
 }

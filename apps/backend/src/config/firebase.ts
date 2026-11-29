@@ -7,12 +7,16 @@ import { AppError } from "../utils/AppError.js";
 
 export function normalizePrivateKey(rawKey?: string): string | undefined {
   if (!rawKey) return undefined;
-  return rawKey.replace(/\\n/g, "\n").trim();
+  let key = rawKey.trim();
+  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+    key = key.slice(1, -1);
+  }
+  return key.replace(/\\n/g, "\n").trim();
 }
 
 export function isFirebaseAdminConfigured(): boolean {
   const env = loadEnvironment();
-  if (env.USE_FIREBASE_EMULATOR) {
+  if (env.USE_FIREBASE_EMULATOR && env.NODE_ENV !== "production") {
     return true;
   }
   return Boolean(
@@ -29,7 +33,7 @@ export function getFirebaseAdminApp(): App {
 
   const env = loadEnvironment();
 
-  if (env.USE_FIREBASE_EMULATOR) {
+  if (env.USE_FIREBASE_EMULATOR && env.NODE_ENV !== "production") {
     process.env.FIRESTORE_EMULATOR_HOST = env.FIRESTORE_EMULATOR_HOST;
     process.env.FIREBASE_AUTH_EMULATOR_HOST = env.FIREBASE_AUTH_EMULATOR_HOST;
     process.env.FIREBASE_STORAGE_EMULATOR_HOST = env.FIREBASE_STORAGE_EMULATOR_HOST;
