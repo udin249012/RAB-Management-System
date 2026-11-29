@@ -4,7 +4,7 @@
     "backend": {
       "root": "apps/backend",
       "framework": "express",
-      "entrypoint": "vercel-entry.cjs",
+      "entrypoint": "src/app.ts",
       "buildCommand": "pnpm --filter @rab/backend... build"
     },
     "frontend": {
