@@ -13,8 +13,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@rab/shared-types": "workspace:*",
-    "@rab/shared-validation": "workspace:*",
     "@vercel/blob": "^0.27.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -29,6 +27,8 @@
   },
   "devDependencies": {
     "@rab/shared-config": "workspace:*",
+    "@rab/shared-types": "workspace:*",
+    "@rab/shared-validation": "workspace:*",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.1",
     "@types/multer": "^1.4.12",
