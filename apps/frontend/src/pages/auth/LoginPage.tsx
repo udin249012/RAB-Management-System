@@ -23,7 +23,6 @@ import {
 import { toast } from "sonner";
 import { loginFormSchema, type LoginFormInput } from "@rab/shared-validation";
 import { useTheme } from "@/app/providers/ThemeProvider";
-import { Construction3DCanvas } from "@/features/authentication/Construction3DCanvas";
 import { ForgotPasswordModal } from "@/features/authentication/ForgotPasswordModal";
 import { useAuthStore } from "@/features/authentication/authStore";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/services/firebase";
@@ -115,25 +114,30 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col justify-between items-center p-4 sm:p-6 overflow-x-hidden overflow-y-auto select-none">
-      {/* Background 3D Three.js: Pembangunan Gedung & 2 Tower Crane (Full-Screen) */}
-      <Construction3DCanvas blueTone="royal" className="fixed inset-0 z-0 pointer-events-auto" />
+    <div className="relative min-h-screen w-full flex flex-col justify-between items-center p-4 sm:p-6 bg-slate-50 dark:bg-slate-950 text-foreground overflow-x-hidden overflow-y-auto">
+      {/* Subtle Background Glows */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[42rem] h-[26rem] rounded-full bg-blue-500/10 blur-3xl dark:bg-blue-600/10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed -bottom-32 left-1/2 -translate-x-1/2 w-[38rem] h-[24rem] rounded-full bg-sky-400/10 blur-3xl dark:bg-sky-600/10"
+      />
 
-      {/* Grid Blueprint & Vignette Halus */}
-      <div className="fixed inset-0 blueprint-grid pointer-events-none opacity-20 z-0" />
-      <div className="fixed inset-0 bg-gradient-to-t from-[#092054]/75 via-transparent to-[#092054]/30 pointer-events-none z-0" />
-
-      {/* Top Header: Logo RAB Management System & Theme Toggle */}
-      <header className="relative z-10 w-full max-w-5xl flex items-center justify-between gap-3 pt-2 sm:pt-4 pointer-events-auto">
-        <div className="hud-glass rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground shadow-md flex items-center justify-center border border-blue-400/40">
-            <Building2 className="w-4 h-4" />
+      {/* Top Header Row */}
+      <header className="relative z-10 w-full max-w-5xl flex items-center justify-between gap-3 pt-2 sm:pt-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground shadow-sm flex items-center justify-center border border-primary/20">
+            <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-sm font-bold tracking-tight text-white leading-tight">
+            <p className="text-sm font-bold tracking-tight leading-tight">
               RAB Management System
             </p>
-            <p className="text-[11px] text-sky-200/80 font-medium">Portal Internal Perusahaan</p>
+            <p className="text-[11px] text-muted-foreground font-medium">
+              Portal Internal Perusahaan
+            </p>
           </div>
         </div>
 
@@ -143,11 +147,11 @@ export function LoginPage() {
           size="sm"
           onClick={toggleTheme}
           aria-label={theme === "light" ? "Aktifkan mode gelap" : "Aktifkan mode terang"}
-          className="hud-glass text-white border-white/20 hover:bg-white/15 rounded-xl gap-1.5"
+          className="gap-1.5 rounded-2xl border-border hover:bg-muted"
         >
           {theme === "light" ? (
             <>
-              <Moon className="h-3.5 w-3.5 text-amber-300" />
+              <Moon className="h-3.5 w-3.5 text-slate-700" />
               <span className="text-xs font-medium">Mode Gelap</span>
             </>
           ) : (
@@ -159,17 +163,17 @@ export function LoginPage() {
         </Button>
       </header>
 
-      {/* Center: Kartu Login Bersih di Tengah Layar */}
-      <main className="relative z-10 w-full max-w-md mx-auto my-auto py-6 pointer-events-auto">
-        <div className="rounded-[28px] p-6 sm:p-8 space-y-5 bg-white/95 text-slate-900 shadow-2xl backdrop-blur-2xl border border-white/50 dark:bg-slate-900/90 dark:text-slate-100 dark:border-white/15">
+      {/* Center: Clean Centered Login Card */}
+      <main className="relative z-10 w-full max-w-md mx-auto my-auto py-8">
+        <div className="rounded-[24px] p-6 sm:p-8 space-y-5 bg-card text-card-foreground border border-border shadow-xl">
           <div className="text-center space-y-1">
-            <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center mx-auto mb-3 border border-blue-400/40">
+            <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground shadow-md shadow-primary/25 flex items-center justify-center mx-auto mb-3">
               <Building2 className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight">
               Masuk ke Sistem
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Kelola Rencana Anggaran Biaya proyek secara presisi dan terpusat.
             </p>
           </div>
@@ -193,17 +197,15 @@ export function LoginPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-1.5">
-              <Label htmlFor="email" className="text-slate-800 dark:text-slate-200 font-medium">
-                Email Administrator
-              </Label>
+              <Label htmlFor="email">Email Administrator</Label>
               <div className="relative">
-                <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
+                <Mail className="h-4 w-4 text-muted-foreground absolute left-3 top-3" />
                 <Input
                   id="email"
                   type="email"
                   autoComplete="email"
                   placeholder="admin@perusahaan.co.id"
-                  className="pl-9 rounded-[14px] border-slate-200 bg-white/80 dark:border-slate-700 dark:bg-slate-800/80"
+                  className="pl-9 rounded-[14px]"
                   {...register("email")}
                 />
               </div>
@@ -214,9 +216,7 @@ export function LoginPage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-slate-800 dark:text-slate-200 font-medium">
-                  Password
-                </Label>
+                <Label htmlFor="password">Password</Label>
                 <button
                   type="button"
                   onClick={() => setForgotOpen(true)}
@@ -226,20 +226,20 @@ export function LoginPage() {
                 </button>
               </div>
               <div className="relative">
-                <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
+                <Lock className="h-4 w-4 text-muted-foreground absolute left-3 top-3" />
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   placeholder="Masukkan password"
-                  className="pl-9 pr-10 rounded-[14px] border-slate-200 bg-white/80 dark:border-slate-700 dark:bg-slate-800/80"
+                  className="pl-9 pr-10 rounded-[14px]"
                   {...register("password")}
                 />
                 <button
                   type="button"
                   aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                  className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -254,16 +254,16 @@ export function LoginPage() {
                 type="checkbox"
                 checked={rememberSession}
                 onChange={(e) => setRememberSession(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-4 w-4 rounded border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
-              <span className="text-xs text-slate-600 dark:text-slate-300">
+              <span className="text-xs text-muted-foreground">
                 Ingat sesi di perangkat ini
               </span>
             </label>
 
             <Button
               type="submit"
-              className="w-full h-11 rounded-[14px] font-semibold shadow-md bg-blue-600 hover:bg-blue-700 text-white"
+              className="w-full h-11 rounded-[14px] font-semibold shadow-sm"
               disabled={submitting || googleSubmitting}
             >
               {submitting ? "Memverifikasi Sesi..." : "Masuk sebagai Admin"}
@@ -271,11 +271,11 @@ export function LoginPage() {
           </form>
 
           <div className="relative flex items-center py-0.5">
-            <div className="flex-1 border-t border-slate-200 dark:border-slate-700" />
-            <span className="px-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <div className="flex-1 border-t border-border" />
+            <span className="px-3 text-[11px] font-medium text-muted-foreground">
               Atau masuk dengan
             </span>
-            <div className="flex-1 border-t border-slate-200 dark:border-slate-700" />
+            <div className="flex-1 border-t border-border" />
           </div>
 
           <Button
@@ -283,7 +283,7 @@ export function LoginPage() {
             variant="outline"
             onClick={handleGoogleSignIn}
             disabled={submitting || googleSubmitting}
-            className="w-full h-11 rounded-[14px] border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-medium hover:bg-slate-50 dark:hover:bg-slate-700 gap-2.5 shadow-sm"
+            className="w-full h-11 rounded-[14px] border-border hover:bg-muted font-medium gap-2.5 shadow-sm"
           >
             <svg
               aria-hidden="true"
@@ -311,7 +311,7 @@ export function LoginPage() {
             <span>{googleSubmitting ? "Menghubungkan Google..." : "Masuk dengan Google"}</span>
           </Button>
 
-          <div className="pt-1 flex items-center justify-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="pt-1 flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
             <span>Koneksi Terenkripsi · Sesi Administrator Terpusat</span>
           </div>
@@ -319,8 +319,8 @@ export function LoginPage() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 w-full max-w-md text-center py-2 pointer-events-auto">
-        <p className="text-xs text-sky-100/70 font-medium">
+      <footer className="relative z-10 w-full max-w-md text-center py-3">
+        <p className="text-xs text-muted-foreground">
           © 2026 RAB Management System · Internal Enterprise Portal
         </p>
       </footer>

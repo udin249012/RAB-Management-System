@@ -1,1 +1,3 @@
-export { Construction3DCanvas, Construction3DCanvas as ArchitecturalShowcaseCanvas } from "./Construction3DCanvas";
+export function ArchitecturalShowcaseCanvas() {
+  return null;
+}
