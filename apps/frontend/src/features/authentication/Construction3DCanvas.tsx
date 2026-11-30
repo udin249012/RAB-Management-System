@@ -1,16 +1,7 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 export type BlueTone = "royal" | "sky" | "navy";
-export type CameraPresetKey = "aerial" | "core" | "facade" | "street" | "top";
-
-const CAM_PRESETS: Record<CameraPresetKey, { pos: [number, number, number]; target: [number, number, number] }> = {
-  aerial: { pos: [-17.5, 14.5, 20.5], target: [0.2, 6.2, 0.0] },
-  core: { pos: [11.5, 17.5, 12.5], target: [0.5, 11.2, 0.0] },
-  facade: { pos: [-11.0, 6.2, 13.0], target: [-1.2, 4.5, 1.2] },
-  street: { pos: [-15.5, 3.2, 17.0], target: [0.2, 6.0, 0.0] },
-  top: { pos: [0.2, 34.0, 10.0], target: [0.0, 2.0, 0.0] },
-};
 
 function clamp01(v: number) {
   return Math.max(0, Math.min(1, v));
@@ -101,58 +92,13 @@ interface CraneInstance {
 }
 
 interface Construction3DCanvasProps {
-  showHud?: boolean;
-  onToggleHud?: (visible: boolean) => void;
+  blueTone?: BlueTone;
+  className?: string;
 }
 
-export function Construction3DCanvas({ showHud = true, onToggleHud }: Construction3DCanvasProps) {
+export function Construction3DCanvas({ blueTone = "royal", className = "" }: Construction3DCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const [mode, setMode] = useState<"live" | "timelapse">("live");
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [speed, setSpeed] = useState<number>(1.0);
-  const [progress, setProgress] = useState<number>(68.0);
-  const [blueTone, setBlueTone] = useState<BlueTone>("royal");
-  const [autoOrbit, setAutoOrbit] = useState<boolean>(true);
-  const [activeCam, setActiveCam] = useState<CameraPresetKey>("aerial");
-  const [hudVisible, setHudVisible] = useState<boolean>(showHud);
-
-  // References to keep animation loop & controls synced without re-init
-  const stateRef = useRef({
-    mode,
-    isPlaying,
-    speed,
-    progress,
-    autoOrbit,
-    blueTone,
-    setCamFn: (_pos: [number, number, number], _target: [number, number, number], _immediate?: boolean) => {},
-    applyToneFn: (_tone: BlueTone) => {},
-    applyProgressFn: (_p: number) => {},
-  });
-
-  // Keep stateRef up to date
-  useEffect(() => {
-    stateRef.current.mode = mode;
-    stateRef.current.isPlaying = isPlaying;
-    stateRef.current.speed = speed;
-    stateRef.current.progress = progress;
-    stateRef.current.autoOrbit = autoOrbit;
-    stateRef.current.blueTone = blueTone;
-  }, [mode, isPlaying, speed, progress, autoOrbit, blueTone]);
-
-  useEffect(() => {
-    setHudVisible(showHud);
-  }, [showHud]);
-
-  const toggleHudVisibility = useCallback(() => {
-    setHudVisible((prev) => {
-      const next = !prev;
-      onToggleHud?.(next);
-      return next;
-    });
-  }, [onToggleHud]);
-
-  // Main Three.js Scene Setup & Lifecycle
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -165,13 +111,13 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
         powerPreference: "high-performance",
       });
     } catch {
-      // In environments where WebGL is not supported (e.g. tests), gracefully abort
+      // In environments where WebGL is not supported (e.g. headless tests), gracefully return
       return;
     }
 
     const scene = new THREE.Scene();
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
+    const width = container.clientWidth || 600;
+    const height = container.clientHeight || 800;
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.2, 180);
 
@@ -224,10 +170,10 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
     const matBeacon = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 3.0 });
 
     // Lights
-    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a8a, 0.95);
+    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a8a, blueTone === "sky" ? 1.05 : blueTone === "navy" ? 0.7 : 0.95);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffaf0, 1.65);
+    const sunLight = new THREE.DirectionalLight(0xfffaf0, blueTone === "sky" ? 1.9 : blueTone === "navy" ? 1.4 : 1.65);
     sunLight.position.set(22, 30, 18);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 1024;
@@ -476,7 +422,7 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
     const craneFrontR = createTowerCrane(8.8, 2.2, 17.2, 11.4, 2.85, "beam");
     const craneBackL = createTowerCrane(-8.6, -3.4, 15.0, 10.2, -0.45, "panel");
 
-    // Progress applicator
+    // Fixed realistic progress (approx 68% construction phase)
     const applyProgress = (p: number) => {
       const pf = rp(p, 0, 12);
       foundSlab.visible = pf > 0.01;
@@ -508,27 +454,7 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
       topCoreGroup.scale.y = Math.max(0.01, cP);
     };
 
-    stateRef.current.applyProgressFn = applyProgress;
-    applyProgress(stateRef.current.progress);
-
-    // Apply Lighting according to blue tone
-    const applyTone = (tone: BlueTone) => {
-      if (tone === "sky") {
-        sunLight.intensity = 1.9;
-        hemiLight.intensity = 1.05;
-        matWorkGlow.emissiveIntensity = 0.25;
-      } else if (tone === "navy") {
-        sunLight.intensity = 1.4;
-        hemiLight.intensity = 0.7;
-        matWorkGlow.emissiveIntensity = 1.35;
-      } else {
-        sunLight.intensity = 1.65;
-        hemiLight.intensity = 0.95;
-        matWorkGlow.emissiveIntensity = 0.45;
-      }
-    };
-    stateRef.current.applyToneFn = applyTone;
-    applyTone(stateRef.current.blueTone);
+    applyProgress(68.0);
 
     // Camera Orbit Controller
     const camState = {
@@ -552,8 +478,8 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
         camState.spherical.copy(camState.desiredSpherical);
       }
     };
-    stateRef.current.setCamFn = setCam;
-    setCam(CAM_PRESETS.aerial.pos, CAM_PRESETS.aerial.target, true);
+    // Default Aerial Iso Preset
+    setCam([-17.5, 14.5, 20.5], [0.2, 6.2, 0.0], true);
 
     const clampCam = () => {
       camState.desiredSpherical.phi = Math.max(0.14, Math.min(Math.PI * 0.48, camState.desiredSpherical.phi));
@@ -630,17 +556,24 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
     canvasDom.addEventListener("touchstart", onTouchStart, { passive: true });
     canvasDom.addEventListener("touchmove", onTouchMove, { passive: true });
 
-    const onResize = () => {
-      if (!container || !renderer) return;
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || window.innerHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+    // Handle container resize dynamically via ResizeObserver
+    const resizeHandler = (w: number, h: number) => {
+      if (w > 0 && h > 0 && renderer) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
     };
-    window.addEventListener("resize", onResize);
 
-    // Animation loop
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width: w, height: h } = entry.contentRect;
+        resizeHandler(w, h);
+      }
+    });
+    ro.observe(container);
+
+    // Animation loop (Live Cranes & Smooth Auto-Orbit)
     const clock = new THREE.Clock();
     let animId = 0;
 
@@ -649,35 +582,25 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
 
-      const cur = stateRef.current;
-      if (cur.isPlaying) {
-        if (cur.mode === "timelapse") {
-          let np = cur.progress + dt * 6.5 * cur.speed;
-          if (np > 100) np = 0;
-          cur.progress = np;
-          setProgress(np);
-          applyProgress(np);
-        }
+      // Live Crane Animation
+      craneFrontR.top.rotation.y = craneFrontR.baseYaw + Math.sin(t * 0.32) * 0.32;
+      craneFrontR.trolley.position.x = 6.4 + Math.sin(t * 0.5) * 2.0;
+      const h1 = 2.2 + Math.abs(Math.sin(t * 0.72)) * 2.2;
+      craneFrontR.cableGroup.scale.y = h1;
+      craneFrontR.hookAssembly.position.y = -h1;
 
-        craneFrontR.top.rotation.y = craneFrontR.baseYaw + Math.sin(t * 0.32 * cur.speed) * 0.32;
-        craneFrontR.trolley.position.x = 6.4 + Math.sin(t * 0.5 * cur.speed) * 2.0;
-        const h1 = 2.2 + Math.abs(Math.sin(t * 0.72 * cur.speed)) * 2.2;
-        craneFrontR.cableGroup.scale.y = h1;
-        craneFrontR.hookAssembly.position.y = -h1;
+      craneBackL.top.rotation.y = craneBackL.baseYaw + Math.cos(t * 0.28) * 0.32;
+      craneBackL.trolley.position.x = 5.6 + Math.cos(t * 0.44) * 1.6;
+      const h2 = 1.9 + Math.abs(Math.cos(t * 0.65)) * 1.6;
+      craneBackL.cableGroup.scale.y = h2;
+      craneBackL.hookAssembly.position.y = -h2;
 
-        craneBackL.top.rotation.y = craneBackL.baseYaw + Math.cos(t * 0.28 * cur.speed) * 0.32;
-        craneBackL.trolley.position.x = 5.6 + Math.cos(t * 0.44 * cur.speed) * 1.6;
-        const h2 = 1.9 + Math.abs(Math.cos(t * 0.65 * cur.speed)) * 1.6;
-        craneBackL.cableGroup.scale.y = h2;
-        craneBackL.hookAssembly.position.y = -h2;
-
-        pumpPivot.rotation.y = Math.sin(t * 0.65 * cur.speed) * 0.55;
-      }
-
+      pumpPivot.rotation.y = Math.sin(t * 0.65) * 0.55;
       matBeacon.emissiveIntensity = Math.max(0.25, 1.5 + Math.sin(t * 5.2) * 2.5);
 
-      if (cur.autoOrbit && !camState.isDragging) {
-        camState.desiredSpherical.theta += dt * 0.14;
+      // Auto-Orbit when user is not actively dragging
+      if (!camState.isDragging) {
+        camState.desiredSpherical.theta += dt * 0.12;
       }
 
       camState.target.lerp(camState.desiredTarget, 0.08);
@@ -696,7 +619,7 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
 
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener("resize", onResize);
+      ro.disconnect();
       canvasDom.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
@@ -722,48 +645,8 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [blueTone]);
 
-  // Handlers for controls
-  const handleProgressChange = (val: number) => {
-    setProgress(val);
-    stateRef.current.progress = val;
-    stateRef.current.applyProgressFn(val);
-  };
-
-  const handleToneChange = (tone: BlueTone) => {
-    setBlueTone(tone);
-    stateRef.current.applyToneFn(tone);
-  };
-
-  const handleCamSelect = (key: CameraPresetKey) => {
-    setActiveCam(key);
-    const p = CAM_PRESETS[key];
-    if (p) {
-      stateRef.current.setCamFn(p.pos, p.target, false);
-    }
-  };
-
-  // Phase computation
-  let phaseNum = "LIVE";
-  let phaseDesc = "Fokus Bangunan & 2 Tower Crane · Latar Biru Bersih";
-  if (mode === "timelapse") {
-    if (progress >= 92) {
-      phaseNum = "04";
-      phaseDesc = "Fase 4: Fasad Kaca Curtain Wall Penuh";
-    } else if (progress >= 56) {
-      phaseNum = "03";
-      phaseDesc = "Fase 3: Fasad Kaca & Inti Core Atas";
-    } else if (progress >= 12) {
-      phaseNum = "02";
-      phaseDesc = "Fase 2: Struktur Kolom & Lantai Bertingkat";
-    } else {
-      phaseNum = "01";
-      phaseDesc = "Fase 1: Pondasi Gedung & Basemen";
-    }
-  }
-
-  // Radial Background style
   const bgStyle =
     blueTone === "sky"
       ? "radial-gradient(circle at 60% 35%, #60a5fa 0%, #2563eb 58%, #1d4ed8 100%)"
@@ -772,199 +655,11 @@ export function Construction3DCanvas({ showHud = true, onToggleHud }: Constructi
         : "radial-gradient(circle at 60% 35%, #2563eb 0%, #13409c 55%, #092054 100%)";
 
   return (
-    <>
-      {/* 3D Canvas Container */}
-      <div
-        ref={containerRef}
-        className="fixed inset-0 w-full h-full cursor-grab active:cursor-grabbing transition-all duration-500 z-0 select-none"
-        style={{ background: bgStyle }}
-      />
-
-      {/* Top Floating HUD */}
-      <div
-        className={`fixed top-4 left-4 right-4 z-20 flex flex-wrap items-start justify-between gap-2.5 pointer-events-none transition-all duration-300 ${
-          hudVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-4 pointer-events-none"
-        }`}
-      >
-        <div className="hud-glass pointer-events-auto rounded-2xl px-4 py-2.5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0">
-            <span className="text-xs font-bold text-amber-300">{phaseNum}</span>
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-sm font-semibold text-white leading-tight">
-                Animasi 3D Gedung &amp; Tower Crane
-              </h1>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                {Math.round(progress)}%
-              </span>
-            </div>
-            <p className="text-[11px] text-sky-200/80 mt-0.5">{phaseDesc}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
-          {/* Mode switch */}
-          <div className="hud-glass rounded-xl p-1 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("live");
-                handleProgressChange(68.0);
-              }}
-              className={`pill-amber px-2.5 py-1.5 rounded-lg text-xs font-medium border border-transparent ${
-                mode === "live" ? "active" : "text-slate-300 hover:text-white"
-              }`}
-            >
-              Live Crane
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("timelapse");
-                if (progress > 95) handleProgressChange(0);
-                setIsPlaying(true);
-              }}
-              className={`pill-amber px-2.5 py-1.5 rounded-lg text-xs font-medium border border-transparent ${
-                mode === "timelapse" ? "active" : "text-slate-300 hover:text-white"
-              }`}
-            >
-              Timelapse 0–100%
-            </button>
-          </div>
-
-          {/* Blue theme selector */}
-          <div className="hud-glass rounded-xl p-1 flex items-center gap-1">
-            {(
-              [
-                { key: "royal", label: "Biru Korporat" },
-                { key: "sky", label: "Biru Langit" },
-                { key: "navy", label: "Biru Navy" },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => handleToneChange(t.key)}
-                className={`pill-amber px-2.5 py-1.5 rounded-lg text-xs font-medium border border-transparent ${
-                  blueTone === t.key ? "active" : "text-slate-300 hover:text-white"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Auto orbit button */}
-          <button
-            type="button"
-            onClick={() => setAutoOrbit((prev) => !prev)}
-            className="hud-glass rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 transition flex items-center gap-1.5"
-          >
-            <span
-              className={`w-2 h-2 rounded-full transition-all ${
-                autoOrbit ? "bg-amber-400 shadow-[0_0_8px_#f59e0b]" : "bg-slate-500"
-              }`}
-            />
-            <span>Auto Orbit</span>
-          </button>
-
-          {/* Hide UI button */}
-          <button
-            type="button"
-            onClick={toggleHudVisibility}
-            className="hud-glass rounded-xl px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10 transition"
-          >
-            Sembunyikan UI
-          </button>
-        </div>
-      </div>
-
-      {/* Show UI toggle button when HUD is hidden */}
-      {!hudVisible && (
-        <button
-          type="button"
-          onClick={toggleHudVisibility}
-          className="fixed top-4 right-4 z-30 hud-glass rounded-xl px-3.5 py-2 text-xs font-medium text-white hover:bg-white/15 transition shadow-lg"
-        >
-          Tampilkan UI
-        </button>
-      )}
-
-      {/* Bottom Floating Timeline & Camera Bar */}
-      <div
-        className={`fixed bottom-4 left-4 right-4 z-20 max-w-5xl mx-auto pointer-events-none transition-all duration-300 ${
-          hudVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6 pointer-events-none"
-        }`}
-      >
-        <div className="hud-glass pointer-events-auto rounded-2xl px-4 py-3 flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setIsPlaying((prev) => !prev)}
-              className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold transition shrink-0 shadow-md"
-            >
-              {isPlaying ? "Pause" : "Play"}
-            </button>
-            <div className="flex-1 min-w-[160px] flex items-center gap-2.5">
-              <span className="text-[11px] text-sky-200/80 shrink-0 font-medium">Progres</span>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                step="0.2"
-                value={progress}
-                onChange={(e) => handleProgressChange(parseFloat(e.target.value))}
-                className="hud-slider w-full cursor-pointer"
-                aria-label="Timeline Progres Konstruksi"
-              />
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              {([0.5, 1, 2] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSpeed(s)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-medium border border-transparent transition ${
-                    speed === s ? "pill-amber active" : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  {s}×
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/10">
-            <div className="flex flex-wrap items-center gap-1">
-              {(
-                [
-                  { key: "aerial", label: "Aerial Iso" },
-                  { key: "core", label: "Core & Crane" },
-                  { key: "facade", label: "Fasad Kaca" },
-                  { key: "street", label: "Low Angle" },
-                  { key: "top", label: "Top-Down" },
-                ] as const
-              ).map((c) => (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => handleCamSelect(c.key)}
-                  className={`pill-amber px-2.5 py-1 rounded-lg text-[11px] font-medium border border-transparent ${
-                    activeCam === c.key ? "active" : "text-slate-300 hover:text-white"
-                  }`}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-            <span className="text-[11px] text-sky-200/70 hidden sm:inline">
-              Drag putar · Scroll zoom · Klik kanan geser
-            </span>
-          </div>
-        </div>
-      </div>
-    </>
+    <div
+      ref={containerRef}
+      className={`absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing select-none overflow-hidden ${className}`}
+      style={{ background: bgStyle }}
+    />
   );
 }
 
