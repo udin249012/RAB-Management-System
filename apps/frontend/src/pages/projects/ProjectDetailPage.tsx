@@ -85,6 +85,23 @@ export function ProjectDetailPage() {
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
+  const projectItems = useMemo(() => rabDoc?.items ?? [], [rabDoc?.items]);
+  const grandTotalCost = rabDoc?.grandTotal ?? 0;
+  const totalVolume = useMemo(
+    () => projectItems.reduce((acc, it) => acc + (it.volume || 0), 0),
+    [projectItems],
+  );
+
+  const filteredProjectItems = useMemo(() => {
+    if (!tableSearch.trim()) return projectItems;
+    const q = tableSearch.toLowerCase();
+    return projectItems.filter(
+      (it) =>
+        it.name.toLowerCase().includes(q) ||
+        (it.sectionName && it.sectionName.toLowerCase().includes(q)),
+    );
+  }, [projectItems, tableSearch]);
+
   const fetchDetail = useCallback(async () => {
     if (!id) return;
     setLoading(true);
@@ -408,20 +425,6 @@ export function ProjectDetailPage() {
   if (error || !project) {
     return <ErrorState message={error ?? "Proyek kerja tidak ditemukan"} onRetry={fetchDetail} />;
   }
-
-  const projectItems = rabDoc?.items ?? [];
-  const grandTotalCost = rabDoc?.grandTotal ?? 0;
-  const totalVolume = projectItems.reduce((acc, it) => acc + (it.volume || 0), 0);
-
-  const filteredProjectItems = useMemo(() => {
-    if (!tableSearch.trim()) return projectItems;
-    const q = tableSearch.toLowerCase();
-    return projectItems.filter(
-      (it) =>
-        it.name.toLowerCase().includes(q) ||
-        (it.sectionName && it.sectionName.toLowerCase().includes(q)),
-    );
-  }, [projectItems, tableSearch]);
 
   return (
     <div className="space-y-6">
