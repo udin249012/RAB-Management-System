@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Sidebar } from "./Sidebar";
 
 describe("Sidebar navigation", () => {
-  it("renders all 8 main application menu items", () => {
+  it("renders all simplified core application menu items", () => {
     render(
       <MemoryRouter initialEntries={["/dashboard"]}>
         <Sidebar isMobileOpen={false} onCloseMobile={vi.fn()} />
@@ -13,12 +13,8 @@ describe("Sidebar navigation", () => {
 
     const expectedMenus = [
       "Dashboard",
-      "Data Proyek",
-      "Manajemen RAB",
-      "Katalog Material & Pekerjaan",
-      "Analisis Harga Satuan (AHSP)",
-      "Monitoring Anggaran",
-      "Laporan",
+      "Proyek Kerja",
+      "Katalog Material",
       "Pengaturan",
     ];
 

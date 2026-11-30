@@ -9,13 +9,7 @@ import { LoginPage } from "@/pages/auth/LoginPage";
 const DashboardPage = lazy(() => import("@/pages/dashboard/DashboardPage"));
 const ProjectsPage = lazy(() => import("@/pages/projects/ProjectsPage"));
 const ProjectDetailPage = lazy(() => import("@/pages/projects/ProjectDetailPage"));
-const RabListPage = lazy(() => import("@/pages/rab/RabListPage"));
-const RabEditorPage = lazy(() => import("@/pages/rab/RabEditorPage"));
-const RabDetailPage = lazy(() => import("@/pages/rab/RabDetailPage"));
 const CatalogPage = lazy(() => import("@/pages/catalog/CatalogPage"));
-const AhspPage = lazy(() => import("@/pages/ahsp/AhspPage"));
-const MonitoringPage = lazy(() => import("@/pages/monitoring/MonitoringPage"));
-const ReportsPage = lazy(() => import("@/pages/reports/ReportsPage"));
 const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
 
 function LazyPage({ children }: { children: React.ReactNode }) {
@@ -57,38 +51,8 @@ export function AppRouter() {
                 </LazyPage>
               }
             />
-            <Route
-              path="/rab"
-              element={
-                <LazyPage>
-                  <RabListPage />
-                </LazyPage>
-              }
-            />
-            <Route
-              path="/rab/new"
-              element={
-                <LazyPage>
-                  <RabEditorPage />
-                </LazyPage>
-              }
-            />
-            <Route
-              path="/rab/:id"
-              element={
-                <LazyPage>
-                  <RabDetailPage />
-                </LazyPage>
-              }
-            />
-            <Route
-              path="/rab/:id/edit"
-              element={
-                <LazyPage>
-                  <RabEditorPage />
-                </LazyPage>
-              }
-            />
+            <Route path="/rab" element={<Navigate to="/projects" replace />} />
+            <Route path="/rab/*" element={<Navigate to="/projects" replace />} />
             <Route
               path="/catalog"
               element={
@@ -97,30 +61,9 @@ export function AppRouter() {
                 </LazyPage>
               }
             />
-            <Route
-              path="/ahsp"
-              element={
-                <LazyPage>
-                  <AhspPage />
-                </LazyPage>
-              }
-            />
-            <Route
-              path="/monitoring"
-              element={
-                <LazyPage>
-                  <MonitoringPage />
-                </LazyPage>
-              }
-            />
-            <Route
-              path="/reports"
-              element={
-                <LazyPage>
-                  <ReportsPage />
-                </LazyPage>
-              }
-            />
+            <Route path="/ahsp" element={<Navigate to="/projects" replace />} />
+            <Route path="/monitoring" element={<Navigate to="/projects" replace />} />
+            <Route path="/reports" element={<Navigate to="/projects" replace />} />
             <Route
               path="/settings"
               element={

@@ -198,7 +198,7 @@ export function DashboardPage() {
                   >
                     <div className="min-w-0">
                       <Link
-                        to={`/rab/${rab.id}`}
+                        to={rab.projectId ? `/projects/${rab.projectId}` : "/projects"}
                         className="font-medium text-primary hover:underline truncate block"
                       >
                         {rab.documentNumber} — {rab.title}
