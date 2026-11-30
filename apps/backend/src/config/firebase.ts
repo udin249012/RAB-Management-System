@@ -8,10 +8,41 @@ import { AppError } from "../utils/AppError.js";
 export function normalizePrivateKey(rawKey?: string): string | undefined {
   if (!rawKey) return undefined;
   let key = rawKey.trim();
-  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
-    key = key.slice(1, -1);
+
+  // If user pasted the whole JSON file or an object containing private_key
+  if (key.startsWith("{") && key.includes("private_key")) {
+    try {
+      const parsed = JSON.parse(key);
+      if (parsed.private_key) {
+        key = parsed.private_key;
+      }
+    } catch {
+      // ignore JSON parse error
+    }
   }
-  return key.replace(/\\n/g, "\n").trim();
+
+  // Convert all escaped newlines and CRLF variants first
+  key = key
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n");
+
+  // Extract exactly the PEM block from -----BEGIN to -----END
+  const beginMarker = "-----BEGIN PRIVATE KEY-----";
+  const endMarker = "-----END PRIVATE KEY-----";
+  const beginIdx = key.indexOf(beginMarker);
+  const endIdx = key.indexOf(endMarker);
+
+  if (beginIdx !== -1 && endIdx !== -1) {
+    key = key.substring(beginIdx, endIdx + endMarker.length);
+  }
+
+  // Ensure clean unix newlines and no trailing backslashes
+  key = key.replace(/\\\n/g, "\n").trim();
+
+  return key;
 }
 
 export function isFirebaseAdminConfigured(): boolean {
