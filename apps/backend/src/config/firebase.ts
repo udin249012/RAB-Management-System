@@ -85,14 +85,27 @@ export function getFirebaseAdminApp(): App {
     );
   }
 
-  return initializeApp({
-    credential: cert({
-      projectId: env.FIREBASE_PROJECT_ID,
-      clientEmail: env.FIREBASE_CLIENT_EMAIL,
-      privateKey,
-    }),
-    storageBucket: env.FIREBASE_STORAGE_BUCKET || `${env.FIREBASE_PROJECT_ID}.appspot.com`,
-  });
+  try {
+    return initializeApp({
+      credential: cert({
+        projectId: env.FIREBASE_PROJECT_ID,
+        clientEmail: env.FIREBASE_CLIENT_EMAIL,
+        privateKey,
+      }),
+      storageBucket: env.FIREBASE_STORAGE_BUCKET || `${env.FIREBASE_PROJECT_ID}.appspot.com`,
+    });
+  } catch (err) {
+    const raw = env.FIREBASE_PRIVATE_KEY || "";
+    const len = raw.length;
+    const preview = raw.length > 50 ? `${raw.slice(0, 25)}...${raw.slice(-25)}` : raw;
+    const norm = privateKey || "";
+    const normPreview = norm.length > 50 ? `${norm.slice(0, 25)}...${norm.slice(-25)}` : norm;
+    throw new AppError(
+      `Gagal menginisialisasi kredensial Firebase: ${err instanceof Error ? err.message : String(err)} [rawKey length: ${len}, raw: ${JSON.stringify(preview)}, norm: ${JSON.stringify(normPreview)}]`,
+      500,
+      "FIREBASE_INIT_ERROR",
+    );
+  }
 }
 
 export function getFirebaseAuth(): Auth {
