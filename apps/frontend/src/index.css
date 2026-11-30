@@ -116,4 +116,52 @@
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(148, 163, 184, 0.18);
   }
+
+  .hud-glass {
+    background: rgba(8, 22, 52, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(147, 197, 253, 0.24);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34);
+  }
+
+  .hud-glass-card {
+    background: rgba(10, 26, 60, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(147, 197, 253, 0.28);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+  }
+
+  .pill-amber {
+    transition: all 0.2s ease;
+  }
+
+  .pill-amber.active {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: rgba(245, 158, 11, 0.75);
+    color: #fef3c7;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  }
+
+  .hud-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    outline: none;
+  }
+
+  .hud-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #f59e0b;
+    border: 2px solid #fffbeb;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+  }
 }
