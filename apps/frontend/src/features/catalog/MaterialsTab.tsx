@@ -425,6 +425,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editingItem ? "Edit Material / Peralatan" : "Tambah Material / Peralatan"}
+        maxWidthClassName="max-w-2xl"
       >
         <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

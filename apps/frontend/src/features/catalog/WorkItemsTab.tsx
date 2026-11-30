@@ -308,6 +308,7 @@ export function WorkItemsTab({ units, categories }: WorkItemsTabProps) {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editingItem ? "Edit Item Pekerjaan / Jasa" : "Tambah Item Pekerjaan / Jasa"}
+        maxWidthClassName="max-w-2xl"
       >
         <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

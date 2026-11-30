@@ -166,7 +166,7 @@ export function RealizationFormModal({
       onClose={onClose}
       title={editingItem ? "Edit Realisasi Biaya" : "Catat Realisasi Biaya Baru"}
       description="Realisasi hanya dapat dikaitkan ke dokumen RAB berstatus Final."
-      maxWidthClassName="max-w-xl"
+      maxWidthClassName="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
