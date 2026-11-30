@@ -168,8 +168,8 @@ export function ProjectsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Data Proyek"
-        description="Kelola daftar proyek perusahaan, penanggung jawab, jadwal, status, dan dokumentasi proyek."
+        title="Proyek Kerja"
+        description="Kelola daftar proyek kerja perusahaan, jadwal pelaksanaan, dan rincian kebutuhan material langsung dari katalog."
         actions={
           <Button
             size="sm"
@@ -179,7 +179,7 @@ export function ProjectsPage() {
             }}
           >
             <Plus className="h-4 w-4" />
-            Tambah Proyek
+            Tambah Proyek Kerja
           </Button>
         }
       />
@@ -222,8 +222,8 @@ export function ProjectsPage() {
           loading={loading}
           pagination={meta}
           onPageChange={setPage}
-          emptyTitle="Belum ada proyek terdaftar"
-          emptyDescription="Tambahkan proyek perusahaan untuk mulai menyusun RAB dan memantau realisasi anggaran."
+          emptyTitle="Belum ada proyek kerja terdaftar"
+          emptyDescription="Tambahkan proyek kerja baru untuk mulai menyusun kebutuhan material dari katalog dan menghitung total estimasi biayanya."
         />
       )}
 

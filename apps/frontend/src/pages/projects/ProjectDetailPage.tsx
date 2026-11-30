@@ -11,6 +11,7 @@ import {
   Package,
   Pencil,
   Plus,
+  Search,
   Trash2,
   Upload,
   User,
@@ -76,6 +77,9 @@ export function ProjectDetailPage() {
   // Modal: Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<RabItem | null>(null);
   const [deletingItem, setDeletingItem] = useState(false);
+
+  // Table filter search
+  const [tableSearch, setTableSearch] = useState("");
 
   // Lookup maps
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
@@ -409,6 +413,16 @@ export function ProjectDetailPage() {
   const grandTotalCost = rabDoc?.grandTotal ?? 0;
   const totalVolume = projectItems.reduce((acc, it) => acc + (it.volume || 0), 0);
 
+  const filteredProjectItems = useMemo(() => {
+    if (!tableSearch.trim()) return projectItems;
+    const q = tableSearch.toLowerCase();
+    return projectItems.filter(
+      (it) =>
+        it.name.toLowerCase().includes(q) ||
+        (it.sectionName && it.sectionName.toLowerCase().includes(q)),
+    );
+  }, [projectItems, tableSearch]);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -540,81 +554,107 @@ export function ProjectDetailPage() {
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/60">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
-                  <tr>
-                    <th className="py-3 px-4 w-12">No</th>
-                    <th className="py-3 px-4">Nama Material</th>
-                    <th className="py-3 px-4">Kategori</th>
-                    <th className="py-3 px-4 text-center">Satuan</th>
-                    <th className="py-3 px-4 text-right">Harga Satuan (Katalog)</th>
-                    <th className="py-3 px-4 text-right">Kebutuhan (Volume)</th>
-                    <th className="py-3 px-4 text-right">Subtotal Biaya</th>
-                    <th className="py-3 px-4 text-center w-24">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/40 bg-background">
-                  {projectItems.map((item, index) => (
-                    <tr key={item.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-3 px-4 text-muted-foreground text-xs">{index + 1}</td>
-                      <td className="py-3 px-4 font-medium">
-                        <div>
-                          <span>{item.name}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-xs">
-                        <Badge variant="outline">{item.sectionName}</Badge>
-                      </td>
-                      <td className="py-3 px-4 text-center text-xs font-mono">
-                        {item.unitSnapshot}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono text-xs">
-                        {formatCurrency(item.unitPriceSnapshot)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-semibold">
-                        {item.volume.toLocaleString("id-ID")}
-                      </td>
-                      <td className="py-3 px-4 text-right font-bold text-primary">
-                        {formatCurrency(item.subtotal)}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Ubah kuantitas ${item.name}`}
-                            onClick={() => openEditModal(item)}
-                          >
-                            <Pencil className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Hapus ${item.name}`}
-                            onClick={() => setDeleteTarget(item)}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </td>
+            <div className="space-y-3">
+              {/* Table search filter */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative w-full sm:w-80">
+                  <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                  <Input
+                    placeholder="Cari material atau kategori..."
+                    value={tableSearch}
+                    onChange={(e) => setTableSearch(e.target.value)}
+                    className="pl-9 h-9 text-xs"
+                  />
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Menampilkan <strong>{filteredProjectItems.length}</strong> dari {projectItems.length} material
+                </div>
+              </div>
+
+              <div className="overflow-x-auto rounded-xl border border-border/60">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
+                    <tr>
+                      <th className="py-3 px-4 w-12">No</th>
+                      <th className="py-3 px-4">Nama Material</th>
+                      <th className="py-3 px-4">Kategori</th>
+                      <th className="py-3 px-4 text-center">Satuan</th>
+                      <th className="py-3 px-4 text-right">Harga Satuan (Katalog)</th>
+                      <th className="py-3 px-4 text-right">Kebutuhan (Volume)</th>
+                      <th className="py-3 px-4 text-right">Subtotal Biaya</th>
+                      <th className="py-3 px-4 text-center w-24">Aksi</th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t-2 border-border/80 bg-muted/30 font-bold">
-                  <tr>
-                    <td colSpan={6} className="py-3.5 px-4 text-right text-sm">
-                      TOTAL ESTIMASI BIAYA MATERIAL PROYEK:
-                    </td>
-                    <td className="py-3.5 px-4 text-right text-base text-primary font-mono">
-                      {formatCurrency(grandTotalCost)}
-                    </td>
-                    <td></td>
-                  </tr>
-                </tfoot>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border/40 bg-background">
+                    {filteredProjectItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-8 text-center text-xs text-muted-foreground">
+                          Tidak ada material yang cocok dengan pencarian "{tableSearch}".
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredProjectItems.map((item, index) => (
+                        <tr key={item.id} className="hover:bg-muted/30 transition-colors">
+                          <td className="py-3 px-4 text-muted-foreground text-xs">{index + 1}</td>
+                          <td className="py-3 px-4 font-medium">
+                            <div>
+                              <span>{item.name}</span>
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-xs">
+                            <Badge variant="outline">{item.sectionName}</Badge>
+                          </td>
+                          <td className="py-3 px-4 text-center text-xs font-mono">
+                            {item.unitSnapshot}
+                          </td>
+                          <td className="py-3 px-4 text-right font-mono text-xs">
+                            {formatCurrency(item.unitPriceSnapshot)}
+                          </td>
+                          <td className="py-3 px-4 text-right font-semibold">
+                            {item.volume.toLocaleString("id-ID")}
+                          </td>
+                          <td className="py-3 px-4 text-right font-bold text-primary">
+                            {formatCurrency(item.subtotal)}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <div className="flex items-center justify-center gap-1">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Ubah kuantitas ${item.name}`}
+                                onClick={() => openEditModal(item)}
+                              >
+                                <Pencil className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Hapus ${item.name}`}
+                                onClick={() => setDeleteTarget(item)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                  <tfoot className="border-t-2 border-border/80 bg-muted/30 font-bold">
+                    <tr>
+                      <td colSpan={6} className="py-3.5 px-4 text-right text-sm">
+                        TOTAL ESTIMASI BIAYA MATERIAL PROYEK:
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-base text-primary font-mono">
+                        {formatCurrency(grandTotalCost)}
+                      </td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             </div>
           )}
         </CardContent>

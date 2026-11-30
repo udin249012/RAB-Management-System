@@ -3,7 +3,6 @@ import { Outlet } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
-import { LiquidGlass } from "@/components/ui/glass-sidebar-utils/liquid-glass";
 
 export function AdminLayout() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -31,15 +30,9 @@ export function AdminLayout() {
       >
         <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 lg:pl-0">
           <Topbar onOpenMobileMenu={() => setIsMobileOpen(true)} />
-          <LiquidGlass
-            asChild
-            variant="frosted"
-            className="flex-1 rounded-[26px] p-4 sm:p-6 lg:p-8"
-          >
-            <main>
-              <Outlet />
-            </main>
-          </LiquidGlass>
+          <main className="flex-1 rounded-2xl sm:rounded-[24px] border border-border/70 bg-card/95 p-4 sm:p-6 lg:p-8 shadow-sm backdrop-blur-sm">
+            <Outlet />
+          </main>
         </div>
       </div>
     </div>

@@ -63,14 +63,14 @@ export function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description="Ringkasan real-time proyek, dokumen RAB, nilai anggaran, realisasi biaya, dan aktivitas sistem."
+        description="Ringkasan eksekutif proyek kerja, kebutuhan material, estimasi anggaran biaya, dan aktivitas sistem."
       />
 
       {/* Primary KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription>Total Proyek</CardDescription>
+            <CardDescription>Total Proyek Kerja</CardDescription>
             <FolderKanban className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
@@ -83,12 +83,12 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription>Dokumen RAB</CardDescription>
+            <CardDescription>Rincian Anggaran Material</CardDescription>
             <FileSpreadsheet className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{data.totalRabDocuments}</p>
-            <p className="text-xs text-muted-foreground mt-1">Seluruh versi &amp; status RAB</p>
+            <p className="text-xs text-muted-foreground mt-1">Dokumen anggaran terdaftar</p>
           </CardContent>
         </Card>
 
