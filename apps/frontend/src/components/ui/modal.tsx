@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LiquidGlass } from "@/components/ui/glass-sidebar-utils/liquid-glass";
@@ -22,31 +23,83 @@ export function Modal({
   maxWidthClassName = "max-w-xl",
   className,
 }: ModalProps) {
+  const modalRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    // Focus initial form element for keyboard accessibility
+    const frame = requestAnimationFrame(() => {
+      if (!modalRef.current) return;
+      const focusables = modalRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusables.length > 0) {
+        // Prefer first input/select/textarea over the close button
+        const firstField =
+          Array.from(focusables).find((el) => el.tagName !== "BUTTON") ?? focusables[0];
+        firstField?.focus();
+      } else {
+        modalRef.current.focus();
+      }
+    });
+
+    // Keyboard handlers: Escape to close and Tab key focus trap
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+
+      if (e.key === "Tab" && modalRef.current) {
+        const focusables = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) return;
+
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            last.focus();
+            e.preventDefault();
+          }
+        } else {
+          if (document.activeElement === last) {
+            first.focus();
+            e.preventDefault();
+          }
+        }
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      cancelAnimationFrame(frame);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-hidden"
+      ref={modalRef}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 overflow-hidden !m-0"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
+      tabIndex={-1}
     >
       {/* Backdrop overlay dismiss */}
       <div
@@ -59,7 +112,7 @@ export function Modal({
       <LiquidGlass
         variant="frosted"
         className={cn(
-          "relative z-10 w-full flex flex-col rounded-2xl sm:rounded-[26px] text-[var(--glass-foreground)] shadow-2xl overflow-hidden max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)]",
+          "relative z-10 w-full flex flex-col rounded-2xl sm:rounded-[26px] text-[var(--glass-foreground)] shadow-2xl overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3.5rem)]",
           maxWidthClassName,
           className,
         )}
@@ -87,6 +140,7 @@ export function Modal({
           {children}
         </div>
       </LiquidGlass>
-    </div>
+    </div>,
+    document.body,
   );
 }
