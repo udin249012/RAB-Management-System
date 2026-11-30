@@ -21,6 +21,20 @@ export function normalizePrivateKey(rawKey?: string): string | undefined {
     }
   }
 
+  // Strip leading label if user pasted `"private_key": "..."`
+  const labelMatch = key.match(/"?private_key"?\s*:\s*"?([^"]+)"?/);
+  if (labelMatch && labelMatch[1] && (labelMatch[1].includes("MIIE") || labelMatch[1].includes("PRIVATE KEY"))) {
+    key = labelMatch[1];
+  }
+
+  // Strip surrounding quotes
+  while (
+    (key.startsWith('"') && key.endsWith('"')) ||
+    (key.startsWith("'") && key.endsWith("'"))
+  ) {
+    key = key.slice(1, -1).trim();
+  }
+
   // Convert all escaped newlines and CRLF variants first
   key = key
     .replace(/\\r\\n/g, "\n")
@@ -37,6 +51,14 @@ export function normalizePrivateKey(rawKey?: string): string | undefined {
 
   if (beginIdx !== -1 && endIdx !== -1) {
     key = key.substring(beginIdx, endIdx + endMarker.length);
+  } else {
+    // If user pasted only the base64 body (starting with MIIE...), auto-wrap with PEM headers!
+    if (!key.includes(beginMarker)) {
+      key = `${beginMarker}\n${key}`;
+    }
+    if (!key.includes(endMarker)) {
+      key = `${key}\n${endMarker}`;
+    }
   }
 
   // Ensure clean unix newlines and no trailing backslashes
