@@ -186,8 +186,8 @@ export function MonitoringPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Monitoring Anggaran"
-        description="Bandingkan anggaran rencana (RAB Final) dengan realisasi biaya aktual proyek secara terpisah dan akurat."
+        title="Monitoring Anggaran Kantor"
+        description="Bandingkan anggaran rencana (RAB Final) dengan realisasi pengeluaran barang, pengadaan, dan renovasi kantor secara terpisah dan akurat."
         actions={
           <Button
             size="sm"

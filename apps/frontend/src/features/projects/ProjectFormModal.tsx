@@ -108,20 +108,20 @@ export function ProjectFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={editingProject ? `Edit Proyek: ${editingProject.code}` : "Tambah Proyek Baru"}
+      title={editingProject ? `Edit Proyek Kantor: ${editingProject.code}` : "Tambah Proyek Kantor Baru"}
       description={
         editingProject
-          ? "Perbarui informasi, jadwal, atau status proyek."
-          : "Kode proyek akan dibuat secara otomatis oleh sistem."
+          ? "Perbarui informasi divisi pemohon, jadwal pelaksanaan, atau status proyek internal kantor."
+          : "Kode proyek kantor akan dibuat secara otomatis oleh sistem."
       }
       maxWidthClassName="max-w-2xl"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="prj-name">Nama Proyek</Label>
+          <Label htmlFor="prj-name">Nama Proyek Kantor</Label>
           <Input
             id="prj-name"
-            placeholder="Pembangunan Gedung Operasional Utama"
+            placeholder="Renovasi Ruang Rapat Utama & Lounge Kantor"
             {...register("name")}
           />
           {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
@@ -129,8 +129,8 @@ export function ProjectFormModal({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="prj-location">Lokasi Proyek</Label>
-            <Input id="prj-location" placeholder="Jakarta Selatan" {...register("location")} />
+            <Label htmlFor="prj-location">Lokasi / Ruangan Kantor</Label>
+            <Input id="prj-location" placeholder="Lantai 2 — Gedung Kantor Utama" {...register("location")} />
             {errors.location && (
               <p className="text-xs text-destructive">{errors.location.message}</p>
             )}
@@ -149,15 +149,15 @@ export function ProjectFormModal({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="prj-owner">Pemilik Proyek</Label>
-            <Input id="prj-owner" placeholder="PT / Instansi Pemilik" {...register("ownerName")} />
+            <Label htmlFor="prj-owner">Divisi / Unit Kerja Pemohon</Label>
+            <Input id="prj-owner" placeholder="Divisi Umum & GA / IT / HR" {...register("ownerName")} />
             {errors.ownerName && (
               <p className="text-xs text-destructive">{errors.ownerName.message}</p>
             )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="prj-pic">Penanggung Jawab (PIC)</Label>
-            <Input id="prj-pic" placeholder="Nama Manajer Proyek" {...register("picName")} />
+            <Input id="prj-pic" placeholder="Nama PIC / Koordinator Proyek" {...register("picName")} />
             {errors.picName && <p className="text-xs text-destructive">{errors.picName.message}</p>}
           </div>
         </div>
@@ -180,11 +180,11 @@ export function ProjectFormModal({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="prj-desc">Deskripsi Proyek</Label>
+          <Label htmlFor="prj-desc">Deskripsi &amp; Lingkup Pengadaan</Label>
           <Textarea
             id="prj-desc"
             rows={3}
-            placeholder="Ruang lingkup pekerjaan..."
+            placeholder="Rincian kebutuhan pengadaan barang, peremajaan fasilitas, atau renovasi ruangan kantor..."
             {...register("description")}
           />
         </div>

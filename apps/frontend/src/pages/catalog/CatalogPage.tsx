@@ -52,8 +52,8 @@ export function CatalogPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Katalog Material"
-        description="Kelola master data material konstruksi, harga satuan per unit, kategori, satuan, dan riwayat harga."
+        title="Katalog Barang & Jasa Kantor"
+        description="Kelola master data katalog furnitur, perlengkapan IT, fasilitas gedung, dan tarif jasa rekanan kantor."
       />
 
       <div className="border-b flex gap-2 overflow-x-auto" role="tablist">

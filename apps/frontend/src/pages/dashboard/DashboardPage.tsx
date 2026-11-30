@@ -63,14 +63,14 @@ export function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description="Ringkasan eksekutif proyek kerja, kebutuhan material, estimasi anggaran biaya, dan aktivitas sistem."
+        description="Ringkasan eksekutif proyek internal kantor, kebutuhan barang &amp; pengadaan, alokasi pagu anggaran, serta realisasi biaya."
       />
 
       {/* Primary KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription>Total Proyek Kerja</CardDescription>
+            <CardDescription>Total Proyek Kantor</CardDescription>
             <FolderKanban className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
@@ -83,7 +83,7 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription>Rincian Anggaran Material</CardDescription>
+            <CardDescription>Rincian Anggaran Kantor</CardDescription>
             <FileSpreadsheet className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
@@ -94,7 +94,7 @@ export function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardDescription>Total Nilai Anggaran (Final)</CardDescription>
+            <CardDescription>Total Alokasi Anggaran</CardDescription>
             <Wallet className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>

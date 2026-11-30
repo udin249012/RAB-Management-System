@@ -424,19 +424,19 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editingItem ? "Edit Material / Peralatan" : "Tambah Material / Peralatan"}
+        title={editingItem ? "Edit Barang / Perlengkapan Kantor" : "Tambah Barang / Perlengkapan Kantor"}
         maxWidthClassName="max-w-2xl"
       >
         <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="mat-code">Kode Item</Label>
-              <Input id="mat-code" placeholder="MAT-001" {...register("code")} />
+              <Input id="mat-code" placeholder="BRG-001" {...register("code")} />
               {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="mat-name">Nama Item</Label>
-              <Input id="mat-name" placeholder="Semen Portland 50kg" {...register("name")} />
+              <Input id="mat-name" placeholder="Kursi Kerja Ergonomis / AC Inverter / Switch Hub" {...register("name")} />
               {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
             </div>
           </div>
@@ -480,7 +480,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="mat-brand">Merek</Label>
-              <Input id="mat-brand" placeholder="Opsional" {...register("brand")} />
+              <Input id="mat-brand" placeholder="Mis. Informa, Daikin, Cisco, Epson" {...register("brand")} />
             </div>
           </div>
 
@@ -501,19 +501,24 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
               <Label htmlFor="mat-spec">Spesifikasi</Label>
               <Input
                 id="mat-spec"
-                placeholder="SNI / ukuran / tipe"
+                placeholder="Model / tipe / dimensi / watt"
                 {...register("specification")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="mat-supplier">Supplier</Label>
-              <Input id="mat-supplier" placeholder="Nama vendor/toko" {...register("supplier")} />
+              <Label htmlFor="mat-supplier">Supplier / Vendor</Label>
+              <Input id="mat-supplier" placeholder="Nama vendor rekanan kantor" {...register("supplier")} />
             </div>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="mat-desc">Deskripsi</Label>
-            <Textarea id="mat-desc" rows={2} {...register("description")} />
+            <Textarea
+              id="mat-desc"
+              rows={2}
+              placeholder="Keterangan fungsi, penempatan ruangan, atau garansi..."
+              {...register("description")}
+            />
           </div>
 
           <div className="space-y-1.5">

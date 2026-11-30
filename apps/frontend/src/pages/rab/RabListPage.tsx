@@ -204,8 +204,8 @@ export function RabListPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Manajemen RAB"
-        description="Susun Rencana Anggaran Biaya secara manual maupun otomatis berbasis AHSP dengan snapshot harga dan riwayat revisi."
+        title="Manajemen RAB Kantor"
+        description="Susun Rencana Anggaran Biaya internal kantor untuk pengadaan sarana kerja, fasilitas IT, dan renovasi ruangan."
         actions={
           <Button size="sm" asChild>
             <Link to="/rab/new">
@@ -236,7 +236,7 @@ export function RabListPage() {
             setPage(1);
           }}
         >
-          <option value="">Semua Proyek</option>
+          <option value="">Semua Proyek Kantor</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.code} — {p.name}

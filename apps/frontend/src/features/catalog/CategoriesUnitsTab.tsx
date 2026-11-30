@@ -178,7 +178,7 @@ export function CategoriesUnitsTab({
       {/* Kategori Material */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-          <CardTitle className="text-base">Kategori Material &amp; Alat</CardTitle>
+          <CardTitle className="text-base">Kategori Barang &amp; Alat</CardTitle>
           <Button size="sm" variant="outline" onClick={() => openMatCatModal()}>
             <Plus className="h-4 w-4" />
             Tambah
@@ -186,7 +186,7 @@ export function CategoriesUnitsTab({
         </CardHeader>
         <CardContent className="space-y-2">
           {materialCategories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada kategori material.</p>
+            <p className="text-sm text-muted-foreground">Belum ada kategori barang.</p>
           ) : (
             materialCategories.map((c) => (
               <div
@@ -226,7 +226,7 @@ export function CategoriesUnitsTab({
       {/* Kategori Pekerjaan */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-          <CardTitle className="text-base">Kategori Pekerjaan &amp; Jasa</CardTitle>
+          <CardTitle className="text-base">Kategori Jasa &amp; Pekerjaan Kantor</CardTitle>
           <Button size="sm" variant="outline" onClick={() => openWorkCatModal()}>
             <Plus className="h-4 w-4" />
             Tambah
@@ -234,7 +234,7 @@ export function CategoriesUnitsTab({
         </CardHeader>
         <CardContent className="space-y-2">
           {workCategories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada kategori pekerjaan.</p>
+            <p className="text-sm text-muted-foreground">Belum ada kategori pekerjaan kantor.</p>
           ) : (
             workCategories.map((c) => (
               <div
@@ -281,11 +281,11 @@ export function CategoriesUnitsTab({
               : "Tambah Satuan"
             : modal?.type === "matCat"
               ? modal.item
-                ? "Edit Kategori Material"
-                : "Tambah Kategori Material"
+                ? "Edit Kategori Barang"
+                : "Tambah Kategori Barang"
               : modal?.item
-                ? "Edit Kategori Pekerjaan"
-                : "Tambah Kategori Pekerjaan"
+                ? "Edit Kategori Jasa & Pekerjaan"
+                : "Tambah Kategori Jasa & Pekerjaan"
         }
         maxWidthClassName="max-w-md"
       >

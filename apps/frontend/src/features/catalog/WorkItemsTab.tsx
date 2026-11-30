@@ -286,7 +286,7 @@ export function WorkItemsTab({ units, categories }: WorkItemsTabProps) {
 
         <Button size="sm" onClick={openCreateModal}>
           <Plus className="h-4 w-4" />
-          Tambah Pekerjaan
+          Tambah Jasa / Pekerjaan
         </Button>
       </div>
 
@@ -299,8 +299,8 @@ export function WorkItemsTab({ units, categories }: WorkItemsTabProps) {
           loading={loading}
           pagination={meta}
           onPageChange={setPage}
-          emptyTitle="Belum ada katalog pekerjaan atau jasa"
-          emptyDescription="Tambahkan item pekerjaan, jasa teknis, atau tenaga kerja untuk dihubungkan ke modul AHSP."
+          emptyTitle="Belum ada katalog pekerjaan atau jasa kantor"
+          emptyDescription="Tambahkan item jasa instalasi, pemeliharaan gedung, atau servis rekanan kantor."
         />
       )}
 
@@ -314,14 +314,14 @@ export function WorkItemsTab({ units, categories }: WorkItemsTabProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="work-code">Kode Pekerjaan</Label>
-              <Input id="work-code" placeholder="PKJ-001" {...register("code")} />
+              <Input id="work-code" placeholder="JSA-001" {...register("code")} />
               {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="work-name">Nama Pekerjaan / Jasa</Label>
               <Input
                 id="work-name"
-                placeholder="Pemasangan Dinding Bata Merah"
+                placeholder="Jasa Instalasi Titik LAN / Servis Rutin AC / Pengecatan Ruang"
                 {...register("name")}
               />
               {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}

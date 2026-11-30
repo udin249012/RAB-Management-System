@@ -18,12 +18,12 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 
 const REPORT_TYPES: Array<{ type: ReportType; label: string }> = [
-  { type: "rab", label: "Laporan RAB" },
-  { type: "projects", label: "Laporan Proyek" },
-  { type: "materials", label: "Laporan Material" },
-  { type: "work-items", label: "Laporan Pekerjaan" },
-  { type: "ahsp", label: "Laporan AHSP" },
-  { type: "realizations", label: "Laporan Realisasi" },
+  { type: "rab", label: "Laporan RAB Kantor" },
+  { type: "projects", label: "Laporan Proyek Kantor" },
+  { type: "materials", label: "Laporan Barang & Bahan" },
+  { type: "work-items", label: "Laporan Jasa & Pekerjaan" },
+  { type: "ahsp", label: "Laporan Analisa Biaya (AHSP)" },
+  { type: "realizations", label: "Laporan Realisasi Biaya" },
   { type: "budget-comparison", label: "Perbandingan Anggaran" },
   { type: "rab-revisions", label: "Riwayat Revisi RAB" },
 ];
@@ -111,8 +111,8 @@ export function ReportsPage() {
     <div className="space-y-6">
       <div className="print:hidden space-y-6">
         <PageHeader
-          title="Laporan Perusahaan"
-          description="Hasilkan laporan resmi RAB, proyek, katalog, AHSP, realisasi, dan varians anggaran dalam format PDF, Excel, dan Cetak."
+          title="Laporan Eksekutif Kantor"
+          description="Hasilkan laporan resmi pengadaan barang, proyek kantor, katalog tarif, realisasi, dan varians anggaran dalam format PDF, Excel, dan Cetak."
           actions={
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => window.print()}>

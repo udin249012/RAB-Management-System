@@ -430,12 +430,12 @@ export function ProjectDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={`${project.code} — ${project.name}`}
-        description={`${project.location} • Pemilik: ${project.ownerName} • PIC: ${project.picName}`}
+        description={`${project.location} • Divisi Pemohon: ${project.ownerName} • PIC: ${project.picName}`}
         actions={
           <Button variant="outline" size="sm" asChild>
             <Link to="/projects">
               <ArrowLeft className="h-4 w-4" />
-              Kembali ke Daftar Proyek Kerja
+              Kembali ke Daftar Proyek Kantor
             </Link>
           </Button>
         }
@@ -448,12 +448,12 @@ export function ProjectDetailPage() {
             <div className="flex items-center gap-2">
               <Package className="h-5 w-5 text-primary" />
               <CardTitle className="text-lg font-semibold">
-                Rincian Kebutuhan Material & Biaya Proyek
+                Rincian Kebutuhan Barang, Fasilitas &amp; Jasa Kantor
               </CardTitle>
             </div>
             <CardDescription className="mt-1">
-              Input material langsung dari katalog. Harga satuan otomatis disinkronkan untuk
-              mengetahui total estimasi anggaran proyek.
+              Input barang, perlengkapan IT, fasilitas, atau jasa rekanan langsung dari katalog kantor.
+              Harga satuan otomatis disinkronkan untuk mengetahui estimasi anggaran biaya proyek.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -488,7 +488,7 @@ export function ProjectDetailPage() {
               }}
             >
               <Plus className="h-4 w-4" />
-              Tambah Material dari Katalog
+              Tambah Barang / Jasa
             </Button>
           </div>
         </CardHeader>
@@ -788,34 +788,34 @@ export function ProjectDetailPage() {
         </Card>
       </div>
 
-      {/* Modal: Tambah Material dari Katalog */}
+      {/* Modal: Tambah Barang / Jasa dari Katalog */}
       <Modal
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        title="Tambah Material dari Katalog"
-        description="Pilih material yang terdaftar pada katalog. Harga satuan otomatis disinkronkan."
+        title="Tambah Barang / Jasa dari Katalog Kantor"
+        description="Pilih barang, perlengkapan IT, fasilitas, atau jasa rekanan. Harga satuan otomatis disinkronkan."
         maxWidthClassName="max-w-2xl"
       >
         <form onSubmit={handleAddMaterial} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="search-mat">Pencarian Material di Katalog</Label>
+            <Label htmlFor="search-mat">Pencarian Barang / Jasa di Katalog</Label>
             <Input
               id="search-mat"
-              placeholder="Ketik nama atau kode material..."
+              placeholder="Ketik nama item atau kode barang/jasa..."
               value={materialSearch}
               onChange={(e) => setMaterialSearch(e.target.value)}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="select-mat">Pilih Material</Label>
+            <Label htmlFor="select-mat">Pilih Barang / Jasa</Label>
             <Select
               id="select-mat"
               value={selectedMaterialId}
               onChange={(e) => setSelectedMaterialId(e.target.value)}
               required
             >
-              <option value="">Pilih Material dari Katalog</option>
+              <option value="">Pilih Barang / Jasa dari Katalog Kantor</option>
               {filteredMaterials.map((m) => {
                 const u = unitMap.get(m.unitId)?.symbol ?? "-";
                 return (
@@ -827,7 +827,7 @@ export function ProjectDetailPage() {
             </Select>
             {materials.length === 0 && (
               <p className="text-xs text-amber-600">
-                Belum ada material pada katalog. Buka menu Katalog Material untuk menambahkan.
+                Belum ada barang/jasa pada katalog. Buka menu Katalog Material untuk menambahkan.
               </p>
             )}
           </div>

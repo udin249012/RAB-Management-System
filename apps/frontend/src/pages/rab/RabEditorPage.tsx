@@ -112,7 +112,7 @@ export function RabEditorPage() {
         setProjectId(prjRes.items[0]?.id ?? "");
         setItems([
           {
-            sectionName: "Pekerjaan Persiapan",
+            sectionName: "Pengadaan & Persiapan Ruangan",
             mode: RabItemMode.MANUAL,
             ahspId: ahspRes.items[0]?.id ?? "",
             name: "",
@@ -246,8 +246,8 @@ export function RabEditorPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isEditing ? "Edit Dokumen RAB" : "Buat Dokumen RAB Baru"}
-        description="Gabungkan item manual dan pekerjaan berbasis AHSP. Perhitungan akhir dan snapshot harga diproses oleh backend."
+        title={isEditing ? "Edit Dokumen RAB Kantor" : "Buat Dokumen RAB Kantor"}
+        description="Susun rincian kebutuhan anggaran pengadaan barang, perlengkapan IT, renovasi fasilitas, dan jasa rekanan kantor."
         actions={
           <Button variant="outline" size="sm" asChild>
             <Link to="/rab">
@@ -288,7 +288,7 @@ export function RabEditorPage() {
                   id="rab-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="RAB Pekerjaan Sipil & Arsitektur"
+                  placeholder="RAB Pengadaan Furnitur & Renovasi Ruang Kerja"
                   required
                 />
               </div>

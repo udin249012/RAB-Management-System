@@ -22,11 +22,11 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
 export const REALIZATION_CATEGORIES = [
-  "Material",
-  "Tenaga Kerja",
-  "Peralatan",
-  "Subkontraktor",
-  "Operasional",
+  "Pengadaan Barang & Furnitur",
+  "Perangkat IT & Jaringan",
+  "Fasilitas & Pemeliharaan Ruang",
+  "Jasa Rekanan / Vendor",
+  "Operasional & Pengiriman",
   "Lainnya",
 ];
 

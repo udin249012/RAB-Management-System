@@ -85,7 +85,7 @@ export function ProjectsPage() {
     },
     {
       accessorKey: "name",
-      header: "Nama & Lokasi",
+      header: "Nama Proyek & Lokasi",
       cell: ({ row }) => (
         <div>
           <Link to={`/projects/${row.original.id}`} className="font-medium hover:underline">
@@ -97,10 +97,10 @@ export function ProjectsPage() {
     },
     {
       accessorKey: "ownerName",
-      header: "Pemilik & PIC",
+      header: "Divisi Pemohon & PIC",
       cell: ({ row }) => (
         <div>
-          <p className="text-sm">{row.original.ownerName}</p>
+          <p className="text-sm font-medium">{row.original.ownerName}</p>
           <p className="text-xs text-muted-foreground">PIC: {row.original.picName}</p>
         </div>
       ),
@@ -168,8 +168,8 @@ export function ProjectsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Proyek Kerja"
-        description="Kelola daftar proyek kerja perusahaan, jadwal pelaksanaan, dan rincian kebutuhan material langsung dari katalog."
+        title="Proyek Internal Kantor"
+        description="Kelola daftar proyek internal perusahaan, renovasi ruangan, pengadaan fasilitas, dan alokasi anggaran belanja kantor."
         actions={
           <Button
             size="sm"
@@ -179,7 +179,7 @@ export function ProjectsPage() {
             }}
           >
             <Plus className="h-4 w-4" />
-            Tambah Proyek Kerja
+            Tambah Proyek Kantor
           </Button>
         }
       />
@@ -188,7 +188,7 @@ export function ProjectsPage() {
         <div className="relative sm:col-span-2">
           <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-3" />
           <Input
-            placeholder="Cari kode, nama proyek, lokasi, pemilik, atau PIC..."
+            placeholder="Cari kode, nama proyek, ruangan, divisi pemohon, atau PIC..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -222,8 +222,8 @@ export function ProjectsPage() {
           loading={loading}
           pagination={meta}
           onPageChange={setPage}
-          emptyTitle="Belum ada proyek kerja terdaftar"
-          emptyDescription="Tambahkan proyek kerja baru untuk mulai menyusun kebutuhan material dari katalog dan menghitung total estimasi biayanya."
+          emptyTitle="Belum ada proyek internal kantor terdaftar"
+          emptyDescription="Tambahkan proyek internal kantor baru untuk mulai menyusun kebutuhan barang/jasa dari katalog dan menghitung estimasi anggarannya."
         />
       )}
 

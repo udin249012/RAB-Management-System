@@ -1,17 +1,17 @@
 import { MaterialCategoryGroup, WorkCategoryType } from "@rab/shared-types";
 
 export const MATERIAL_GROUP_LABELS: Record<MaterialCategoryGroup, string> = {
-  [MaterialCategoryGroup.MATERIAL]: "Material Konstruksi",
-  [MaterialCategoryGroup.EQUIPMENT]: "Peralatan",
-  [MaterialCategoryGroup.SUPPLIES]: "Perlengkapan",
-  [MaterialCategoryGroup.SUPPORTING]: "Bahan Pendukung",
+  [MaterialCategoryGroup.MATERIAL]: "Barang & Perlengkapan Utama",
+  [MaterialCategoryGroup.EQUIPMENT]: "Peralatan & Perangkat IT",
+  [MaterialCategoryGroup.SUPPLIES]: "Perlengkapan & Sarana",
+  [MaterialCategoryGroup.SUPPORTING]: "Bahan Pendukung & Aksesoris",
 };
 
 export const WORK_TYPE_LABELS: Record<WorkCategoryType, string> = {
-  [WorkCategoryType.CONSTRUCTION]: "Pekerjaan Konstruksi",
-  [WorkCategoryType.INSTALLATION]: "Pekerjaan Instalasi",
-  [WorkCategoryType.TECHNICAL_SERVICE]: "Jasa Teknis",
-  [WorkCategoryType.LABOR]: "Tenaga Kerja",
-  [WorkCategoryType.MAINTENANCE]: "Pekerjaan Pemeliharaan",
-  [WorkCategoryType.OTHER]: "Pekerjaan Lainnya",
+  [WorkCategoryType.CONSTRUCTION]: "Renovasi & Tata Ruang",
+  [WorkCategoryType.INSTALLATION]: "Instalasi Jaringan & Listrik",
+  [WorkCategoryType.TECHNICAL_SERVICE]: "Jasa Teknis Rekanan",
+  [WorkCategoryType.LABOR]: "Tenaga Kerja & Teknisi",
+  [WorkCategoryType.MAINTENANCE]: "Pemeliharaan Fasilitas Kantor",
+  [WorkCategoryType.OTHER]: "Jasa & Layanan Lainnya",
 };
