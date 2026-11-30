@@ -89,7 +89,7 @@ export function ProjectDetailPage() {
       const [projectDetail, rabListRes, matsRes, unitsRes, catsRes] = await Promise.all([
         projectsApi.getById(id),
         rabApi.list({ projectId: id, limit: 10 }),
-        catalogApi.listMaterials({ limit: 1000 }),
+        catalogApi.listMaterials({ limit: 100 }),
         catalogApi.listUnits(),
         catalogApi.listMaterialCategories(),
       ]);
