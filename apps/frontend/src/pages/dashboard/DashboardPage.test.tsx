@@ -1,7 +1,15 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { ProjectStatus, RabStatus } from "@rab/shared-types";
+
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
 
 vi.mock("@/services/api/monitoringApi", () => ({
   monitoringApi: {
@@ -13,7 +21,9 @@ vi.mock("@/services/api/monitoringApi", () => ({
       totalPlannedBudget: 250000000,
       totalRealizedCost: 100000000,
       remainingBudget: 150000000,
-      monthlyChart: [],
+      monthlyChart: [
+        { month: "2026-04", plannedBudget: 250000000, actualRealization: 100000000 },
+      ],
       projectStatusSummary: [
         { status: ProjectStatus.IN_PROGRESS, count: 2 },
         { status: ProjectStatus.COMPLETED, count: 1 },
@@ -28,10 +38,10 @@ vi.mock("@/services/api/monitoringApi", () => ({
           version: 1,
           status: RabStatus.FINAL,
           subtotal: 200000000,
-          overheadPercent: 10,
-          overheadAmount: 20000000,
-          profitPercent: 5,
-          profitAmount: 10000000,
+          overheadPercent: 0,
+          overheadAmount: 0,
+          profitPercent: 0,
+          profitAmount: 0,
           taxPercent: 11,
           taxAmount: 20000000,
           additionalCosts: [],
@@ -56,13 +66,48 @@ vi.mock("@/services/api/monitoringApi", () => ({
         },
       ],
     })),
+    getSummary: vi.fn(async () => ({
+      totalPlannedBudget: 250000000,
+      totalActualRealization: 100000000,
+      totalRemainingBudget: 150000000,
+      overallAbsorptionPercent: 40,
+      projects: [],
+      categoryBreakdown: [],
+    })),
+  },
+}));
+
+vi.mock("@/services/api/projectsApi", () => ({
+  projectsApi: {
+    list: vi.fn(async () => ({
+      items: [
+        {
+          id: "prj-1",
+          code: "PRJ-2026-0001",
+          name: "Renovasi Ruang Rapat",
+          location: "Lantai 2",
+          ownerName: "Divisi Umum",
+          picName: "Budi",
+          startDate: "2026-04-01",
+          targetEndDate: "2026-12-30",
+          description: "Renovasi ruang rapat",
+          status: ProjectStatus.ON_HOLD,
+          documentFileIds: [],
+          createdAt: "2026-04-01T00:00:00.000Z",
+          updatedAt: "2026-04-05T00:00:00.000Z",
+          createdBy: "admin",
+          updatedBy: "admin",
+        },
+      ],
+      meta: { page: 1, limit: 25, total: 1, totalPages: 1 },
+    })),
   },
 }));
 
 import { DashboardPage } from "./DashboardPage";
 
 describe("DashboardPage", () => {
-  it("renders aggregated database metrics, recent RAB, and recent activity logs", async () => {
+  it("renders aggregated database metrics, attention items, updated projects, recent RAB, and activity logs", async () => {
     render(
       <MemoryRouter>
         <DashboardPage />
@@ -71,8 +116,16 @@ describe("DashboardPage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Aktif: 2 • Selesai: 1")).toBeInTheDocument();
+      expect(screen.getByText("Serapan 40%")).toBeInTheDocument();
       expect(screen.getByText("RAB/2026/04/0001 — RAB Proyek A")).toBeInTheDocument();
       expect(screen.getByText("Memfinalisasi dokumen RAB/2026/04/0001")).toBeInTheDocument();
+      expect(screen.getByText("Proyek Ditunda")).toBeInTheDocument();
+      expect(screen.getAllByText("Renovasi Ruang Rapat").length).toBeGreaterThanOrEqual(1);
     });
+
+    // Period selector & Bar/Area chart switcher should render and respond
+    const areaBtn = screen.getByRole("button", { name: "Area" });
+    fireEvent.click(areaBtn);
+    expect(screen.getByRole("combobox", { name: "Filter periode grafik" })).toBeInTheDocument();
   });
 });
