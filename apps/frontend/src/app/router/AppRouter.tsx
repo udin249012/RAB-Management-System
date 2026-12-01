@@ -9,6 +9,7 @@ import { LoginPage } from "@/pages/auth/LoginPage";
 const DashboardPage = lazy(() => import("@/pages/dashboard/DashboardPage"));
 const ProjectsPage = lazy(() => import("@/pages/projects/ProjectsPage"));
 const ProjectDetailPage = lazy(() => import("@/pages/projects/ProjectDetailPage"));
+const MonitoringPage = lazy(() => import("@/pages/monitoring/MonitoringPage"));
 const CatalogPage = lazy(() => import("@/pages/catalog/CatalogPage"));
 const SettingsPage = lazy(() => import("@/pages/settings/SettingsPage"));
 
@@ -62,7 +63,14 @@ export function AppRouter() {
               }
             />
             <Route path="/ahsp" element={<Navigate to="/projects" replace />} />
-            <Route path="/monitoring" element={<Navigate to="/projects" replace />} />
+            <Route
+              path="/monitoring"
+              element={
+                <LazyPage>
+                  <MonitoringPage />
+                </LazyPage>
+              }
+            />
             <Route path="/reports" element={<Navigate to="/projects" replace />} />
             <Route
               path="/settings"
