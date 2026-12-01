@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { WORK_TYPE_LABELS } from "./labels";
+import { formatUnitOptionLabel, sortUnitsForCatalog, WORK_TYPE_LABELS } from "./labels";
 
 interface WorkItemsTabProps {
   units: Unit[];
@@ -347,9 +347,11 @@ export function WorkItemsTab({ units, categories }: WorkItemsTabProps) {
               <Label htmlFor="work-unit">Satuan</Label>
               <Select id="work-unit" {...register("unitId")}>
                 <option value="">Pilih Satuan</option>
-                {units.map((u) => (
+                {sortUnitsForCatalog(
+                  units.filter((u) => u.isActive || u.id === editingItem?.unitId),
+                ).map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.name} ({u.symbol})
+                    {formatUnitOptionLabel(u)}
                   </option>
                 ))}
               </Select>

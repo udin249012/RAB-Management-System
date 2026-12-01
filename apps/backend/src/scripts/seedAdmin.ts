@@ -2,6 +2,10 @@ import "../config/loadEnv.js";
 import { AdminRole } from "@rab/shared-types";
 import { FIRESTORE_COLLECTIONS } from "../config/collections.js";
 import { getFirebaseAuth, getFirestoreDb } from "../config/firebase.js";
+import {
+  OFFICE_STARTER_CATEGORIES,
+  OFFICE_STARTER_UNITS,
+} from "./officeCatalogDefaults.js";
 
 /**
  * Bootstrap admin pertama beserta default company_settings & starter units.
@@ -76,18 +80,22 @@ async function main(): Promise<void> {
     });
   }
 
-  const starterUnits = [
-    { id: "unit-m2", code: "M2", name: "Meter Persegi", symbol: "m2" },
-    { id: "unit-m3", code: "M3", name: "Meter Kubik", symbol: "m3" },
-    { id: "unit-m1", code: "M1", name: "Meter Panjang", symbol: "m" },
-    { id: "unit-kg", code: "KG", name: "Kilogram", symbol: "kg" },
-    { id: "unit-bh", code: "BH", name: "Buah", symbol: "bh" },
-    { id: "unit-oh", code: "OH", name: "Orang Hari", symbol: "OH" },
-    { id: "unit-jam", code: "JAM", name: "Jam", symbol: "jam" },
-    { id: "unit-ls", code: "LS", name: "Lump Sum", symbol: "ls" },
-  ];
+  for (const category of OFFICE_STARTER_CATEGORIES) {
+    const catRef = db.collection(FIRESTORE_COLLECTIONS.MATERIAL_CATEGORIES).doc(category.id);
+    const snap = await catRef.get();
+    if (!snap.exists) {
+      await catRef.set({
+        ...category,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: userRecord.uid,
+        updatedBy: userRecord.uid,
+      });
+    }
+  }
 
-  for (const unit of starterUnits) {
+  for (const unit of OFFICE_STARTER_UNITS) {
     const unitRef = db.collection(FIRESTORE_COLLECTIONS.UNITS).doc(unit.id);
     const snap = await unitRef.get();
     if (!snap.exists) {

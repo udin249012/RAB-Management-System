@@ -14,7 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
-import { MATERIAL_GROUP_LABELS, PRICE_SOURCE_LABELS } from "./labels";
+import {
+  MATERIAL_GROUP_LABELS,
+  PRICE_SOURCE_LABELS,
+  sortCategoriesForCatalog,
+} from "./labels";
 import { MaterialFormModal } from "./MaterialFormModal";
 
 interface MaterialsTabProps {
@@ -264,7 +268,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
             }}
           >
             <option value="">Semua Kategori</option>
-            {categories.map((cat) => (
+            {sortCategoriesForCatalog(categories.filter((cat) => cat.isActive)).map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}
               </option>

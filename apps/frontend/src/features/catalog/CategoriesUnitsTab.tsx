@@ -17,7 +17,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
-import { MATERIAL_GROUP_LABELS, WORK_TYPE_LABELS } from "./labels";
+import {
+  MATERIAL_GROUP_LABELS,
+  sortCategoriesForCatalog,
+  sortUnitsForCatalog,
+  WORK_TYPE_LABELS,
+} from "./labels";
 
 interface CategoriesUnitsTabProps {
   units: Unit[];
@@ -137,7 +142,7 @@ export function CategoriesUnitsTab({
           {units.length === 0 ? (
             <p className="text-sm text-muted-foreground">Belum ada satuan.</p>
           ) : (
-            units.map((u) => (
+            sortUnitsForCatalog(units).map((u) => (
               <div
                 key={u.id}
                 className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm"
@@ -188,7 +193,7 @@ export function CategoriesUnitsTab({
           {materialCategories.length === 0 ? (
             <p className="text-sm text-muted-foreground">Belum ada kategori barang.</p>
           ) : (
-            materialCategories.map((c) => (
+            sortCategoriesForCatalog(materialCategories).map((c) => (
               <div
                 key={c.id}
                 className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm"
@@ -304,7 +309,7 @@ export function CategoriesUnitsTab({
               <Input
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value)}
-                placeholder="m2, kg, OH"
+                placeholder="bh, unit, pcs, m²"
                 required
               />
             </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Image as ImageIcon, Trash2, Upload } from "lucide-react";
@@ -23,7 +23,12 @@ import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { MATERIAL_GROUP_LABELS, PRICE_SOURCE_LABELS } from "./labels";
+import {
+  formatUnitOptionLabel,
+  PRICE_SOURCE_LABELS,
+  sortCategoriesForCatalog,
+  sortUnitsForCatalog,
+} from "./labels";
 
 interface MaterialFormModalProps {
   open: boolean;
@@ -71,6 +76,19 @@ export function MaterialFormModal({
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | undefined>();
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const availableCategories = useMemo(
+    () =>
+      sortCategoriesForCatalog(
+        categories.filter((c) => c.isActive || c.id === editingItem?.categoryId),
+      ),
+    [categories, editingItem?.categoryId],
+  );
+
+  const availableUnits = useMemo(
+    () => sortUnitsForCatalog(units.filter((u) => u.isActive || u.id === editingItem?.unitId)),
+    [units, editingItem?.unitId],
+  );
 
   const {
     register,
@@ -315,9 +333,9 @@ export function MaterialFormModal({
               </Label>
               <Select id="mat-cat" {...register("categoryId")}>
                 <option value="">Pilih Kategori</option>
-                {categories.map((cat) => (
+                {availableCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.name} ({MATERIAL_GROUP_LABELS[cat.group]})
+                    {cat.name}
                   </option>
                 ))}
               </Select>
@@ -473,9 +491,9 @@ export function MaterialFormModal({
               </Label>
               <Select id="mat-unit" {...register("unitId")}>
                 <option value="">Pilih Satuan</option>
-                {units.map((u) => (
+                {availableUnits.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.name} ({u.symbol})
+                    {formatUnitOptionLabel(u)}
                   </option>
                 ))}
               </Select>
