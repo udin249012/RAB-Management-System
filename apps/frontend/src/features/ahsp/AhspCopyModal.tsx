@@ -3,10 +3,11 @@ import { toast } from "sonner";
 import type { AhspAnalysis, WorkItem } from "@rab/shared-types";
 import { ahspApi } from "@/services/api/ahspApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 
 interface AhspCopyModalProps {
@@ -54,35 +55,53 @@ export function AhspCopyModal({ source, workItems, onClose, onCopied }: AhspCopy
       open={Boolean(source)}
       onClose={onClose}
       title={`Salin Analisis: ${source?.code ?? ""}`}
-      maxWidthClassName="max-w-md"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="copy-code">Kode AHSP Baru</Label>
-          <Input id="copy-code" value={code} onChange={(e) => setCode(e.target.value)} required />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="copy-name">Nama Analisis Baru</Label>
-          <Input id="copy-name" value={name} onChange={(e) => setName(e.target.value)} required />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="copy-work">Pekerjaan Tujuan</Label>
-          <Select id="copy-work" value={workItemId} onChange={(e) => setWorkItemId(e.target.value)}>
-            {workItems.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.code} — {w.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+      description="Duplikasi struktur koefisien AHSP ke item pekerjaan atau jasa baru."
+      maxWidthClassName="max-w-lg"
+      footer={
+        <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" form="ahsp-copy-form" disabled={saving}>
             {saving ? "Menyalin..." : "Salin AHSP"}
           </Button>
-        </div>
+        </ModalFooter>
+      }
+    >
+      <form id="ahsp-copy-form" onSubmit={handleSubmit}>
+        <SectionCard
+          badge="A"
+          title="Identitas Salinan Analisis"
+          subtitle="Tentukan kode baru, nama analisis, dan pekerjaan tujuan"
+        >
+          <div className="space-y-4">
+            <FormField label="Kode AHSP Baru" htmlFor="copy-code" required>
+              <Input
+                id="copy-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                required
+              />
+            </FormField>
+            <FormField label="Nama Analisis Baru" htmlFor="copy-name" required>
+              <Input
+                id="copy-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </FormField>
+            <FormField label="Pekerjaan Tujuan" htmlFor="copy-work">
+              <Select id="copy-work" value={workItemId} onChange={(e) => setWorkItemId(e.target.value)}>
+                {workItems.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.code} — {w.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          </div>
+        </SectionCard>
       </form>
     </Modal>
   );

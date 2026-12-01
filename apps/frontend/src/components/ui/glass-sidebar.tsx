@@ -4,7 +4,6 @@ import { Root as SlotRoot, Slottable } from "@radix-ui/react-slot";
 
 import { cn } from "@/lib/utils";
 import { useActiveIndicator } from "@/components/ui/glass-sidebar-utils/use-active-indicator";
-import { LiquidGlass } from "@/components/ui/glass-sidebar-utils/liquid-glass";
 
 type SidebarContextValue = {
   collapsed: boolean;
@@ -45,36 +44,32 @@ function GlassSidebar({
 
   return (
     <SidebarContext.Provider value={{ collapsed, setCollapsed }}>
-      <LiquidGlass
-        asChild
-        variant="frosted"
+      <aside
+        data-slot="glass-sidebar"
+        data-collapsed={collapsed || undefined}
         className={cn(
-          "flex h-full flex-col gap-1 overflow-hidden rounded-[26px] p-2 text-[var(--glass-foreground)] transition-[width] duration-400 ease-glass-panel",
+          "flex h-full flex-col gap-1 overflow-hidden rounded-2xl border border-slate-200/85 dark:border-border/80 bg-white/95 dark:bg-card/95 p-2 text-slate-800 dark:text-foreground shadow-xs backdrop-blur-md transition-[width] duration-400 ease-glass-panel",
           collapsed ? "w-[60px]" : "w-60",
           className,
         )}
+        {...props}
       >
-        <aside data-slot="glass-sidebar" data-collapsed={collapsed || undefined} {...props}>
-          <div ref={ref} className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-            {rect && rect.width > 0 && rect.height > 0 ? (
-              <LiquidGlass
-                aria-hidden="true"
-                shadow={false}
-                bezel={10}
-                tint="var(--glass-highlight)"
-                className="pointer-events-none absolute rounded-[14px] transition-[top,height,width] duration-400 ease-glass-pill"
-                style={{
-                  left: rect.left,
-                  top: rect.top,
-                  width: rect.width,
-                  height: rect.height,
-                }}
-              />
-            ) : null}
-            {children}
-          </div>
-        </aside>
-      </LiquidGlass>
+        <div ref={ref} className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+          {rect && rect.width > 0 && rect.height > 0 ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute rounded-xl bg-blue-50/95 dark:bg-blue-950/60 border border-blue-200/75 dark:border-blue-800/50 transition-[top,height,width] duration-300 ease-out"
+              style={{
+                left: rect.left,
+                top: rect.top,
+                width: rect.width,
+                height: rect.height,
+              }}
+            />
+          ) : null}
+          {children}
+        </div>
+      </aside>
     </SidebarContext.Provider>
   );
 }

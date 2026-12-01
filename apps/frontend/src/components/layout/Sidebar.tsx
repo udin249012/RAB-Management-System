@@ -1,6 +1,7 @@
-import { Building2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 import {
   GlassSidebar,
   GlassSidebarFooter,
@@ -59,12 +60,14 @@ export function Sidebar({
             <GlassSidebarToggle />
             {!collapsed && (
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                  <Building2 className="h-4 w-4" />
-                </div>
+                <BrandLogo className="h-8 w-8 rounded-lg shadow-xs" />
                 <div className="min-w-0 leading-tight">
-                  <p className="truncate text-sm font-bold tracking-tight">RAB System</p>
-                  <p className="truncate text-[11px] opacity-65">Enterprise Cost Control</p>
+                  <p className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-foreground">
+                    RAB System
+                  </p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    Enterprise Cost Control
+                  </p>
                 </div>
               </div>
             )}
@@ -74,9 +77,11 @@ export function Sidebar({
 
           {!collapsed && (
             <GlassSidebarFooter>
-              <div className="rounded-2xl border border-border/50 bg-[var(--glass-highlight-hover)] px-3 py-2.5 text-xs">
-                <p className="font-semibold">Mode Administrator</p>
-                <p className="mt-0.5 text-[11px] opacity-70">REST API v1 Terintegrasi</p>
+              <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/90 dark:bg-muted/30 px-3 py-2.5 text-xs">
+                <p className="font-semibold text-slate-800 dark:text-foreground">
+                  Mode Administrator
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">REST API v1 Terintegrasi</p>
               </div>
             </GlassSidebarFooter>
           )}
@@ -102,19 +107,21 @@ export function Sidebar({
         <GlassSidebar collapsed={false} className="w-full" aria-label="Menu Utama Mobile">
           <GlassSidebarHeader className="justify-between">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-                <Building2 className="h-4 w-4" />
-              </div>
+              <BrandLogo className="h-8 w-8 rounded-lg shadow-xs" />
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-sm font-bold tracking-tight">RAB System</p>
-                <p className="truncate text-[11px] opacity-65">Enterprise Cost Control</p>
+                <p className="truncate text-sm font-bold tracking-tight text-slate-900 dark:text-foreground">
+                  RAB System
+                </p>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  Enterprise Cost Control
+                </p>
               </div>
             </div>
             <button
               type="button"
               onClick={onCloseMobile}
               aria-label="Tutup menu navigasi"
-              className="grid size-9 shrink-0 place-items-center rounded-xl opacity-75 transition-colors hover:bg-[var(--glass-highlight-hover)] hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="grid size-9 shrink-0 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-slate-100 dark:hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-5 w-5" />
             </button>
@@ -123,9 +130,11 @@ export function Sidebar({
           <GlassSidebarGroup label="Menu Utama">{renderMenuItems(false)}</GlassSidebarGroup>
 
           <GlassSidebarFooter>
-            <div className="rounded-2xl border border-border/50 bg-[var(--glass-highlight-hover)] px-3 py-2.5 text-xs">
-              <p className="font-semibold">Mode Administrator</p>
-              <p className="mt-0.5 text-[11px] opacity-70">REST API v1 Terintegrasi</p>
+            <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/90 dark:bg-muted/30 px-3 py-2.5 text-xs">
+              <p className="font-semibold text-slate-800 dark:text-foreground">
+                Mode Administrator
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">REST API v1 Terintegrasi</p>
             </div>
           </GlassSidebarFooter>
         </GlassSidebar>

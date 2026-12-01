@@ -12,10 +12,11 @@ import { ahspCreateSchema } from "@rab/shared-validation";
 import { ahspApi } from "@/services/api/ahspApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { formatCurrency } from "@/utils/formatters";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 
 interface AhspBuilderModalProps {
@@ -193,76 +194,94 @@ export function AhspBuilderModal({
       }
       description="Masukkan koefisien sesuai sumber data standar perusahaan. Total akhir dihitung dan disimpan oleh backend."
       maxWidthClassName="max-w-4xl"
+      footer={
+        <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            Batal
+          </Button>
+          <Button type="submit" form="ahsp-builder-form" disabled={saving}>
+            {saving ? "Menghitung & Menyimpan..." : "Simpan Analisis"}
+          </Button>
+        </ModalFooter>
+      }
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="ahsp-code">Kode AHSP</Label>
-            <Input
-              id="ahsp-code"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="AHSP-STR-001"
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ahsp-work">Pekerjaan (Katalog)</Label>
-            <Select
-              id="ahsp-work"
-              value={workItemId}
-              onChange={(e) => {
-                const selectedId = e.target.value;
-                setWorkItemId(selectedId);
-                if (!editingDetail) {
-                  const found = workItemMap.get(selectedId);
-                  if (found) setName(found.name);
-                }
-              }}
-              required
-            >
-              <option value="">Pilih Pekerjaan</option>
-              {workItems.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.code} — {w.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
+      <form id="ahsp-builder-form" onSubmit={handleSubmit} className="space-y-5">
+        <SectionCard
+          badge="A"
+          title="Informasi Analisis Pekerjaan"
+          subtitle="Identitas kode analisis, tautan item pekerjaan katalog, dan sumber referensi"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Kode AHSP" htmlFor="ahsp-code" required>
+              <Input
+                id="ahsp-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="AHSP-001"
+                required
+              />
+            </FormField>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="ahsp-name">Nama Analisis Pekerjaan</Label>
-            <Input id="ahsp-name" value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ahsp-src">Referensi Sumber Koefisien (SNI / Standar Internal)</Label>
-            <Input
-              id="ahsp-src"
-              value={sourceReference}
-              onChange={(e) => setSourceReference(e.target.value)}
-              placeholder="Mis. Permen PUPR / SNI / Analisa Internal"
-            />
-          </div>
-        </div>
+            <FormField label="Pekerjaan / Jasa (Katalog)" htmlFor="ahsp-work" required>
+              <Select
+                id="ahsp-work"
+                value={workItemId}
+                onChange={(e) => {
+                  const selectedId = e.target.value;
+                  setWorkItemId(selectedId);
+                  if (!editingDetail) {
+                    const found = workItemMap.get(selectedId);
+                    if (found) setName(found.name);
+                  }
+                }}
+                required
+              >
+                <option value="">Pilih Pekerjaan</option>
+                {workItems.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.code} — {w.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
 
-        {editingDetail && (
-          <div className="space-y-1.5">
-            <Label htmlFor="ahsp-reason">Catatan Revisi</Label>
-            <Input
-              id="ahsp-reason"
-              value={changeReason}
-              onChange={(e) => setChangeReason(e.target.value)}
-              placeholder="Alasan perubahan koefisien atau komponen"
-            />
-          </div>
-        )}
+            <FormField label="Nama Analisis Pekerjaan" htmlFor="ahsp-name" required>
+              <Input
+                id="ahsp-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </FormField>
 
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label>Komponen Pembentuk Harga Satuan</Label>
-            <div className="flex flex-wrap gap-2">
+            <FormField label="Referensi Sumber Koefisien" htmlFor="ahsp-src">
+              <Input
+                id="ahsp-src"
+                value={sourceReference}
+                onChange={(e) => setSourceReference(e.target.value)}
+                placeholder="Mis. SNI / Standar Internal Perusahaan"
+              />
+            </FormField>
+
+            {editingDetail && (
+              <FormField label="Catatan Revisi" htmlFor="ahsp-reason" className="sm:col-span-2">
+                <Input
+                  id="ahsp-reason"
+                  value={changeReason}
+                  onChange={(e) => setChangeReason(e.target.value)}
+                  placeholder="Alasan perubahan koefisien atau komponen"
+                />
+              </FormField>
+            )}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          badge="B"
+          title="Komponen Pembentuk Harga Satuan"
+          subtitle="Tambahkan barang, jasa tenaga kerja, atau peralatan beserta koefisiennya"
+          action={
+            <div className="flex flex-wrap gap-1.5">
               <Button
                 type="button"
                 variant="outline"
@@ -270,7 +289,7 @@ export function AhspBuilderModal({
                 onClick={() => addRow(AhspComponentType.MATERIAL)}
               >
                 <Plus className="h-3.5 w-3.5" />
-                Material
+                Barang
               </Button>
               <Button
                 type="button"
@@ -291,9 +310,9 @@ export function AhspBuilderModal({
                 Peralatan
               </Button>
             </div>
-          </div>
-
-          <div className="space-y-2 rounded-lg border p-3 bg-muted/20">
+          }
+        >
+          <div className="space-y-2.5">
             {rows.map((row, idx) => {
               const est = getRowEstimate(row);
               const options =
@@ -302,7 +321,7 @@ export function AhspBuilderModal({
               return (
                 <div
                   key={idx}
-                  className="grid gap-2 sm:grid-cols-12 items-center rounded-md border bg-card p-2.5"
+                  className="grid gap-2.5 sm:grid-cols-12 items-center rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/70 dark:bg-muted/20 p-3"
                 >
                   <div className="sm:col-span-3">
                     <Select
@@ -344,8 +363,8 @@ export function AhspBuilderModal({
                     />
                   </div>
 
-                  <div className="sm:col-span-2 text-xs text-right">
-                    <p className="font-medium">{formatCurrency(est.estimate)}</p>
+                  <div className="sm:col-span-2 text-xs text-right tabular-nums">
+                    <p className="font-semibold">{formatCurrency(est.estimate)}</p>
                     <p className="text-muted-foreground">
                       @ {formatCurrency(est.unitPrice)}/{est.symbol}
                     </p>
@@ -367,26 +386,17 @@ export function AhspBuilderModal({
               );
             })}
           </div>
-        </div>
 
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={isActive}
-            onChange={(e) => setIsActive(e.target.checked)}
-            className="h-4 w-4 rounded"
-          />
-          Jadikan AHSP aktif untuk item pekerjaan terkait
-        </label>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            Batal
-          </Button>
-          <Button type="submit" disabled={saving}>
-            {saving ? "Menghitung & Menyimpan..." : "Simpan Analisis"}
-          </Button>
-        </div>
+          <label className="flex items-center gap-2 text-sm text-foreground pt-2">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-4 w-4 rounded"
+            />
+            Jadikan AHSP aktif untuk item pekerjaan terkait
+          </label>
+        </SectionCard>
       </form>
     </Modal>
   );

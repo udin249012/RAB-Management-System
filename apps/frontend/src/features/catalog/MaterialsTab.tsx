@@ -9,10 +9,11 @@ import { formatCurrency, formatDateTime } from "@/utils/formatters";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import {
   MATERIAL_GROUP_LABELS,
@@ -340,17 +341,32 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
         open={Boolean(historyItem)}
         onClose={() => setHistoryItem(null)}
         title={`Riwayat Harga: ${historyItem?.name ?? ""}`}
+        description={`Rekam jejak perubahan harga satuan untuk item ${historyItem?.code ?? ""}`}
+        footer={
+          <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+            <Button type="button" variant="outline" onClick={() => setHistoryItem(null)}>
+              Tutup
+            </Button>
+          </ModalFooter>
+        }
       >
-        <div className="space-y-3">
+        <SectionCard
+          badge="H"
+          title="Log Pembaruan Harga"
+          subtitle="Riwayat kronologis penyesuaian harga barang di katalog"
+        >
           {historyItem?.priceHistory?.length ? (
-            <div className="divide-y rounded-lg border">
+            <div className="divide-y divide-border/60">
               {historyItem.priceHistory.map((entry, idx) => (
-                <div key={idx} className="p-3 text-sm flex items-center justify-between gap-4">
+                <div
+                  key={idx}
+                  className="py-3 first:pt-1 last:pb-1 text-sm flex items-center justify-between gap-4"
+                >
                   <div>
-                    <p className="font-medium">
+                    <p className="font-semibold tabular-nums">
                       {formatCurrency(entry.previousPrice)} → {formatCurrency(entry.newPrice)}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {entry.reason || "Perubahan harga"} • oleh {entry.changedBy}
                     </p>
                   </div>
@@ -363,51 +379,58 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
           ) : (
             <p className="text-sm text-muted-foreground">Belum ada riwayat perubahan harga.</p>
           )}
-        </div>
+        </SectionCard>
       </Modal>
 
       {/* Import Excel Modal */}
       <Modal
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title="Import Katalog Material dari Excel"
+        title="Import Katalog Barang dari Excel"
         description="Gunakan format kolom yang sama dengan hasil Export Excel (Kode Item, Nama Item, Kode Kategori, Nama Kategori, Kode Satuan, Harga Satuan, Merek, Spesifikasi, Supplier, Status)."
-      >
-        <div className="space-y-4">
-          <Input
-            type="file"
-            accept=".xlsx,.xls"
-            onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
-          />
-
-          {importResult && (
-            <div className="rounded-lg border bg-muted/40 p-3 text-xs space-y-1">
-              <p className="font-semibold">Ringkasan Import:</p>
-              <p>
-                Baru: {importResult.createdCount} | Diperbarui: {importResult.updatedCount} |
-                Dilewati: {importResult.skippedCount}
-              </p>
-              {importResult.errors.length > 0 && (
-                <ul className="list-disc pl-4 text-destructive mt-2 space-y-0.5">
-                  {importResult.errors.slice(0, 5).map((e) => (
-                    <li key={e.row}>
-                      Baris {e.row}: {e.message}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2">
+        footer={
+          <ModalFooter className="px-0 py-0 border-0 bg-transparent">
             <Button type="button" variant="outline" onClick={() => setImportOpen(false)}>
               Tutup
             </Button>
             <Button type="button" onClick={handleImportExcel} disabled={importing || !importFile}>
               {importing ? "Mengimpor..." : "Mulai Import"}
             </Button>
+          </ModalFooter>
+        }
+      >
+        <SectionCard
+          badge="A"
+          title="Unggah Berkas Spreadsheet"
+          subtitle="Pilih berkas .xlsx atau .xls untuk memperbarui atau menambah item katalog"
+        >
+          <div className="space-y-4">
+            <Input
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+            />
+
+            {importResult && (
+              <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/80 dark:bg-muted/30 p-3.5 text-xs space-y-1.5">
+                <p className="font-semibold text-foreground">Ringkasan Import:</p>
+                <p>
+                  Baru: {importResult.createdCount} | Diperbarui: {importResult.updatedCount} |
+                  Dilewati: {importResult.skippedCount}
+                </p>
+                {importResult.errors.length > 0 && (
+                  <ul className="list-disc pl-4 text-destructive mt-2 space-y-0.5">
+                    {importResult.errors.slice(0, 5).map((e) => (
+                      <li key={e.row}>
+                        Baris {e.row}: {e.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
-        </div>
+        </SectionCard>
       </Modal>
 
       <ConfirmDialog

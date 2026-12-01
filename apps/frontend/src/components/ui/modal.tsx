@@ -2,7 +2,77 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { LiquidGlass } from "@/components/ui/glass-sidebar-utils/liquid-glass";
+
+interface ModalHeaderProps {
+  title: string;
+  description?: string;
+  onClose?: () => void;
+  titleId?: string;
+  className?: string;
+}
+
+export function ModalHeader({
+  title,
+  description,
+  onClose,
+  titleId = "modal-title",
+  className,
+}: ModalHeaderProps) {
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-start justify-between gap-4 border-b border-slate-200/80 dark:border-border/70 bg-white dark:bg-card px-5 sm:px-6 py-4",
+        className,
+      )}
+    >
+      <div className="min-w-0">
+        <h2
+          id={titleId}
+          className="text-base sm:text-lg font-semibold leading-snug tracking-tight text-slate-900 dark:text-foreground"
+        >
+          {title}
+        </h2>
+        {description && (
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
+            {description}
+          </p>
+        )}
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup dialog"
+          className="rounded-xl p-1.5 text-muted-foreground hover:bg-slate-100 dark:hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 transition-colors"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+interface ModalFooterProps {
+  children: ReactNode;
+  hint?: ReactNode;
+  className?: string;
+}
+
+export function ModalFooter({ children, hint, className }: ModalFooterProps) {
+  return (
+    <div
+      className={cn(
+        "shrink-0 border-t border-slate-200/80 dark:border-border/70 bg-white dark:bg-card px-5 sm:px-6 py-3.5",
+        className,
+      )}
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        {hint ? <div className="text-xs text-muted-foreground">{hint}</div> : <span />}
+        <div className="flex items-center justify-end gap-2">{children}</div>
+      </div>
+    </div>
+  );
+}
 
 interface ModalProps {
   open: boolean;
@@ -13,6 +83,7 @@ interface ModalProps {
   footer?: ReactNode;
   maxWidthClassName?: string;
   className?: string;
+  bodyClassName?: string;
 }
 
 export function Modal({
@@ -24,6 +95,7 @@ export function Modal({
   footer,
   maxWidthClassName = "max-w-xl",
   className,
+  bodyClassName,
 }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -33,7 +105,7 @@ export function Modal({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    // Focus initial form element for keyboard accessibility
+    // Focus initial form control for keyboard accessibility
     const frame = requestAnimationFrame(() => {
       if (!modalRef.current) return;
       const focusables = Array.from(
@@ -47,7 +119,6 @@ export function Modal({
           el.offsetParent !== null,
       );
       if (focusables.length > 0) {
-        // Prefer first form control over the modal close button
         const firstField =
           focusables.find((el) => el.getAttribute("aria-label") !== "Tutup dialog") ??
           focusables[0];
@@ -57,7 +128,6 @@ export function Modal({
       }
     });
 
-    // Keyboard handlers: Escape to close and Tab key focus trap
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
@@ -116,52 +186,38 @@ export function Modal({
       aria-labelledby="modal-title"
       tabIndex={-1}
     >
-      {/* Backdrop overlay dismiss */}
+      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Modal Dialog Card */}
-      <LiquidGlass
-        variant="frosted"
+      {/* Enterprise Modular Dialog Frame */}
+      <div
         className={cn(
-          "relative z-10 w-full flex flex-col rounded-2xl sm:rounded-[26px] text-[var(--glass-foreground)] shadow-2xl overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3.5rem)]",
+          "relative z-10 w-full flex flex-col rounded-2xl border border-slate-200/90 dark:border-border bg-white dark:bg-card text-card-foreground shadow-[0_24px_60px_-15px_rgba(11,36,82,0.28)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7)] overflow-hidden max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3.5rem)]",
           maxWidthClassName,
           className,
         )}
       >
-        {/* Pinned Header */}
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border/40 px-5 sm:px-6 py-4 bg-inherit">
-          <div>
-            <h2 id="modal-title" className="text-lg font-semibold leading-tight">
-              {title}
-            </h2>
-            {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup dialog"
-            className="rounded-xl p-1.5 text-muted-foreground hover:bg-[var(--glass-highlight-hover)] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        <ModalHeader title={title} description={description} onClose={onClose} />
 
-        {/* Modal Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-5 overscroll-contain">
+        <div
+          className={cn(
+            "flex-1 min-h-0 overflow-y-auto bg-slate-50/90 dark:bg-background/60 px-5 sm:px-6 py-5 overscroll-contain",
+            bodyClassName,
+          )}
+        >
           {children}
         </div>
 
-        {/* Optional Pinned Footer */}
         {footer && (
-          <div className="shrink-0 border-t border-border/40 px-5 sm:px-6 py-3.5 bg-inherit">
+          <div className="shrink-0 border-t border-slate-200/80 dark:border-border/70 bg-white dark:bg-card px-5 sm:px-6 py-3.5">
             {footer}
           </div>
         )}
-      </LiquidGlass>
+      </div>
     </div>,
     document.body,
   );

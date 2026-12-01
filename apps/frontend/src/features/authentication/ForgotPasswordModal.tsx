@@ -3,10 +3,11 @@ import { sendPasswordResetEmail } from "firebase/auth";
 import { toast } from "sonner";
 import { z } from "zod";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/services/firebase";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 
 interface ForgotPasswordModalProps {
   open: boolean;
@@ -58,28 +59,35 @@ export function ForgotPasswordModal({ open, initialEmail, onClose }: ForgotPassw
       onClose={onClose}
       title="Reset Password Administrator"
       description="Tautan reset password akan dikirim melalui Firebase Authentication ke email administrator yang terdaftar."
-      maxWidthClassName="max-w-sm"
-    >
-      <form onSubmit={handleSendReset} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="reset-email-input">Email Administrator</Label>
-          <Input
-            id="reset-email-input"
-            type="email"
-            placeholder="admin@perusahaan.co.id"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </div>
-        <div className="flex justify-end gap-2 pt-1">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+      maxWidthClassName="max-w-md"
+      footer={
+        <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={sending}>
             Batal
           </Button>
-          <Button type="submit" size="sm" disabled={sending}>
+          <Button type="submit" form="forgot-password-form" size="sm" disabled={sending}>
             {sending ? "Mengirim..." : "Kirim Tautan"}
           </Button>
-        </div>
+        </ModalFooter>
+      }
+    >
+      <form id="forgot-password-form" onSubmit={handleSendReset}>
+        <SectionCard
+          badge="A"
+          title="Verifikasi Email Akun"
+          subtitle="Masukkan email administrator aktif untuk menerima instruksi pemulihan"
+        >
+          <FormField label="Email Administrator" htmlFor="reset-email-input" required>
+            <Input
+              id="reset-email-input"
+              type="email"
+              placeholder="admin@perusahaan.co.id"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </FormField>
+        </SectionCard>
       </form>
     </Modal>
   );

@@ -39,17 +39,17 @@ export function DataTable<TData>({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border bg-card overflow-hidden">
+    <div className="space-y-3 min-w-0">
+      <div className="rounded-xl border border-slate-200/85 dark:border-border/80 bg-white dark:bg-card overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 border-b">
+            <thead className="bg-slate-50/90 dark:bg-muted/40 border-b border-slate-200/80 dark:border-border/70">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
                     <th
                       key={header.id}
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                      className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-muted-foreground whitespace-nowrap"
                     >
                       {header.isPlaceholder
                         ? null
@@ -59,11 +59,14 @@ export function DataTable<TData>({
                 </tr>
               ))}
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-slate-200/70 dark:divide-border/60">
               {table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="hover:bg-muted/30 transition-colors">
+                <tr
+                  key={row.id}
+                  className="hover:bg-blue-50/35 dark:hover:bg-muted/30 transition-colors"
+                >
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-4 py-3 align-middle">
+                    <td key={cell.id} className="px-4 py-3.5 align-middle">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}
@@ -75,9 +78,10 @@ export function DataTable<TData>({
       </div>
 
       {pagination && onPageChange && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground px-1">
           <span>
-            Menampilkan halaman {pagination.page} dari {pagination.totalPages} ({pagination.total}{" "}
+            Menampilkan halaman <strong className="text-foreground">{pagination.page}</strong> dari{" "}
+            <strong className="text-foreground">{pagination.totalPages}</strong> ({pagination.total}{" "}
             total data)
           </span>
           <div className="flex items-center gap-2">

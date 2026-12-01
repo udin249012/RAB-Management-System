@@ -1,9 +1,11 @@
 import { RefreshCw } from "lucide-react";
 import { AhspComponentType, type AhspComponent, type AhspDetail } from "@rab/shared-types";
 import { formatCurrency, formatDateTime, formatNumber } from "@/utils/formatters";
+import { SectionCard } from "@/components/shared/SectionCard";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 
 interface AhspDetailModalProps {
   detail: AhspDetail | null;
@@ -13,28 +15,35 @@ interface AhspDetailModalProps {
 }
 
 function ComponentSectionTable({
+  badge,
   title,
   items,
   subtotal,
 }: {
+  badge: string;
   title: string;
   items: AhspComponent[];
   subtotal: number;
 }) {
   return (
-    <div className="rounded-lg border overflow-hidden">
-      <div className="bg-muted/50 px-4 py-2.5 flex items-center justify-between border-b">
-        <h4 className="text-sm font-semibold">{title}</h4>
-        <span className="text-sm font-semibold">{formatCurrency(subtotal)}</span>
-      </div>
+    <SectionCard
+      badge={badge}
+      title={title}
+      subtitle="Rincian koefisien dan subtotal komponen pembentuk harga"
+      action={
+        <span className="text-sm font-bold text-[#0f2b5c] dark:text-blue-300 tabular-nums">
+          {formatCurrency(subtotal)}
+        </span>
+      }
+    >
       {items.length === 0 ? (
-        <p className="px-4 py-3 text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Tidak ada komponen pada kategori ini.
         </p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-lg border border-slate-200/80 dark:border-border/70">
           <table className="w-full text-sm">
-            <thead className="border-b bg-muted/20 text-xs text-muted-foreground">
+            <thead className="border-b bg-slate-50/90 dark:bg-muted/30 text-[11px] uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 text-left">Kode</th>
                 <th className="px-4 py-2 text-left">Uraian Komponen</th>
@@ -44,15 +53,15 @@ function ComponentSectionTable({
                 <th className="px-4 py-2 text-right">Jumlah Harga</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-slate-200/70 dark:divide-border/60">
               {items.map((item) => (
                 <tr key={item.id}>
                   <td className="px-4 py-2 font-mono text-xs">{item.referenceCode}</td>
                   <td className="px-4 py-2">{item.referenceName}</td>
                   <td className="px-4 py-2">{item.unitSymbol}</td>
-                  <td className="px-4 py-2 text-right">{formatNumber(item.coefficient)}</td>
-                  <td className="px-4 py-2 text-right">{formatCurrency(item.unitPrice)}</td>
-                  <td className="px-4 py-2 text-right font-medium">
+                  <td className="px-4 py-2 text-right tabular-nums">{formatNumber(item.coefficient)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatCurrency(item.unitPrice)}</td>
+                  <td className="px-4 py-2 text-right font-medium tabular-nums">
                     {formatCurrency(item.subtotal)}
                   </td>
                 </tr>
@@ -61,7 +70,7 @@ function ComponentSectionTable({
           </table>
         </div>
       )}
-    </div>
+    </SectionCard>
   );
 }
 
@@ -90,61 +99,71 @@ export function AhspDetailModal({
         detail.sourceReference ? `Referensi: ${detail.sourceReference}` : "Detail Analisis AHSP"
       }
       maxWidthClassName="max-w-4xl"
+      footer={
+        <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Tutup
+          </Button>
+          <Button
+            type="button"
+            onClick={() => onRecalculate(detail.id)}
+            disabled={recalculating}
+          >
+            <RefreshCw className={`h-4 w-4 ${recalculating ? "animate-spin" : ""}`} />
+            Sinkronkan Harga Katalog
+          </Button>
+        </ModalFooter>
+      }
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/85 dark:border-border/80 bg-white dark:bg-card p-4 shadow-xs">
           <div className="flex items-center gap-2">
             <Badge>Versi {detail.version}</Badge>
-            <Badge variant={detail.isActive ? "default" : "secondary"}>
+            <StatusBadge variant={detail.isActive ? "default" : "secondary"} dot>
               {detail.isActive ? "Aktif" : "Nonaktif"}
-            </Badge>
+            </StatusBadge>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">Total Harga Satuan Pekerjaan</p>
-              <p className="text-xl font-bold text-primary">
-                {formatCurrency(detail.unitPriceTotal)}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onRecalculate(detail.id)}
-              disabled={recalculating}
-            >
-              <RefreshCw className={`h-4 w-4 ${recalculating ? "animate-spin" : ""}`} />
-              Sinkronkan Harga Katalog
-            </Button>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Total Harga Satuan Pekerjaan</p>
+            <p className="text-xl font-bold text-[#0f2b5c] dark:text-blue-300 tabular-nums">
+              {formatCurrency(detail.unitPriceTotal)}
+            </p>
           </div>
         </div>
 
         <ComponentSectionTable
-          title="A. Tenaga Kerja"
+          badge="A"
+          title="Tenaga Kerja"
           items={laborItems}
           subtotal={detail.laborTotal}
         />
         <ComponentSectionTable
-          title="B. Bahan / Material"
+          badge="B"
+          title="Bahan / Barang"
           items={materialItems}
           subtotal={detail.materialTotal}
         />
         <ComponentSectionTable
-          title="C. Peralatan"
+          badge="C"
+          title="Peralatan"
           items={equipmentItems}
           subtotal={detail.equipmentTotal}
         />
 
         {detail.revisionHistory && detail.revisionHistory.length > 0 && (
-          <div className="space-y-2">
-            <h4 className="text-sm font-semibold">Riwayat Perubahan Analisis</h4>
-            <div className="divide-y rounded-lg border">
+          <SectionCard
+            badge="R"
+            title="Riwayat Perubahan Analisis"
+            subtitle="Rekam jejak revisi koefisien dan sinkronisasi harga"
+          >
+            <div className="divide-y divide-border/60">
               {detail.revisionHistory.map((rev, idx) => (
                 <div
                   key={idx}
-                  className="px-4 py-2.5 text-xs flex items-center justify-between gap-4"
+                  className="py-2.5 first:pt-1 last:pb-1 text-xs flex items-center justify-between gap-4"
                 >
                   <div>
-                    <p className="font-medium">
+                    <p className="font-semibold tabular-nums">
                       v{rev.version}: {formatCurrency(rev.previousUnitPriceTotal)} →{" "}
                       {formatCurrency(rev.newUnitPriceTotal)}
                     </p>
@@ -158,7 +177,7 @@ export function AhspDetailModal({
                 </div>
               ))}
             </div>
-          </div>
+          </SectionCard>
         )}
       </div>
     </Modal>

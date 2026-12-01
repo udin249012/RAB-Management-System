@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Image as ImageIcon, Trash2, Upload } from "lucide-react";
@@ -17,10 +17,11 @@ import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
 import { formatCurrency, formatDateTime } from "@/utils/formatters";
 import { cn } from "@/lib/utils";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -37,30 +38,6 @@ interface MaterialFormModalProps {
   categories: MaterialCategory[];
   units: Unit[];
   onSaved: () => Promise<void>;
-}
-
-interface SectionCardProps {
-  badge: string;
-  title: string;
-  subtitle: string;
-  children: ReactNode;
-}
-
-function SectionCard({ badge, title, subtitle, children }: SectionCardProps) {
-  return (
-    <section className="rounded-xl border border-border/70 bg-card/80 p-4 sm:p-5 space-y-4">
-      <div className="flex items-start gap-3 border-b border-border/50 pb-3">
-        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-bold text-primary border border-primary/20">
-          {badge}
-        </span>
-        <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">{title}</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
-        </div>
-      </div>
-      {children}
-    </section>
-  );
 }
 
 export function MaterialFormModal({
@@ -267,23 +244,26 @@ export function MaterialFormModal({
       }
       maxWidthClassName="max-w-3xl"
       footer={
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-muted-foreground">
-            Tanda <span className="text-destructive font-semibold">*</span> menandakan kolom wajib diisi
-          </p>
-          <div className="flex items-center justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              form="material-catalog-form"
-              disabled={saving || uploadingPhoto}
-            >
-              {saving ? "Menyimpan..." : "Simpan"}
-            </Button>
-          </div>
-        </div>
+        <ModalFooter
+          className="px-0 py-0 border-0 bg-transparent"
+          hint={
+            <>
+              Tanda <span className="text-destructive font-semibold">*</span> menandakan kolom wajib
+              diisi
+            </>
+          }
+        >
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            form="material-catalog-form"
+            disabled={saving || uploadingPhoto}
+          >
+            {saving ? "Menyimpan..." : "Simpan"}
+          </Button>
+        </ModalFooter>
       }
     >
       <form

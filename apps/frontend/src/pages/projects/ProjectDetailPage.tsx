@@ -40,12 +40,13 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_VARIANTS } from "@/features/projects/labels";
 
@@ -794,114 +795,150 @@ export function ProjectDetailPage() {
         onClose={() => setAddModalOpen(false)}
         title="Tambah Barang / Jasa dari Katalog Kantor"
         description="Pilih barang, perlengkapan IT, fasilitas, atau jasa rekanan. Harga satuan otomatis disinkronkan."
-        maxWidthClassName="max-w-2xl"
-      >
-        <form onSubmit={handleAddMaterial} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="search-mat">Pencarian Barang / Jasa di Katalog</Label>
-            <Input
-              id="search-mat"
-              placeholder="Ketik nama item atau kode barang/jasa..."
-              value={materialSearch}
-              onChange={(e) => setMaterialSearch(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="select-mat">Pilih Barang / Jasa</Label>
-            <Select
-              id="select-mat"
-              value={selectedMaterialId}
-              onChange={(e) => setSelectedMaterialId(e.target.value)}
-              required
+        maxWidthClassName="max-w-3xl"
+        footer={
+          <ModalFooter
+            className="px-0 py-0 border-0 bg-transparent"
+            hint={
+              <>
+                Tanda <span className="text-destructive font-semibold">*</span> menandakan kolom
+                wajib diisi
+              </>
+            }
+          >
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAddModalOpen(false)}
+              disabled={savingItem}
             >
-              <option value="">Pilih Barang / Jasa dari Katalog Kantor</option>
-              {filteredMaterials.map((m) => {
-                const u = unitMap.get(m.unitId)?.symbol ?? "-";
-                return (
-                  <option key={m.id} value={m.id}>
-                    {m.code} — {m.name} ({formatCurrency(m.unitPrice)} / {u})
-                  </option>
-                );
-              })}
-            </Select>
-            {materials.length === 0 && (
-              <p className="text-xs text-amber-600">
-                Belum ada barang/jasa pada katalog. Buka menu Katalog Material untuk menambahkan.
-              </p>
-            )}
-          </div>
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form="add-project-material-form"
+              disabled={savingItem || !selectedMaterial}
+            >
+              {savingItem ? "Menyimpan..." : "Tambahkan ke Proyek"}
+            </Button>
+          </ModalFooter>
+        }
+      >
+        <form id="add-project-material-form" onSubmit={handleAddMaterial} className="space-y-5">
+          <SectionCard
+            badge="A"
+            title="Pilih Barang / Jasa Katalog"
+            subtitle="Cari dan pilih item aktif dari master katalog kantor"
+          >
+            <div className="space-y-4">
+              <FormField label="Pencarian Barang / Jasa" htmlFor="search-mat">
+                <Input
+                  id="search-mat"
+                  placeholder="Ketik nama item atau kode barang/jasa..."
+                  value={materialSearch}
+                  onChange={(e) => setMaterialSearch(e.target.value)}
+                />
+              </FormField>
 
-          {selectedMaterial && (
-            <div className="rounded-xl border bg-muted/30 p-3.5 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Kategori Material:</span>
-                <span className="font-semibold">{selectedCategoryName}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Satuan:</span>
-                <span className="font-mono font-semibold">{selectedUnitSymbol}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Harga Satuan Katalog:</span>
-                <span className="font-bold text-primary">
-                  {formatCurrency(selectedMaterial.unitPrice)}
-                </span>
-              </div>
-              {selectedMaterial.specification && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Spesifikasi:</span>
-                  <span>{selectedMaterial.specification}</span>
+              <FormField
+                label="Item Katalog Kantor"
+                htmlFor="select-mat"
+                required
+                error={
+                  materials.length === 0
+                    ? "Belum ada barang/jasa pada katalog. Buka menu Katalog Material untuk menambahkan."
+                    : undefined
+                }
+              >
+                <Select
+                  id="select-mat"
+                  value={selectedMaterialId}
+                  onChange={(e) => setSelectedMaterialId(e.target.value)}
+                  required
+                >
+                  <option value="">Pilih Barang / Jasa dari Katalog Kantor</option>
+                  {filteredMaterials.map((m) => {
+                    const u = unitMap.get(m.unitId)?.symbol ?? "-";
+                    return (
+                      <option key={m.id} value={m.id}>
+                        {m.code} — {m.name} ({formatCurrency(m.unitPrice)} / {u})
+                      </option>
+                    );
+                  })}
+                </Select>
+              </FormField>
+
+              {selectedMaterial && (
+                <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/80 dark:bg-muted/25 p-3.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">Kategori:</span>
+                    <span className="font-semibold text-right">{selectedCategoryName}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">Satuan:</span>
+                    <span className="font-mono font-semibold">{selectedUnitSymbol}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-muted-foreground">Harga Satuan Katalog:</span>
+                    <span className="font-bold text-primary tabular-nums">
+                      {formatCurrency(selectedMaterial.unitPrice)}
+                    </span>
+                  </div>
+                  {selectedMaterial.specification && (
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-muted-foreground">Spesifikasi:</span>
+                      <span className="text-right">{selectedMaterial.specification}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
+          </SectionCard>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-vol">
-                Volume / Jumlah Kebutuhan ({selectedUnitSymbol || "Satuan"})
-              </Label>
-              <Input
-                id="mat-vol"
-                type="number"
-                step="any"
-                min="0.001"
-                placeholder="Mis. 50"
-                value={volumeInput}
-                onChange={(e) => setVolumeInput(e.target.value)}
+          <SectionCard
+            badge="B"
+            title="Volume Kebutuhan & Catatan"
+            subtitle="Tentukan kuantitas item dan estimasi subtotal anggaran proyek"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField
+                label={`Volume / Jumlah Kebutuhan (${selectedUnitSymbol || "Satuan"})`}
+                htmlFor="mat-vol"
                 required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-notes">Catatan / Area Pekerjaan (Opsional)</Label>
-              <Input
-                id="mat-notes"
-                placeholder="Mis. Pengecoran lantai 1"
-                value={notesInput}
-                onChange={(e) => setNotesInput(e.target.value)}
-              />
-            </div>
-          </div>
+              >
+                <Input
+                  id="mat-vol"
+                  type="number"
+                  step="any"
+                  min="0.001"
+                  placeholder="Mis. 50"
+                  value={volumeInput}
+                  onChange={(e) => setVolumeInput(e.target.value)}
+                  required
+                />
+              </FormField>
 
-          {/* Subtotal preview */}
-          {selectedMaterial && (
-            <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">Subtotal Biaya:</span>
-              <span className="text-base font-bold text-primary font-mono">
-                {formatCurrency(estimatedSubtotal)}
-              </span>
+              <FormField label="Catatan / Area Penempatan (Opsional)" htmlFor="mat-notes">
+                <Input
+                  id="mat-notes"
+                  placeholder="Mis. Ruang Rapat Lantai 2"
+                  value={notesInput}
+                  onChange={(e) => setNotesInput(e.target.value)}
+                />
+              </FormField>
             </div>
-          )}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setAddModalOpen(false)}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={savingItem || !selectedMaterial}>
-              {savingItem ? "Menyimpan..." : "Tambahkan ke Proyek"}
-            </Button>
-          </div>
+            {selectedMaterial && (
+              <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 p-3.5 flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Estimasi Subtotal Biaya:
+                </span>
+                <span className="text-base font-bold text-[#0f2b5c] dark:text-blue-300 font-mono tabular-nums">
+                  {formatCurrency(estimatedSubtotal)}
+                </span>
+              </div>
+            )}
+          </SectionCard>
         </form>
       </Modal>
 
@@ -909,47 +946,64 @@ export function ProjectDetailPage() {
       <Modal
         open={Boolean(editTarget)}
         onClose={() => setEditTarget(null)}
-        title="Ubah Kuantitas Material"
+        title="Ubah Kuantitas Barang / Jasa"
         description={editTarget?.name ?? ""}
         maxWidthClassName="max-w-md"
-      >
-        <form onSubmit={handleSaveEdit} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-vol">Volume Kebutuhan ({editTarget?.unitSnapshot})</Label>
-            <Input
-              id="edit-vol"
-              type="number"
-              step="any"
-              min="0.001"
-              value={editVolumeInput}
-              onChange={(e) => setEditVolumeInput(e.target.value)}
-              required
-            />
-          </div>
-
-          {editTarget && (
-            <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-1.5">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Harga Satuan:</span>
-                <span>{formatCurrency(editTarget.unitPriceSnapshot)}</span>
-              </div>
-              <div className="flex justify-between font-bold text-primary">
-                <span>Subtotal Baru:</span>
-                <span>
-                  {formatCurrency((Number(editVolumeInput) || 0) * editTarget.unitPriceSnapshot)}
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setEditTarget(null)}>
+        footer={
+          <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditTarget(null)}
+              disabled={savingEdit}
+            >
               Batal
             </Button>
-            <Button type="submit" disabled={savingEdit}>
+            <Button type="submit" form="edit-project-material-form" disabled={savingEdit}>
               {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
             </Button>
-          </div>
+          </ModalFooter>
+        }
+      >
+        <form id="edit-project-material-form" onSubmit={handleSaveEdit}>
+          <SectionCard
+            badge="A"
+            title="Penyesuaian Volume"
+            subtitle="Perbarui jumlah kebutuhan barang/jasa pada proyek"
+          >
+            <div className="space-y-4">
+              <FormField
+                label={`Volume Kebutuhan (${editTarget?.unitSnapshot ?? "Satuan"})`}
+                htmlFor="edit-vol"
+                required
+              >
+                <Input
+                  id="edit-vol"
+                  type="number"
+                  step="any"
+                  min="0.001"
+                  value={editVolumeInput}
+                  onChange={(e) => setEditVolumeInput(e.target.value)}
+                  required
+                />
+              </FormField>
+
+              {editTarget && (
+                <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/80 dark:bg-muted/25 p-3.5 text-xs space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Harga Satuan:</span>
+                    <span className="tabular-nums">{formatCurrency(editTarget.unitPriceSnapshot)}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-primary border-t border-border/50 pt-2">
+                    <span>Subtotal Baru:</span>
+                    <span className="tabular-nums">
+                      {formatCurrency((Number(editVolumeInput) || 0) * editTarget.unitPriceSnapshot)}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </SectionCard>
         </form>
       </Modal>
 

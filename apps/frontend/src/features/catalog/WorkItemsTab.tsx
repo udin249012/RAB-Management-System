@@ -12,11 +12,12 @@ import { formatCurrency } from "@/utils/formatters";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatUnitOptionLabel, sortUnitsForCatalog, WORK_TYPE_LABELS } from "./labels";
@@ -308,85 +309,123 @@ export function WorkItemsTab({ units, categories }: WorkItemsTabProps) {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editingItem ? "Edit Item Pekerjaan / Jasa" : "Tambah Item Pekerjaan / Jasa"}
-        maxWidthClassName="max-w-2xl"
-      >
-        <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="work-code">Kode Pekerjaan</Label>
-              <Input id="work-code" placeholder="JSA-001" {...register("code")} />
-              {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="work-name">Nama Pekerjaan / Jasa</Label>
-              <Input
-                id="work-name"
-                placeholder="Jasa Instalasi Titik LAN / Servis Rutin AC / Pengecatan Ruang"
-                {...register("name")}
-              />
-              {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="work-cat">Kategori Pekerjaan</Label>
-              <Select id="work-cat" {...register("categoryId")}>
-                <option value="">Pilih Kategori</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </Select>
-              {errors.categoryId && (
-                <p className="text-xs text-destructive">{errors.categoryId.message}</p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="work-unit">Satuan</Label>
-              <Select id="work-unit" {...register("unitId")}>
-                <option value="">Pilih Satuan</option>
-                {sortUnitsForCatalog(
-                  units.filter((u) => u.isActive || u.id === editingItem?.unitId),
-                ).map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {formatUnitOptionLabel(u)}
-                  </option>
-                ))}
-              </Select>
-              {errors.unitId && <p className="text-xs text-destructive">{errors.unitId.message}</p>}
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="work-base-price">
-              Harga Dasar (Opsional, mis. untuk tenaga kerja/jasa)
-            </Label>
-            <Input id="work-base-price" type="number" step="any" {...register("basePrice")} />
-            {errors.basePrice && (
-              <p className="text-xs text-destructive">{errors.basePrice.message}</p>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="work-desc">Deskripsi</Label>
-            <Textarea id="work-desc" rows={2} {...register("description")} />
-          </div>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="h-4 w-4 rounded" {...register("isActive")} />
-            Pekerjaan berstatus aktif
-          </label>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
+        description="Kelola data standar layanan teknis, pemeliharaan fasilitas, dan pekerjaan rekanan kantor."
+        maxWidthClassName="max-w-3xl"
+        footer={
+          <ModalFooter
+            className="px-0 py-0 border-0 bg-transparent"
+            hint={
+              <>
+                Tanda <span className="text-destructive font-semibold">*</span> menandakan kolom
+                wajib diisi
+              </>
+            }
+          >
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFormOpen(false)}
+              disabled={saving}
+            >
               Batal
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" form="work-item-form-modal" disabled={saving}>
               {saving ? "Menyimpan..." : "Simpan"}
             </Button>
-          </div>
+          </ModalFooter>
+        }
+      >
+        <form id="work-item-form-modal" onSubmit={handleSubmit(onSubmitForm)} className="space-y-5">
+          <SectionCard
+            badge="A"
+            title="Informasi Pekerjaan & Jasa"
+            subtitle="Kode referensi, nama pekerjaan atau jasa rekanan, kategori, dan satuan hitung"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Kode Pekerjaan" htmlFor="work-code" required error={errors.code?.message}>
+                <Input id="work-code" placeholder="JSA-001" {...register("code")} />
+              </FormField>
+
+              <FormField
+                label="Nama Pekerjaan / Jasa"
+                htmlFor="work-name"
+                required
+                error={errors.name?.message}
+              >
+                <Input
+                  id="work-name"
+                  placeholder="Jasa Instalasi Titik LAN / Servis Rutin AC / Pengecatan Ruang"
+                  {...register("name")}
+                />
+              </FormField>
+
+              <FormField
+                label="Kategori Pekerjaan"
+                htmlFor="work-cat"
+                required
+                error={errors.categoryId?.message}
+              >
+                <Select id="work-cat" {...register("categoryId")}>
+                  <option value="">Pilih Kategori</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+
+              <FormField label="Satuan" htmlFor="work-unit" required error={errors.unitId?.message}>
+                <Select id="work-unit" {...register("unitId")}>
+                  <option value="">Pilih Satuan</option>
+                  {sortUnitsForCatalog(
+                    units.filter((u) => u.isActive || u.id === editingItem?.unitId),
+                  ).map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {formatUnitOptionLabel(u)}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </div>
+          </SectionCard>
+
+          <SectionCard
+            badge="B"
+            title="Tarif Dasar & Keterangan"
+            subtitle="Estimasi tarif jasa standar (opsional), uraian ruang lingkup, dan status aktif"
+          >
+            <div className="space-y-4">
+              <FormField
+                label="Harga Dasar (IDR, Opsional)"
+                htmlFor="work-base-price"
+                hint="Digunakan sebagai acuan tarif awal jasa atau tenaga kerja jika tidak memakai AHSP."
+                error={errors.basePrice?.message}
+              >
+                <Input
+                  id="work-base-price"
+                  type="number"
+                  step="any"
+                  placeholder="Mis. 250000"
+                  {...register("basePrice")}
+                />
+              </FormField>
+
+              <FormField label="Deskripsi / Ruang Lingkup" htmlFor="work-desc">
+                <Textarea
+                  id="work-desc"
+                  rows={2}
+                  placeholder="Rincian pekerjaan teknis, standar pengerjaan, atau catatan layanan..."
+                  {...register("description")}
+                />
+              </FormField>
+
+              <label className="flex items-center gap-2 text-sm text-foreground">
+                <input type="checkbox" className="h-4 w-4 rounded" {...register("isActive")} />
+                Pekerjaan / jasa berstatus aktif
+              </label>
+            </div>
+          </SectionCard>
         </form>
       </Modal>
 

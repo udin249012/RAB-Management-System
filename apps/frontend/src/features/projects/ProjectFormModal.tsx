@@ -6,10 +6,11 @@ import { ProjectStatus, type Project } from "@rab/shared-types";
 import { projectCreateSchema } from "@rab/shared-validation";
 import { projectsApi } from "@/services/api/projectsApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { PROJECT_STATUS_LABELS } from "./labels";
@@ -112,91 +113,162 @@ export function ProjectFormModal({
       description={
         editingProject
           ? "Perbarui informasi divisi pemohon, jadwal pelaksanaan, atau status proyek internal kantor."
-          : "Kode proyek kantor akan dibuat secara otomatis oleh sistem."
+          : "Kode proyek kantor dibuat otomatis oleh sistem untuk keperluan penomoran dokumen RAB."
       }
-      maxWidthClassName="max-w-2xl"
-    >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="prj-name">Nama Proyek Kantor</Label>
-          <Input
-            id="prj-name"
-            placeholder="Renovasi Ruang Rapat Utama & Lounge Kantor"
-            {...register("name")}
-          />
-          {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="prj-location">Lokasi / Ruangan Kantor</Label>
-            <Input id="prj-location" placeholder="Lantai 2 — Gedung Kantor Utama" {...register("location")} />
-            {errors.location && (
-              <p className="text-xs text-destructive">{errors.location.message}</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="prj-status">Status Proyek</Label>
-            <Select id="prj-status" {...register("status")}>
-              {Object.entries(PROJECT_STATUS_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="prj-owner">Divisi / Unit Kerja Pemohon</Label>
-            <Input id="prj-owner" placeholder="Divisi Umum & GA / IT / HR" {...register("ownerName")} />
-            {errors.ownerName && (
-              <p className="text-xs text-destructive">{errors.ownerName.message}</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="prj-pic">Penanggung Jawab (PIC)</Label>
-            <Input id="prj-pic" placeholder="Nama PIC / Koordinator Proyek" {...register("picName")} />
-            {errors.picName && <p className="text-xs text-destructive">{errors.picName.message}</p>}
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="prj-start">Tanggal Mulai</Label>
-            <Input id="prj-start" type="date" {...register("startDate")} />
-            {errors.startDate && (
-              <p className="text-xs text-destructive">{errors.startDate.message}</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="prj-end">Target Selesai</Label>
-            <Input id="prj-end" type="date" {...register("targetEndDate")} />
-            {errors.targetEndDate && (
-              <p className="text-xs text-destructive">{errors.targetEndDate.message}</p>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="prj-desc">Deskripsi &amp; Lingkup Pengadaan</Label>
-          <Textarea
-            id="prj-desc"
-            rows={3}
-            placeholder="Rincian kebutuhan pengadaan barang, peremajaan fasilitas, atau renovasi ruangan kantor..."
-            {...register("description")}
-          />
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+      maxWidthClassName="max-w-3xl"
+      footer={
+        <ModalFooter
+          className="px-0 py-0 border-0 bg-transparent"
+          hint={
+            <>
+              Tanda <span className="text-destructive font-semibold">*</span> menandakan kolom wajib
+              diisi
+            </>
+          }
+        >
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" form="project-form-modal" disabled={saving}>
             {saving ? "Menyimpan..." : "Simpan Proyek"}
           </Button>
-        </div>
+        </ModalFooter>
+      }
+    >
+      <form
+        id="project-form-modal"
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-5"
+        noValidate
+      >
+        <SectionCard
+          badge="A"
+          title="Informasi Proyek & Unit Pemohon"
+          subtitle="Identitas proyek internal kantor, ruangan terkait, dan penanggung jawab"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              label="Kode Proyek"
+              htmlFor="prj-code-preview"
+              hint={
+                editingProject
+                  ? "Kode proyek bersifat permanen."
+                  : "Dibuat otomatis oleh sistem saat disimpan."
+              }
+            >
+              <Input
+                id="prj-code-preview"
+                value={editingProject ? editingProject.code : "Otomatis oleh sistem (PRJ-YYYY-XXXX)"}
+                readOnly
+                disabled
+                className="bg-muted/60 font-mono text-xs text-muted-foreground cursor-not-allowed"
+              />
+            </FormField>
+
+            <FormField label="Status Proyek" htmlFor="prj-status" required>
+              <Select id="prj-status" {...register("status")}>
+                {Object.entries(PROJECT_STATUS_LABELS).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            <FormField
+              label="Nama Proyek Kantor"
+              htmlFor="prj-name"
+              required
+              error={errors.name?.message}
+              className="sm:col-span-2"
+            >
+              <Input
+                id="prj-name"
+                placeholder="Renovasi Ruang Rapat Utama & Lounge Kantor"
+                {...register("name")}
+              />
+            </FormField>
+
+            <FormField
+              label="Lokasi / Ruangan Kantor"
+              htmlFor="prj-location"
+              required
+              error={errors.location?.message}
+            >
+              <Input
+                id="prj-location"
+                placeholder="Lantai 2 — Gedung Kantor Utama"
+                {...register("location")}
+              />
+            </FormField>
+
+            <FormField
+              label="Divisi / Unit Kerja Pemohon"
+              htmlFor="prj-owner"
+              required
+              error={errors.ownerName?.message}
+            >
+              <Input
+                id="prj-owner"
+                placeholder="Divisi Umum & GA / IT / HR"
+                {...register("ownerName")}
+              />
+            </FormField>
+
+            <FormField
+              label="Penanggung Jawab (PIC)"
+              htmlFor="prj-pic"
+              required
+              error={errors.picName?.message}
+              className="sm:col-span-2"
+            >
+              <Input
+                id="prj-pic"
+                placeholder="Nama PIC / Koordinator Proyek"
+                {...register("picName")}
+              />
+            </FormField>
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          badge="B"
+          title="Jadwal & Lingkup Pengadaan"
+          subtitle="Periode pelaksanaan serta rincian kebutuhan barang atau renovasi ruangan"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              label="Tanggal Mulai"
+              htmlFor="prj-start"
+              required
+              error={errors.startDate?.message}
+            >
+              <Input id="prj-start" type="date" {...register("startDate")} />
+            </FormField>
+
+            <FormField
+              label="Target Selesai"
+              htmlFor="prj-end"
+              required
+              error={errors.targetEndDate?.message}
+            >
+              <Input id="prj-end" type="date" {...register("targetEndDate")} />
+            </FormField>
+
+            <FormField
+              label="Deskripsi & Lingkup Pengadaan"
+              htmlFor="prj-desc"
+              className="sm:col-span-2"
+            >
+              <Textarea
+                id="prj-desc"
+                rows={3}
+                placeholder="Rincian kebutuhan pengadaan barang, peremajaan fasilitas, atau renovasi ruangan kantor..."
+                {...register("description")}
+              />
+            </FormField>
+          </div>
+        </SectionCard>
       </form>
     </Modal>
   );

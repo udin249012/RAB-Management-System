@@ -10,12 +10,13 @@ import {
 } from "@rab/shared-types";
 import { catalogApi } from "@/services/api/catalogApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import {
   MATERIAL_GROUP_LABELS,
@@ -292,75 +293,107 @@ export function CategoriesUnitsTab({
                 ? "Edit Kategori Jasa & Pekerjaan"
                 : "Tambah Kategori Jasa & Pekerjaan"
         }
-        maxWidthClassName="max-w-md"
-      >
-        <form onSubmit={handleSave} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Kode</Label>
-            <Input value={code} onChange={(e) => setCode(e.target.value)} required />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Nama</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          {modal?.type === "unit" && (
-            <div className="space-y-1.5">
-              <Label>Simbol</Label>
-              <Input
-                value={symbol}
-                onChange={(e) => setSymbol(e.target.value)}
-                placeholder="bh, unit, pcs, m²"
-                required
-              />
-            </div>
-          )}
-          {modal?.type === "matCat" && (
-            <div className="space-y-1.5">
-              <Label>Grup</Label>
-              <Select
-                value={group}
-                onChange={(e) => setGroup(e.target.value as MaterialCategoryGroup)}
-              >
-                {Object.entries(MATERIAL_GROUP_LABELS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-          {modal?.type === "workCat" && (
-            <div className="space-y-1.5">
-              <Label>Tipe Pekerjaan</Label>
-              <Select
-                value={workType}
-                onChange={(e) => setWorkType(e.target.value as WorkCategoryType)}
-              >
-                {Object.entries(WORK_TYPE_LABELS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
-              className="h-4 w-4 rounded"
-            />
-            Status aktif
-          </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setModal(null)}>
+        description="Kelola data referensi master untuk katalog barang, jasa rekanan, dan RAB."
+        maxWidthClassName="max-w-lg"
+        footer={
+          <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+            <Button type="button" variant="outline" onClick={() => setModal(null)} disabled={saving}>
               Batal
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" form="catalog-ref-form" disabled={saving}>
               {saving ? "Menyimpan..." : "Simpan"}
             </Button>
-          </div>
+          </ModalFooter>
+        }
+      >
+        <form id="catalog-ref-form" onSubmit={handleSave}>
+          <SectionCard
+            badge="A"
+            title="Informasi Referensi"
+            subtitle="Pastikan kode referensi unik dan mudah dikenali di katalog"
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Kode" htmlFor="ref-code" required>
+                <Input
+                  id="ref-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Mis. UNIT / KAT-IT"
+                  required
+                />
+              </FormField>
+              <FormField label="Nama" htmlFor="ref-name" required>
+                <Input
+                  id="ref-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Nama satuan atau kategori"
+                  required
+                />
+              </FormField>
+
+              {modal?.type === "unit" && (
+                <FormField label="Simbol" htmlFor="ref-symbol" required className="sm:col-span-2">
+                  <Input
+                    id="ref-symbol"
+                    value={symbol}
+                    onChange={(e) => setSymbol(e.target.value)}
+                    placeholder="bh, unit, pcs, m²"
+                    required
+                  />
+                </FormField>
+              )}
+
+              {modal?.type === "matCat" && (
+                <FormField label="Grup Kategori" htmlFor="ref-group" required className="sm:col-span-2">
+                  <Select
+                    id="ref-group"
+                    value={group}
+                    onChange={(e) => setGroup(e.target.value as MaterialCategoryGroup)}
+                  >
+                    {Object.entries(MATERIAL_GROUP_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              )}
+
+              {modal?.type === "workCat" && (
+                <FormField
+                  label="Tipe Pekerjaan"
+                  htmlFor="ref-work-type"
+                  required
+                  className="sm:col-span-2"
+                >
+                  <Select
+                    id="ref-work-type"
+                    value={workType}
+                    onChange={(e) => setWorkType(e.target.value as WorkCategoryType)}
+                  >
+                    {Object.entries(WORK_TYPE_LABELS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              )}
+
+              <div className="sm:col-span-2">
+                <label className="flex items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={(e) => setIsActive(e.target.checked)}
+                    className="h-4 w-4 rounded"
+                  />
+                  Status aktif
+                </label>
+              </div>
+            </div>
+          </SectionCard>
         </form>
       </Modal>
     </div>

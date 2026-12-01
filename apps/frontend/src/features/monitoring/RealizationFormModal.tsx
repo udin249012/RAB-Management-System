@@ -14,10 +14,11 @@ import { filesApi } from "@/services/api/filesApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
 import { formatCurrency } from "@/utils/formatters";
+import { FormField } from "@/components/shared/FormField";
+import { SectionCard } from "@/components/shared/SectionCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Modal } from "@/components/ui/modal";
+import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -50,7 +51,9 @@ export function RealizationFormModal({
   const [projectId, setProjectId] = useState("");
   const [rabDocumentId, setRabDocumentId] = useState("");
   const [category, setCategory] = useState(REALIZATION_CATEGORIES[0]!);
-  const [transactionDate, setTransactionDate] = useState("");
+  const [transactionDate, setTransactionDate] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
   const [amount, setAmount] = useState("");
   const [referenceNumber, setReferenceNumber] = useState("");
   const [description, setDescription] = useState("");
@@ -59,7 +62,11 @@ export function RealizationFormModal({
   const [saving, setSaving] = useState(false);
 
   const projectFinalRabs = useMemo(
-    () => finalRabs.filter((r) => r.projectId === projectId && r.status === RabStatus.FINAL),
+    () =>
+      finalRabs.filter(
+        (r) =>
+          r.status === RabStatus.FINAL && (!projectId || r.projectId === projectId),
+      ),
     [finalRabs, projectId],
   );
 
@@ -76,11 +83,11 @@ export function RealizationFormModal({
       setEvidenceFileId(editingItem.evidenceFileId);
     } else {
       const defaultProject = projects[0]?.id ?? "";
-      const firstRab = finalRabs.find(
-        (r) => r.projectId === defaultProject && r.status === RabStatus.FINAL,
-      );
+      const defaultRab =
+        finalRabs.find((r) => r.status === RabStatus.FINAL && r.projectId === defaultProject)
+          ?.id ?? "";
       setProjectId(defaultProject);
-      setRabDocumentId(firstRab?.id ?? "");
+      setRabDocumentId(defaultRab);
       setCategory(REALIZATION_CATEGORIES[0]!);
       setTransactionDate(new Date().toISOString().slice(0, 10));
       setAmount("");
@@ -92,14 +99,14 @@ export function RealizationFormModal({
 
   const handleProjectChange = (nextProjectId: string) => {
     setProjectId(nextProjectId);
-    const firstRab = finalRabs.find(
-      (r) => r.projectId === nextProjectId && r.status === RabStatus.FINAL,
+    const matchingRab = finalRabs.find(
+      (r) => r.status === RabStatus.FINAL && r.projectId === nextProjectId,
     );
-    setRabDocumentId(firstRab?.id ?? "");
+    setRabDocumentId(matchingRab?.id ?? "");
   };
 
   const handleUploadEvidence = async (file: File | undefined) => {
-    if (!file || !projectId) return;
+    if (!file) return;
     if (!isFirebaseClientConfigured()) {
       toast.error("Firebase Storage belum dikonfigurasi pada environment frontend.");
       return;
@@ -107,14 +114,14 @@ export function RealizationFormModal({
 
     setUploading(true);
     try {
-      const uploaded = await uploadFileToFirebaseStorage(file, `monitoring/evidences/${projectId}`);
-      const metadata = await filesApi.registerMetadata({
+      const uploaded = await uploadFileToFirebaseStorage(file, "realizations/evidence");
+      const meta = await filesApi.registerMetadata({
         storageProvider: StorageProvider.FIREBASE_STORAGE,
         ...uploaded,
         entityType: "budget_realizations",
-        entityId: projectId,
+        entityId: editingItem?.id ?? "draft",
       });
-      setEvidenceFileId(metadata.id);
+      setEvidenceFileId(meta.id);
       toast.success(`Bukti "${file.name}" berhasil diunggah`);
     } catch (err) {
       toast.error(extractApiErrorMessage(err, "Gagal mengunggah bukti transaksi"));
@@ -146,155 +153,186 @@ export function RealizationFormModal({
     try {
       if (editingItem) {
         await monitoringApi.updateRealization(editingItem.id, parsed.data);
-        toast.success("Catatan realisasi biaya berhasil diperbarui");
+        toast.success("Transaksi realisasi diperbarui");
       } else {
         await monitoringApi.createRealization(parsed.data);
-        toast.success("Realisasi biaya berhasil dicatat");
+        toast.success("Transaksi realisasi berhasil dicatat");
       }
       onClose();
       await onSaved();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal menyimpan realisasi biaya"));
+      toast.error(extractApiErrorMessage(err, "Gagal menyimpan transaksi realisasi"));
     } finally {
       setSaving(false);
     }
   };
+
+  const numericAmount = Number(amount);
+  const amountHint =
+    amount.trim() !== "" && Number.isFinite(numericAmount) && numericAmount > 0
+      ? `Nilai terbaca: ${formatCurrency(numericAmount)}`
+      : undefined;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={editingItem ? "Edit Realisasi Biaya" : "Catat Realisasi Biaya Baru"}
-      description="Realisasi hanya dapat dikaitkan ke dokumen RAB berstatus Final."
-      maxWidthClassName="max-w-2xl"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="real-prj">Proyek</Label>
-          <Select
-            id="real-prj"
-            value={projectId}
-            onChange={(e) => handleProjectChange(e.target.value)}
-            required
-          >
-            <option value="">Pilih Proyek</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code} — {p.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="real-rab">Dokumen RAB Final</Label>
-          <Select
-            id="real-rab"
-            value={rabDocumentId}
-            onChange={(e) => setRabDocumentId(e.target.value)}
-            required
-          >
-            <option value="">Pilih RAB Final</option>
-            {projectFinalRabs.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.documentNumber} — {r.title} ({formatCurrency(r.grandTotal)})
-              </option>
-            ))}
-          </Select>
-          {projectId && projectFinalRabs.length === 0 && (
-            <p className="text-xs text-amber-600 dark:text-amber-400">
-              Proyek ini belum memiliki dokumen RAB berstatus Final.
-            </p>
-          )}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="real-cat">Kategori Realisasi</Label>
-            <Select id="real-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
-              {REALIZATION_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="real-date">Tanggal Transaksi</Label>
-            <Input
-              id="real-date"
-              type="date"
-              value={transactionDate}
-              onChange={(e) => setTransactionDate(e.target.value)}
-              required
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="real-amount">Nominal (IDR)</Label>
-            <Input
-              id="real-amount"
-              type="number"
-              step="any"
-              min="1"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="real-ref">No. Referensi / Kwitansi</Label>
-            <Input
-              id="real-ref"
-              value={referenceNumber}
-              onChange={(e) => setReferenceNumber(e.target.value)}
-              placeholder="INV / PO / BKK (opsional)"
-            />
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="real-desc">Keterangan</Label>
-          <Textarea
-            id="real-desc"
-            rows={2}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Uraian pengeluaran aktual..."
-            required
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label>Bukti Dokumen (Opsional)</Label>
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-2.5 text-xs font-medium hover:bg-muted/40">
-            <Upload className="h-4 w-4 text-primary" />
-            <span>
-              {uploading
-                ? "Mengunggah bukti..."
-                : evidenceFileId
-                  ? "Bukti terlampir (klik untuk ganti)"
-                  : "Unggah foto struk / PDF invoice"}
-            </span>
-            <input
-              type="file"
-              className="hidden"
-              disabled={uploading}
-              onChange={(e) => void handleUploadEvidence(e.target.files?.[0])}
-            />
-          </label>
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="outline" onClick={onClose}>
+      description="Realisasi pengeluaran dicatat terpisah dan hanya dapat dikaitkan ke dokumen RAB berstatus Final."
+      maxWidthClassName="max-w-3xl"
+      footer={
+        <ModalFooter
+          className="px-0 py-0 border-0 bg-transparent"
+          hint={
+            <>
+              Tanda <span className="text-destructive font-semibold">*</span> menandakan kolom wajib
+              diisi
+            </>
+          }
+        >
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button type="submit" disabled={saving || projectFinalRabs.length === 0}>
+          <Button
+            type="submit"
+            form="realization-form-modal"
+            disabled={saving || uploading || projectFinalRabs.length === 0}
+          >
             {saving ? "Menyimpan..." : "Simpan Realisasi"}
           </Button>
-        </div>
+        </ModalFooter>
+      }
+    >
+      <form id="realization-form-modal" onSubmit={handleSubmit} className="space-y-5">
+        <SectionCard
+          badge="A"
+          title="Referensi Proyek & RAB Final"
+          subtitle="Pilih proyek kantor, dokumen RAB Final acuan, serta kategori transaksi"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Proyek Kantor" htmlFor="real-prj" required className="sm:col-span-2">
+              <Select
+                id="real-prj"
+                value={projectId}
+                onChange={(e) => handleProjectChange(e.target.value)}
+                required
+              >
+                <option value="">Pilih Proyek</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} — {p.name}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            <FormField
+              label="Dokumen RAB Final"
+              htmlFor="real-rab"
+              required
+              className="sm:col-span-2"
+              error={
+                projectId && projectFinalRabs.length === 0
+                  ? "Proyek ini belum memiliki dokumen RAB berstatus Final."
+                  : undefined
+              }
+            >
+              <Select
+                id="real-rab"
+                value={rabDocumentId}
+                onChange={(e) => setRabDocumentId(e.target.value)}
+                required
+              >
+                <option value="">Pilih RAB Final</option>
+                {projectFinalRabs.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.documentNumber} — {r.title} ({formatCurrency(r.grandTotal)})
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            <FormField label="Kategori Realisasi" htmlFor="real-cat" required>
+              <Select id="real-cat" value={category} onChange={(e) => setCategory(e.target.value)}>
+                {REALIZATION_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            <FormField label="Tanggal Transaksi" htmlFor="real-date" required>
+              <Input
+                id="real-date"
+                type="date"
+                value={transactionDate}
+                onChange={(e) => setTransactionDate(e.target.value)}
+                required
+              />
+            </FormField>
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          badge="B"
+          title="Nilai Transaksi & Bukti Dokumen"
+          subtitle="Masukkan nominal pengeluaran aktual, nomor referensi kwitansi, dan lampiran bukti"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Nominal (IDR)" htmlFor="real-amount" required hint={amountHint}>
+              <Input
+                id="real-amount"
+                type="number"
+                step="any"
+                min="1"
+                placeholder="Mis. 2500000"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+              />
+            </FormField>
+
+            <FormField label="No. Referensi / Kwitansi" htmlFor="real-ref">
+              <Input
+                id="real-ref"
+                value={referenceNumber}
+                onChange={(e) => setReferenceNumber(e.target.value)}
+                placeholder="INV / PO / BKK (opsional)"
+              />
+            </FormField>
+
+            <FormField label="Keterangan Pengeluaran" htmlFor="real-desc" required className="sm:col-span-2">
+              <Textarea
+                id="real-desc"
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Uraian pengeluaran aktual barang, perangkat, atau jasa..."
+                required
+              />
+            </FormField>
+
+            <FormField label="Bukti Dokumen (Opsional)" className="sm:col-span-2">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 bg-slate-50/70 dark:bg-muted/20 px-4 py-3 text-xs font-medium hover:bg-muted/40 transition-colors">
+                <Upload className="h-4 w-4 text-primary" />
+                <span>
+                  {uploading
+                    ? "Mengunggah bukti..."
+                    : evidenceFileId
+                      ? "Bukti terlampir (klik untuk ganti)"
+                      : "Unggah foto struk / PDF invoice"}
+                </span>
+                <input
+                  type="file"
+                  className="hidden"
+                  disabled={uploading}
+                  onChange={(e) => void handleUploadEvidence(e.target.files?.[0])}
+                />
+              </label>
+            </FormField>
+          </div>
+        </SectionCard>
       </form>
     </Modal>
   );

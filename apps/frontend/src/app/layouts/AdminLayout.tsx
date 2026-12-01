@@ -9,12 +9,7 @@ export function AdminLayout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground dot-bg">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 bg-gradient-to-br from-primary/15 via-transparent to-accent/10 dark:from-primary/20 dark:to-accent/10"
-      />
-
+    <div className="relative min-h-screen bg-slate-100/85 dark:bg-slate-950 text-foreground">
       <Sidebar
         isMobileOpen={isMobileOpen}
         onCloseMobile={() => setIsMobileOpen(false)}
@@ -30,7 +25,7 @@ export function AdminLayout() {
       >
         <div className="flex w-full min-w-0 flex-1 flex-col gap-3 p-3 lg:pl-0">
           <Topbar onOpenMobileMenu={() => setIsMobileOpen(true)} />
-          <main className="flex-1 min-w-0 rounded-2xl sm:rounded-[24px] border border-border/70 bg-card/95 p-4 sm:p-6 lg:p-8 shadow-sm backdrop-blur-sm">
+          <main className="flex-1 min-w-0 rounded-2xl border border-slate-200/85 dark:border-border/80 bg-white dark:bg-card p-4 sm:p-6 lg:p-8 shadow-xs">
             <Outlet />
           </main>
         </div>
