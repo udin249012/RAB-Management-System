@@ -23,46 +23,13 @@ import { toast } from "sonner";
 import { loginFormSchema, type LoginFormInput } from "@rab/shared-validation";
 import { useTheme } from "@/app/providers/ThemeProvider";
 import { ForgotPasswordModal } from "@/features/authentication/ForgotPasswordModal";
+import { LoginVisualPanel } from "@/features/authentication/LoginVisualPanel";
 import { useAuthStore } from "@/features/authentication/authStore";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/services/firebase";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-function CorporateLogo({ className = "h-9 w-9" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect width="48" height="48" rx="12" fill="#0f2b5c" />
-      {/* Structural Foundation Grid Base */}
-      <path
-        d="M8 38H40M12 38L24 12L36 38M17 28H31M24 12V38"
-        stroke="#93c5fd"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Precision CAD Truss Diagonals */}
-      <path
-        d="M17 28L24 38L31 28"
-        stroke="#60a5fa"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Coordinate Survey Nodes */}
-      <circle cx="24" cy="12" r="2.5" fill="#f59e0b" />
-      <circle cx="12" cy="38" r="2" fill="#ffffff" />
-      <circle cx="36" cy="38" r="2" fill="#ffffff" />
-      <circle cx="24" cy="28" r="1.75" fill="#f59e0b" />
-    </svg>
-  );
-}
 
 export function LoginPage() {
   const { theme, toggleTheme } = useTheme();
@@ -148,218 +115,222 @@ export function LoginPage() {
   };
 
   return (
-    <div className="h-screen max-h-screen w-full flex flex-col justify-between items-center px-4 py-3 sm:px-6 sm:py-4 bg-slate-50 dark:bg-slate-950 text-foreground overflow-hidden select-none">
-      {/* Subtle Background Glows */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[38rem] h-[22rem] rounded-full bg-blue-500/10 blur-3xl dark:bg-blue-600/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -bottom-32 left-1/2 -translate-x-1/2 w-[34rem] h-[20rem] rounded-full bg-sky-400/10 blur-3xl dark:bg-sky-600/10"
-      />
+    <div className="min-h-[100dvh] lg:h-[100dvh] w-full flex flex-col lg:flex-row bg-gradient-to-br from-slate-50 via-blue-50/75 to-sky-100/70 dark:from-slate-950 dark:via-[#07152e] dark:to-slate-950 text-foreground overflow-x-hidden lg:overflow-hidden">
+      {/* Left 45%: Architectural Blueprint, Geometric 3D & Budget Planning Panel */}
+      <LoginVisualPanel />
 
-      {/* Top Header Row (Compact & Fixed) */}
-      <header className="relative z-10 w-full max-w-4xl flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <CorporateLogo className="w-8 h-8 shrink-0 shadow-sm" />
-          <div>
-            <p className="text-sm font-bold tracking-tight leading-tight">
-              RAB Management System
-            </p>
-            <p className="text-[11px] text-muted-foreground font-medium">
-              Portal Internal Perusahaan
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={toggleTheme}
-          aria-label={theme === "light" ? "Aktifkan mode gelap" : "Aktifkan mode terang"}
-          className="h-8 gap-1.5 rounded-xl border-border hover:bg-muted text-xs"
-        >
-          {theme === "light" ? (
-            <>
-              <Moon className="h-3.5 w-3.5 text-slate-700" />
-              <span>Mode Gelap</span>
-            </>
-          ) : (
-            <>
-              <Sun className="h-3.5 w-3.5 text-amber-400" />
-              <span>Mode Terang</span>
-            </>
-          )}
-        </Button>
-      </header>
-
-      {/* Center: Clean Centered Login Card (Compact to prevent scroll) */}
-      <main className="relative z-10 w-full max-w-md mx-auto my-auto py-1 sm:py-2">
-        <div className="rounded-[22px] p-5 sm:p-6 space-y-3.5 bg-card text-card-foreground border border-border shadow-xl">
-          <div className="text-center space-y-1">
-            <div className="flex items-center justify-center mx-auto mb-2">
-              <CorporateLogo className="w-10 h-10 shadow-md" />
+      {/* Right 55%: Soft Blue Gradient Canvas with Centered White Auth Surface */}
+      <div className="relative flex-1 lg:w-[55%] flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-6 overflow-y-auto">
+        {/* Subtle Glass Accent Top Bar */}
+        <header className="relative z-10 flex items-center justify-between gap-3 w-full max-w-[440px] lg:max-w-none mx-auto">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <BrandLogo className="h-9 w-9 shadow-sm" />
+            <div className="leading-tight">
+              <p className="text-sm font-bold tracking-tight">RAB Management System</p>
+              <p className="text-[11px] text-muted-foreground font-medium">
+                Enterprise Cost Control
+              </p>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-              Masuk ke Sistem
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Kelola Rencana Anggaran Biaya proyek secara presisi dan terpusat.
-            </p>
           </div>
 
-          {!firebaseConfigured && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>
-                Variabel <code>VITE_FIREBASE_*</code> belum dikonfigurasi pada environment.
-                Lengkapi <code>.env</code> atau aktifkan emulator lokal.
-              </span>
-            </div>
-          )}
-
-          {authError && (
-            <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{authError}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
-            <div className="space-y-1">
-              <Label htmlFor="email" className="text-xs font-medium">
-                Email Administrator
-              </Label>
-              <div className="relative">
-                <Mail className="h-4 w-4 text-muted-foreground absolute left-3 top-2.5" />
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="admin@perusahaan.co.id"
-                  className="h-9 pl-9 rounded-xl text-sm"
-                  {...register("email")}
-                />
-              </div>
-              {errors.email && (
-                <p className="text-[11px] text-destructive">{errors.email.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-xs font-medium">
-                  Password
-                </Label>
-                <button
-                  type="button"
-                  onClick={() => setForgotOpen(true)}
-                  className="text-[11px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                >
-                  Lupa password?
-                </button>
-              </div>
-              <div className="relative">
-                <Lock className="h-4 w-4 text-muted-foreground absolute left-3 top-2.5" />
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Masukkan password"
-                  className="h-9 pl-9 pr-9 rounded-xl text-sm"
-                  {...register("password")}
-                />
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="text-[11px] text-destructive">{errors.password.message}</p>
-              )}
-            </div>
-
-            <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={rememberSession}
-                onChange={(e) => setRememberSession(e.target.checked)}
-                className="h-3.5 w-3.5 rounded border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-              <span className="text-xs text-muted-foreground">
-                Ingat sesi di perangkat ini
-              </span>
-            </label>
-
-            <Button
-              type="submit"
-              className="w-full h-9 rounded-xl font-semibold text-sm shadow-sm"
-              disabled={submitting || googleSubmitting}
-            >
-              {submitting ? "Memverifikasi Sesi..." : "Masuk sebagai Admin"}
-            </Button>
-          </form>
-
-          <div className="relative flex items-center py-0.5">
-            <div className="flex-1 border-t border-border" />
-            <span className="px-2.5 text-[10px] font-medium text-muted-foreground">
-              Atau masuk dengan
-            </span>
-            <div className="flex-1 border-t border-border" />
+          <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span>Portal Autentikasi Administrator</span>
           </div>
 
           <Button
             type="button"
             variant="outline"
-            onClick={handleGoogleSignIn}
-            disabled={submitting || googleSubmitting}
-            className="w-full h-9 rounded-xl border-border hover:bg-muted font-medium text-xs gap-2 shadow-sm"
+            size="sm"
+            onClick={toggleTheme}
+            aria-label={theme === "light" ? "Aktifkan mode gelap" : "Aktifkan mode terang"}
+            className="h-9 gap-1.5 rounded-xl border-slate-200/80 dark:border-border bg-white/80 dark:bg-card/75 backdrop-blur-md hover:bg-white dark:hover:bg-card text-xs shadow-sm transition-colors"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-3.5 w-3.5 shrink-0"
-              fill="none"
-            >
-              <path
-                d="M21.805 12.23c0-.72-.065-1.412-.185-2.078H12v3.93h5.497a4.7 4.7 0 0 1-2.038 3.084v2.562h3.3c1.93-1.778 3.046-4.396 3.046-7.498Z"
-                fill="#4285F4"
-              />
-              <path
-                d="M12 22c2.755 0 5.066-.914 6.755-2.472l-3.3-2.562c-.914.612-2.084.974-3.455.974-2.658 0-4.908-1.795-5.71-4.208H2.88v2.646A9.997 9.997 0 0 0 12 22Z"
-                fill="#34A853"
-              />
-              <path
-                d="M6.29 13.732A6.01 6.01 0 0 1 5.975 12c0-.602.104-1.186.315-1.732V7.622H2.88A9.997 9.997 0 0 0 2 12c0 1.613.386 3.14 1.08 4.378l3.21-2.646Z"
-                fill="#FBBC05"
-              />
-              <path
-                d="M12 6.06c1.498 0 2.842.515 3.9 1.525l2.926-2.926C17.06 2.996 14.75 2 12 2a9.997 9.997 0 0 0-9.12 5.622l3.41 2.646C7.092 7.855 9.342 6.06 12 6.06Z"
-                fill="#EA4335"
-              />
-            </svg>
-            <span>{googleSubmitting ? "Menghubungkan Google..." : "Masuk dengan Google"}</span>
+            {theme === "light" ? (
+              <>
+                <Moon className="h-3.5 w-3.5 text-slate-700" />
+                <span>Mode Gelap</span>
+              </>
+            ) : (
+              <>
+                <Sun className="h-3.5 w-3.5 text-amber-400" />
+                <span>Mode Terang</span>
+              </>
+            )}
           </Button>
+        </header>
 
-          <div className="pt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-            <span>Koneksi Terenkripsi · Sesi Administrator Terpusat</span>
+        {/* Vertically Centered White Surface Form Card */}
+        <main className="relative z-10 w-full max-w-[440px] mx-auto my-auto py-4 sm:py-6">
+          <div className="rounded-2xl bg-white dark:bg-card/95 border border-slate-200/85 dark:border-border/80 p-6 sm:p-8 shadow-[0_20px_50px_-14px_rgba(11,36,82,0.12)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] space-y-5">
+            {/* Heading & Corporate Subtitle */}
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-900/70 px-2.5 py-1 text-[11px] font-semibold text-[#0f2b5c] dark:text-blue-200 mb-1">
+                <BrandLogo className="h-4 w-4 rounded" />
+                <span>RAB Management System</span>
+              </div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Selamat Datang Kembali
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Masuk untuk mengelola perencanaan anggaran proyek perusahaan.
+              </p>
+            </div>
+
+            {!firebaseConfigured && (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-300/80 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>
+                  Variabel <code>VITE_FIREBASE_*</code> belum dikonfigurasi pada environment.
+                  Lengkapi <code>.env</code> atau aktifkan emulator lokal.
+                </span>
+              </div>
+            )}
+
+            {authError && (
+              <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Email Administrator
+                </Label>
+                <div className="relative">
+                  <Mail className="h-4 w-4 text-muted-foreground absolute left-3.5 top-3" />
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="admin@perusahaan.co.id"
+                    className="h-10 pl-10 rounded-xl border-slate-200 dark:border-input bg-slate-50/50 dark:bg-background/60 focus:bg-white dark:focus:bg-background text-sm transition-colors"
+                    {...register("email")}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="text-xs text-destructive">{errors.email.message}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label
+                    htmlFor="password"
+                    className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                  >
+                    Password
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => setForgotOpen(true)}
+                    className="text-xs font-medium text-[#1d4ed8] dark:text-blue-400 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                  >
+                    Lupa password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="h-4 w-4 text-muted-foreground absolute left-3.5 top-3" />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Masukkan password"
+                    className="h-10 pl-10 pr-10 rounded-xl border-slate-200 dark:border-input bg-slate-50/50 dark:bg-background/60 focus:bg-white dark:focus:bg-background text-sm transition-colors"
+                    {...register("password")}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-2.5 p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="text-xs text-destructive">{errors.password.message}</p>
+                )}
+              </div>
+
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberSession}
+                  onChange={(e) => setRememberSession(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-[#0f2b5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                <span className="text-xs text-muted-foreground">Ingat sesi di perangkat ini</span>
+              </label>
+
+              <Button
+                type="submit"
+                className="w-full h-10 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-[#0f2b5c] to-[#1d4ed8] hover:from-[#0b2147] hover:to-[#1e40af] shadow-sm hover:shadow-md transition-all duration-200"
+                disabled={submitting || googleSubmitting}
+              >
+                {submitting ? "Memverifikasi Sesi..." : "Masuk"}
+              </Button>
+            </form>
+
+            <div className="relative flex items-center py-0.5">
+              <div className="flex-1 border-t border-slate-200 dark:border-border" />
+              <span className="px-3 text-[11px] font-medium text-muted-foreground">
+                Atau lanjutkan dengan
+              </span>
+              <div className="flex-1 border-t border-slate-200 dark:border-border" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleGoogleSignIn}
+              disabled={submitting || googleSubmitting}
+              className="w-full h-10 rounded-xl border-slate-200 dark:border-border bg-white dark:bg-background/60 hover:bg-slate-50 dark:hover:bg-muted font-medium text-xs gap-2.5 shadow-xs transition-all duration-150"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-4 w-4 shrink-0"
+                fill="none"
+              >
+                <path
+                  d="M21.805 12.23c0-.72-.065-1.412-.185-2.078H12v3.93h5.497a4.7 4.7 0 0 1-2.038 3.084v2.562h3.3c1.93-1.778 3.046-4.396 3.046-7.498Z"
+                  fill="#4285F4"
+                />
+                <path
+                  d="M12 22c2.755 0 5.066-.914 6.755-2.472l-3.3-2.562c-.914.612-2.084.974-3.455.974-2.658 0-4.908-1.795-5.71-4.208H2.88v2.646A9.997 9.997 0 0 0 12 22Z"
+                  fill="#34A853"
+                />
+                <path
+                  d="M6.29 13.732A6.01 6.01 0 0 1 5.975 12c0-.602.104-1.186.315-1.732V7.622H2.88A9.997 9.997 0 0 0 2 12c0 1.613.386 3.14 1.08 4.378l3.21-2.646Z"
+                  fill="#FBBC05"
+                />
+                <path
+                  d="M12 6.06c1.498 0 2.842.515 3.9 1.525l2.926-2.926C17.06 2.996 14.75 2 12 2a9.997 9.997 0 0 0-9.12 5.622l3.41 2.646C7.092 7.855 9.342 6.06 12 6.06Z"
+                  fill="#EA4335"
+                />
+              </svg>
+              <span>{googleSubmitting ? "Menghubungkan Google..." : "Masuk dengan Google"}</span>
+            </Button>
+
+            {/* System Security Information */}
+            <div className="rounded-xl bg-slate-50/90 dark:bg-muted/30 border border-slate-200/70 dark:border-border/60 px-3.5 py-2.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span>
+                Koneksi terenkripsi TLS dengan verifikasi administrator terpusat Firebase.
+              </span>
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
 
-      {/* Footer (Compact & Fixed) */}
-      <footer className="relative z-10 w-full max-w-md text-center py-1 shrink-0">
-        <p className="text-[11px] text-muted-foreground">
-          © 2026 RAB Management System · Internal Enterprise Portal
-        </p>
-      </footer>
+        {/* Bottom Copyright (Compact on mobile & subtle on desktop) */}
+        <footer className="relative z-10 w-full max-w-[440px] lg:max-w-none mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-muted-foreground pt-1">
+          <span className="lg:hidden">© 2026 RAB Management System</span>
+          <span className="lg:ml-auto">Hak akses terbatas khusus administrator terdaftar</span>
+        </footer>
+      </div>
 
       {/* Forgot Password Modal */}
       <ForgotPasswordModal

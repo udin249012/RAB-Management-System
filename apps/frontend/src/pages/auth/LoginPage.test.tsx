@@ -4,16 +4,17 @@ import { ThemeProvider } from "@/app/providers/ThemeProvider";
 import { LoginPage } from "./LoginPage";
 
 describe("LoginPage", () => {
-  it("renders architectural showcase, empty login inputs, validates errors, and opens reset modal", async () => {
+  it("renders enterprise split login, empty login inputs, validates errors, and opens reset modal", async () => {
     render(
       <ThemeProvider>
         <LoginPage />
       </ThemeProvider>,
     );
 
-    expect(screen.getByText("RAB Management System")).toBeInTheDocument();
+    expect(screen.getAllByText("RAB Management System").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("heading", { name: "Selamat Datang Kembali" })).toBeInTheDocument();
     expect(
-      screen.getByText("Kelola Rencana Anggaran Biaya proyek secara presisi dan terpusat."),
+      screen.getByText("Masuk untuk mengelola perencanaan anggaran proyek perusahaan."),
     ).toBeInTheDocument();
 
     const emailInput = screen.getByLabelText("Email Administrator") as HTMLInputElement;
@@ -21,7 +22,10 @@ describe("LoginPage", () => {
     expect(emailInput.value).toBe("");
     expect(passInput.value).toBe("");
 
-    fireEvent.click(screen.getByRole("button", { name: "Masuk sebagai Admin" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tampilkan password" }));
+    expect(passInput.type).toBe("text");
+
+    fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
 
     await waitFor(() => {
       expect(screen.getByText("Format email tidak valid")).toBeInTheDocument();
