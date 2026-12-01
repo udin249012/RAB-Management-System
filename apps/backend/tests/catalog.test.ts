@@ -1,6 +1,6 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AdminRole, MaterialCategoryGroup, WorkCategoryType } from "@rab/shared-types";
+import { AdminRole, MaterialCategoryGroup, PriceSource, WorkCategoryType } from "@rab/shared-types";
 
 const stores: Record<string, Map<string, Record<string, unknown>>> = {
   admins: new Map(),
@@ -234,5 +234,47 @@ describe("Catalog & Master Data API", () => {
       .delete(`/api/v1/work-items/${workRes.body.data.id}`)
       .set(authHeader);
     expect(delRes.status).toBe(200);
+  });
+
+  it("auto-generates unique material codes and saves extended office catalog metadata", async () => {
+    const unitRes = await request(app)
+      .post("/api/v1/units")
+      .set(authHeader)
+      .send({ code: "UNIT", name: "Unit", symbol: "unit" });
+    const catRes = await request(app)
+      .post("/api/v1/material-categories")
+      .set(authHeader)
+      .send({ code: "KAT-IT", name: "Perangkat IT", group: MaterialCategoryGroup.EQUIPMENT });
+
+    const firstRes = await request(app).post("/api/v1/materials").set(authHeader).send({
+      name: "Switch Hub 24 Port",
+      categoryId: catRes.body.data.id,
+      subcategory: "Jaringan LAN",
+      unitId: unitRes.body.data.id,
+      unitPrice: 2450000,
+      priceSource: PriceSource.VENDOR_QUOTE,
+      brand: "Cisco",
+      modelType: "SG350-28",
+      specification: "24-Port Gigabit Managed Switch",
+      supplier: "PT Mitra Jaringan",
+      vendorContact: "0812-3456-7890",
+      notes: "Garansi resmi 3 tahun",
+      isActive: true,
+    });
+    expect(firstRes.status).toBe(201);
+    expect(firstRes.body.data.code).toBe("BRG-0001");
+    expect(firstRes.body.data.priceUpdatedAt).toBeTruthy();
+    expect(firstRes.body.data.priceSource).toBe(PriceSource.VENDOR_QUOTE);
+    expect(firstRes.body.data.modelType).toBe("SG350-28");
+
+    const secondRes = await request(app).post("/api/v1/materials").set(authHeader).send({
+      name: "Access Point Wi-Fi 6",
+      categoryId: catRes.body.data.id,
+      unitId: unitRes.body.data.id,
+      unitPrice: 1850000,
+      priceSource: PriceSource.SURVEY,
+    });
+    expect(secondRes.status).toBe(201);
+    expect(secondRes.body.data.code).toBe("BRG-0002");
   });
 });

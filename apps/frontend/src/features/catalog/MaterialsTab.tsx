@@ -1,21 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, History, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import {
-  StorageProvider,
-  type Material,
-  type MaterialCategory,
-  type PaginationMeta,
-  type Unit,
-} from "@rab/shared-types";
-import { materialCreateSchema, type MaterialCreateInput } from "@rab/shared-validation";
+import type { Material, MaterialCategory, PaginationMeta, Unit } from "@rab/shared-types";
 import { catalogApi, type MaterialImportResponse } from "@/services/api/catalogApi";
-import { filesApi } from "@/services/api/filesApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
-import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
 import { formatCurrency, formatDateTime } from "@/utils/formatters";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
@@ -23,11 +12,10 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { MATERIAL_GROUP_LABELS } from "./labels";
+import { MATERIAL_GROUP_LABELS, PRICE_SOURCE_LABELS } from "./labels";
+import { MaterialFormModal } from "./MaterialFormModal";
 
 interface MaterialsTabProps {
   units: Unit[];
@@ -47,10 +35,6 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Material | null>(null);
-  const [priceReason, setPriceReason] = useState("");
-  const [photoFileId, setPhotoFileId] = useState<string | undefined>();
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   const [historyItem, setHistoryItem] = useState<Material | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Material | null>(null);
@@ -88,110 +72,14 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
     void fetchMaterials();
   }, [fetchMaterials]);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(materialCreateSchema),
-    defaultValues: {
-      code: "",
-      name: "",
-      categoryId: "",
-      unitId: "",
-      unitPrice: 0,
-      brand: "",
-      specification: "",
-      description: "",
-      supplier: "",
-      isActive: true,
-    },
-  });
-
   const openCreateModal = () => {
     setEditingItem(null);
-    setPriceReason("");
-    setPhotoFileId(undefined);
-    reset({
-      code: "",
-      name: "",
-      categoryId: categories[0]?.id ?? "",
-      unitId: units[0]?.id ?? "",
-      unitPrice: 0,
-      brand: "",
-      specification: "",
-      description: "",
-      supplier: "",
-      isActive: true,
-    });
     setFormOpen(true);
   };
 
   const openEditModal = (item: Material) => {
     setEditingItem(item);
-    setPriceReason("");
-    setPhotoFileId(item.photoFileId);
-    reset({
-      code: item.code,
-      name: item.name,
-      categoryId: item.categoryId,
-      unitId: item.unitId,
-      unitPrice: item.unitPrice,
-      brand: item.brand ?? "",
-      specification: item.specification ?? "",
-      description: item.description ?? "",
-      supplier: item.supplier ?? "",
-      isActive: item.isActive,
-    });
     setFormOpen(true);
-  };
-
-  const handleUploadPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    if (!isFirebaseClientConfigured()) {
-      toast.error("Firebase Storage belum dikonfigurasi pada environment frontend.");
-      return;
-    }
-    setUploadingPhoto(true);
-    try {
-      const uploaded = await uploadFileToFirebaseStorage(file, "catalog/materials");
-      const meta = await filesApi.registerMetadata({
-        storageProvider: StorageProvider.FIREBASE_STORAGE,
-        ...uploaded,
-        entityType: "materials",
-        entityId: editingItem?.id ?? "draft",
-      });
-      setPhotoFileId(meta.id);
-      toast.success(`Foto "${file.name}" berhasil diunggah`);
-    } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal mengunggah foto item"));
-    } finally {
-      setUploadingPhoto(false);
-    }
-  };
-
-  const onSubmitForm = async (values: MaterialCreateInput) => {
-    setSaving(true);
-    try {
-      if (editingItem) {
-        await catalogApi.updateMaterial(editingItem.id, {
-          ...values,
-          photoFileId,
-          priceChangeReason: priceReason.trim() || undefined,
-        });
-        toast.success("Item katalog berhasil diperbarui");
-      } else {
-        await catalogApi.createMaterial({ ...values, photoFileId });
-        toast.success("Item katalog berhasil ditambahkan");
-      }
-      setFormOpen(false);
-      await fetchMaterials();
-    } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal menyimpan item katalog"));
-    } finally {
-      setSaving(false);
-    }
   };
 
   const handleConfirmDelete = async () => {
@@ -254,13 +142,15 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
     },
     {
       accessorKey: "name",
-      header: "Material / Peralatan",
+      header: "Barang / Perlengkapan",
       cell: ({ row }) => (
         <div>
           <p className="font-medium">{row.original.name}</p>
-          {(row.original.brand || row.original.specification) && (
+          {(row.original.brand || row.original.modelType || row.original.specification) && (
             <p className="text-xs text-muted-foreground">
-              {[row.original.brand, row.original.specification].filter(Boolean).join(" • ")}
+              {[row.original.brand, row.original.modelType, row.original.specification]
+                .filter(Boolean)
+                .join(" • ")}
             </p>
           )}
         </div>
@@ -274,7 +164,11 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
         return cat ? (
           <div>
             <p className="text-sm">{cat.name}</p>
-            <p className="text-xs text-muted-foreground">{MATERIAL_GROUP_LABELS[cat.group]}</p>
+            <p className="text-xs text-muted-foreground">
+              {row.original.subcategory
+                ? `${MATERIAL_GROUP_LABELS[cat.group]} • ${row.original.subcategory}`
+                : MATERIAL_GROUP_LABELS[cat.group]}
+            </p>
           </div>
         ) : (
           "-"
@@ -290,7 +184,14 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
       accessorKey: "unitPrice",
       header: "Harga Satuan",
       cell: ({ row }) => (
-        <span className="font-medium">{formatCurrency(row.original.unitPrice)}</span>
+        <div>
+          <span className="font-medium">{formatCurrency(row.original.unitPrice)}</span>
+          {row.original.priceSource && (
+            <p className="text-[11px] text-muted-foreground">
+              {PRICE_SOURCE_LABELS[row.original.priceSource]}
+            </p>
+          )}
+        </div>
       ),
     },
     {
@@ -346,7 +247,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
           <div className="relative">
             <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-3" />
             <Input
-              placeholder="Cari kode, nama, merek, supplier..."
+              placeholder="Cari kode, nama barang, merek, model, supplier..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -415,148 +316,20 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
           loading={loading}
           pagination={meta}
           onPageChange={setPage}
-          emptyTitle="Belum ada item material atau peralatan"
+          emptyTitle="Belum ada item barang atau perlengkapan kantor"
           emptyDescription="Tambahkan item katalog secara manual atau melalui fitur Import Excel."
         />
       )}
 
       {/* Create / Edit Modal */}
-      <Modal
+      <MaterialFormModal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editingItem ? "Edit Barang / Perlengkapan Kantor" : "Tambah Barang / Perlengkapan Kantor"}
-        maxWidthClassName="max-w-2xl"
-      >
-        <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-code">Kode Item</Label>
-              <Input id="mat-code" placeholder="BRG-001" {...register("code")} />
-              {errors.code && <p className="text-xs text-destructive">{errors.code.message}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-name">Nama Item</Label>
-              <Input id="mat-name" placeholder="Kursi Kerja Ergonomis / AC Inverter / Switch Hub" {...register("name")} />
-              {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-cat">Kategori</Label>
-              <Select id="mat-cat" {...register("categoryId")}>
-                <option value="">Pilih Kategori</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </Select>
-              {errors.categoryId && (
-                <p className="text-xs text-destructive">{errors.categoryId.message}</p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-unit">Satuan</Label>
-              <Select id="mat-unit" {...register("unitId")}>
-                <option value="">Pilih Satuan</option>
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.symbol})
-                  </option>
-                ))}
-              </Select>
-              {errors.unitId && <p className="text-xs text-destructive">{errors.unitId.message}</p>}
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-price">Harga Satuan (IDR)</Label>
-              <Input id="mat-price" type="number" step="any" {...register("unitPrice")} />
-              {errors.unitPrice && (
-                <p className="text-xs text-destructive">{errors.unitPrice.message}</p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-brand">Merek</Label>
-              <Input id="mat-brand" placeholder="Mis. Informa, Daikin, Cisco, Epson" {...register("brand")} />
-            </div>
-          </div>
-
-          {editingItem && (
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-reason">Alasan Perubahan Harga (jika harga diubah)</Label>
-              <Input
-                id="mat-reason"
-                value={priceReason}
-                onChange={(e) => setPriceReason(e.target.value)}
-                placeholder="Mis. Penyesuaian harga supplier kuartal ini"
-              />
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-spec">Spesifikasi</Label>
-              <Input
-                id="mat-spec"
-                placeholder="Model / tipe / dimensi / watt"
-                {...register("specification")}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="mat-supplier">Supplier / Vendor</Label>
-              <Input id="mat-supplier" placeholder="Nama vendor rekanan kantor" {...register("supplier")} />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="mat-desc">Deskripsi</Label>
-            <Textarea
-              id="mat-desc"
-              rows={2}
-              placeholder="Keterangan fungsi, penempatan ruangan, atau garansi..."
-              {...register("description")}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label>Foto Item (Opsional)</Label>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-2 text-xs font-medium hover:bg-muted/40">
-              <Upload className="h-4 w-4 text-primary" />
-              <span>
-                {uploadingPhoto
-                  ? "Mengunggah foto..."
-                  : photoFileId
-                    ? "Foto terunggah (klik untuk ganti)"
-                    : "Unggah foto material/peralatan"}
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                disabled={uploadingPhoto}
-                onChange={(e) => void handleUploadPhoto(e.target.files?.[0])}
-              />
-            </label>
-          </div>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="h-4 w-4 rounded" {...register("isActive")} />
-            Item berstatus aktif dan dapat dipilih pada AHSP / RAB
-          </label>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
-              Batal
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {saving ? "Menyimpan..." : "Simpan"}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        editingItem={editingItem}
+        categories={categories}
+        units={units}
+        onSaved={fetchMaterials}
+      />
 
       {/* Price History Modal */}
       <Modal

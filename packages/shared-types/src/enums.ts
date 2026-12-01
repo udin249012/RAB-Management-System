@@ -26,6 +26,12 @@ export enum MaterialCategoryGroup {
   SUPPORTING = "SUPPORTING",
 }
 
+export enum PriceSource {
+  SURVEY = "SURVEY",
+  VENDOR_QUOTE = "VENDOR_QUOTE",
+  MANUAL = "MANUAL",
+}
+
 export enum WorkCategoryType {
   CONSTRUCTION = "CONSTRUCTION",
   INSTALLATION = "INSTALLATION",

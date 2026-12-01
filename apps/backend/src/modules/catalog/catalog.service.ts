@@ -1,12 +1,13 @@
 import ExcelJS from "exceljs";
-import type {
-  AdminUser,
-  Material,
-  MaterialCategory,
-  PaginationMeta,
-  Unit,
-  WorkCategory,
-  WorkItem,
+import {
+  PriceSource,
+  type AdminUser,
+  type Material,
+  type MaterialCategory,
+  type PaginationMeta,
+  type Unit,
+  type WorkCategory,
+  type WorkItem,
 } from "@rab/shared-types";
 import {
   materialCreateSchema,
@@ -24,6 +25,7 @@ import {
   type WorkItemUpdateInput,
 } from "@rab/shared-validation";
 import { activityLogService } from "../../services/activityLog.service.js";
+import { numberingService } from "../../services/numbering.service.js";
 import { AppError } from "../../utils/AppError.js";
 import { paginateArray } from "../../utils/pagination.js";
 import {
@@ -183,7 +185,17 @@ export class CatalogService {
       if (query.group && categoryGroupMap.get(item.categoryId) !== query.group) return false;
       if (query.isActive !== undefined && item.isActive !== query.isActive) return false;
       if (searchLower) {
-        const haystack = [item.code, item.name, item.brand, item.specification, item.supplier]
+        const haystack = [
+          item.code,
+          item.name,
+          item.subcategory,
+          item.brand,
+          item.modelType,
+          item.specification,
+          item.supplier,
+          item.vendorContact,
+          item.notes,
+        ]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
@@ -204,14 +216,15 @@ export class CatalogService {
   }
 
   async createMaterial(input: MaterialCreateInput, actor: AdminUser): Promise<Material> {
+    const requestedCode = input.code?.trim();
     const [codeExists, category, unit] = await Promise.all([
-      materialRepository.existsByField("code", input.code),
+      requestedCode ? materialRepository.existsByField("code", requestedCode) : Promise.resolve(false),
       materialCategoryRepository.findById(input.categoryId),
       unitRepository.findById(input.unitId),
     ]);
 
     if (codeExists) {
-      throw new AppError(`Kode item "${input.code}" sudah digunakan`, 409, "CONFLICT");
+      throw new AppError(`Kode item "${requestedCode}" sudah digunakan`, 409, "CONFLICT");
     }
     if (!category) {
       throw new AppError("Kategori material tidak ditemukan", 400, "INVALID_REFERENCE");
@@ -220,10 +233,14 @@ export class CatalogService {
       throw new AppError("Satuan tidak ditemukan", 400, "INVALID_REFERENCE");
     }
 
+    const code = requestedCode || (await numberingService.nextMaterialCode());
     const now = new Date().toISOString();
     const created = await materialRepository.create(
       {
         ...input,
+        code,
+        priceSource: input.priceSource ?? PriceSource.MANUAL,
+        priceUpdatedAt: now,
         priceHistory: [
           {
             previousPrice: 0,
@@ -271,13 +288,16 @@ export class CatalogService {
 
     const { priceChangeReason, ...fieldsToUpdate } = input;
     let nextPriceHistory = existing.priceHistory ?? [];
+    let nextPriceUpdatedAt = existing.priceUpdatedAt;
 
     if (fieldsToUpdate.unitPrice !== undefined && fieldsToUpdate.unitPrice !== existing.unitPrice) {
+      const now = new Date().toISOString();
+      nextPriceUpdatedAt = now;
       nextPriceHistory = [
         {
           previousPrice: existing.unitPrice,
           newPrice: fieldsToUpdate.unitPrice,
-          changedAt: new Date().toISOString(),
+          changedAt: now,
           changedBy: actor.email,
           reason: priceChangeReason || "Pembaruan harga satuan",
         },
@@ -287,7 +307,11 @@ export class CatalogService {
 
     const updated = await materialRepository.update(
       id,
-      { ...fieldsToUpdate, priceHistory: nextPriceHistory },
+      {
+        ...fieldsToUpdate,
+        ...(nextPriceUpdatedAt ? { priceUpdatedAt: nextPriceUpdatedAt } : {}),
+        priceHistory: nextPriceHistory,
+      },
       actor.uid,
     );
     if (!updated) {
@@ -464,7 +488,9 @@ export class CatalogService {
         continue;
       }
 
-      const existing = await materialRepository.findByCode(parsed.data.code);
+      const existing = parsed.data.code
+        ? await materialRepository.findByCode(parsed.data.code)
+        : null;
       if (existing) {
         await this.updateMaterial(
           existing.id,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MaterialCategoryGroup, WorkCategoryType } from "@rab/shared-types";
+import { MaterialCategoryGroup, PriceSource, WorkCategoryType } from "@rab/shared-types";
 import {
   materialCategoryCreateSchema,
   materialCreateSchema,
@@ -43,6 +43,29 @@ describe("catalog validation schemas", () => {
         unitPrice: 72000,
       }).success,
     ).toBe(true);
+
+    expect(
+      materialCreateSchema.safeParse({
+        name: "Kursi Kerja Ergonomis",
+        categoryId: "cat-1",
+        subcategory: "Furnitur Ruang Kerja",
+        unitId: "unit-bh",
+        unitPrice: 1850000,
+        priceSource: PriceSource.VENDOR_QUOTE,
+        brand: "Informa",
+        modelType: "LX-900",
+        vendorContact: "08123456789",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      materialCreateSchema.safeParse({
+        name: "Barang Tanpa Harga",
+        categoryId: "cat-1",
+        unitId: "unit-bh",
+        unitPrice: "",
+      }).success,
+    ).toBe(false);
 
     expect(
       materialCreateSchema.safeParse({

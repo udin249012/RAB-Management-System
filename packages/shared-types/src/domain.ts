@@ -2,6 +2,7 @@ import type {
   AdminRole,
   AhspComponentType,
   MaterialCategoryGroup,
+  PriceSource,
   ProjectStatus,
   RabItemMode,
   RabStatus,
@@ -71,13 +72,20 @@ export interface Material extends BaseAuditFields {
   code: string;
   name: string;
   categoryId: string;
+  subcategory?: string;
   unitId: string;
   unitPrice: number;
+  priceUpdatedAt?: string;
+  priceSource?: PriceSource;
   brand?: string;
+  modelType?: string;
   specification?: string;
   description?: string;
   supplier?: string;
+  vendorContact?: string;
+  notes?: string;
   photoFileId?: string;
+  photoUrl?: string;
   isActive: boolean;
   priceHistory: MaterialPriceHistoryEntry[];
 }

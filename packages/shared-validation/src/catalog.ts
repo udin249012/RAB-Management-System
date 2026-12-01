@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MaterialCategoryGroup, WorkCategoryType } from "@rab/shared-types";
+import { MaterialCategoryGroup, PriceSource, WorkCategoryType } from "@rab/shared-types";
 import { nonNegativeNumberSchema, paginationQuerySchema } from "./common.js";
 
 const codeSchema = z
@@ -27,17 +27,39 @@ export const materialCategoryCreateSchema = z.object({
 
 export const materialCategoryUpdateSchema = materialCategoryCreateSchema.partial();
 
+const optionalMaterialCodeSchema = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+  codeSchema.optional(),
+);
+
+const requiredUnitPriceSchema = z.preprocess(
+  (val) => (val === "" || val === null || val === undefined ? undefined : val),
+  z.coerce
+    .number({
+      required_error: "Harga satuan wajib diisi",
+      invalid_type_error: "Harga satuan wajib berupa angka",
+    })
+    .finite("Harga satuan tidak valid")
+    .min(0, "Harga satuan tidak boleh negatif"),
+);
+
 export const materialCreateSchema = z.object({
-  code: codeSchema,
+  code: optionalMaterialCodeSchema,
   name: z.string().trim().min(1, "Nama item wajib diisi").max(160),
   categoryId: z.string().trim().min(1, "Kategori wajib dipilih"),
+  subcategory: z.string().trim().max(120).optional(),
   unitId: z.string().trim().min(1, "Satuan wajib dipilih"),
-  unitPrice: nonNegativeNumberSchema,
+  unitPrice: requiredUnitPriceSchema,
+  priceSource: z.nativeEnum(PriceSource).default(PriceSource.MANUAL),
   brand: z.string().trim().max(100).optional(),
-  specification: z.string().trim().max(300).optional(),
+  modelType: z.string().trim().max(120).optional(),
+  specification: z.string().trim().max(600).optional(),
   description: z.string().trim().max(1000).optional(),
   supplier: z.string().trim().max(160).optional(),
+  vendorContact: z.string().trim().max(120).optional(),
+  notes: z.string().trim().max(1000).optional(),
   photoFileId: z.string().trim().optional(),
+  photoUrl: z.string().trim().optional(),
   isActive: z.boolean().default(true),
 });
 

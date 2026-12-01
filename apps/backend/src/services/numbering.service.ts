@@ -53,6 +53,10 @@ export class NumberingService {
     const pattern = settings.rabNumberFormat || "RAB/{YYYY}/{MM}/{SEQ}";
     return this.generateUniqueCode(FIRESTORE_COLLECTIONS.RAB_DOCUMENTS, "documentNumber", pattern);
   }
+
+  async nextMaterialCode(): Promise<string> {
+    return this.generateUniqueCode(FIRESTORE_COLLECTIONS.MATERIALS, "code", "BRG-{SEQ}");
+  }
 }
 
 export const numberingService = new NumberingService();

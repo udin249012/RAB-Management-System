@@ -10,6 +10,7 @@ interface ModalProps {
   title: string;
   description?: string;
   children: ReactNode;
+  footer?: ReactNode;
   maxWidthClassName?: string;
   className?: string;
 }
@@ -20,6 +21,7 @@ export function Modal({
   title,
   description,
   children,
+  footer,
   maxWidthClassName = "max-w-xl",
   className,
 }: ModalProps) {
@@ -139,6 +141,13 @@ export function Modal({
         <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-5 overscroll-contain">
           {children}
         </div>
+
+        {/* Optional Pinned Footer */}
+        {footer && (
+          <div className="shrink-0 border-t border-border/40 px-5 sm:px-6 py-3.5 bg-inherit">
+            {footer}
+          </div>
+        )}
       </LiquidGlass>
     </div>,
     document.body,
