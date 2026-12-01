@@ -24,7 +24,7 @@ const ENTERPRISE_PILLARS = [
  */
 export function LoginVisualPanel() {
   return (
-    <aside className="relative hidden lg:flex lg:w-[45%] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#071738] via-[#0c2960] to-[#1a4eb8] p-8 xl:p-11 text-white select-none">
+    <aside className="relative hidden lg:flex lg:w-[45%] h-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#071738] via-[#0c2960] to-[#1a4eb8] p-6 xl:p-8 text-white select-none">
       {/* Subtle Architectural Blueprint Grid */}
       <div
         aria-hidden="true"
@@ -56,26 +56,26 @@ export function LoginVisualPanel() {
       </div>
 
       {/* Centerpiece: Isometric Architectural & Budget Planning Graphic */}
-      <div className="relative z-10 my-auto py-4 space-y-6">
-        <div className="relative mx-auto w-full max-w-[390px] rounded-2xl border border-white/15 bg-white/[0.05] p-5 backdrop-blur-md shadow-[0_24px_48px_-16px_rgba(3,10,28,0.55)]">
+      <div className="relative z-10 my-auto py-2 space-y-4">
+        <div className="relative mx-auto w-full max-w-[350px] rounded-2xl border border-white/15 bg-white/[0.05] p-3.5 backdrop-blur-md shadow-[0_24px_48px_-16px_rgba(3,10,28,0.55)]">
           <svg
-            viewBox="0 0 380 220"
+            viewBox="0 0 380 196"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             className="w-full h-auto"
             aria-hidden="true"
           >
             {/* Coordinate Blueprint Axes */}
-            <line x1="20" y1="196" x2="360" y2="196" stroke="#93c5fd" strokeOpacity="0.28" strokeWidth="1" />
-            <line x1="28" y1="20" x2="28" y2="204" stroke="#93c5fd" strokeOpacity="0.28" strokeWidth="1" />
-            <path d="M28 152H352" stroke="#60a5fa" strokeOpacity="0.16" strokeDasharray="4 4" />
-            <path d="M28 104H352" stroke="#60a5fa" strokeOpacity="0.16" strokeDasharray="4 4" />
-            <path d="M28 56H352" stroke="#60a5fa" strokeOpacity="0.16" strokeDasharray="4 4" />
+            <line x1="20" y1="180" x2="360" y2="180" stroke="#93c5fd" strokeOpacity="0.28" strokeWidth="1" />
+            <line x1="28" y1="16" x2="28" y2="188" stroke="#93c5fd" strokeOpacity="0.28" strokeWidth="1" />
+            <path d="M28 140H352" stroke="#60a5fa" strokeOpacity="0.16" strokeDasharray="4 4" />
+            <path d="M28 96H352" stroke="#60a5fa" strokeOpacity="0.16" strokeDasharray="4 4" />
+            <path d="M28 52H352" stroke="#60a5fa" strokeOpacity="0.16" strokeDasharray="4 4" />
 
             {/* Left 3D Isometric Architectural Tower / Office Volume */}
             {/* Top Isometric Roof */}
             <polygon
-              points="118,34 176,62 118,90 60,62"
+              points="118,24 176,52 118,80 60,52"
               fill="#3b82f6"
               fillOpacity="0.28"
               stroke="#bfdbfe"
@@ -84,7 +84,7 @@ export function LoginVisualPanel() {
             />
             {/* Left Extruded Face */}
             <polygon
-              points="60,62 118,90 118,184 60,156"
+              points="60,52 118,80 118,170 60,142"
               fill="#1d4ed8"
               fillOpacity="0.42"
               stroke="#93c5fd"
@@ -93,7 +93,7 @@ export function LoginVisualPanel() {
             />
             {/* Right Extruded Face */}
             <polygon
-              points="118,90 176,62 176,156 118,184"
+              points="118,80 176,52 176,142 118,170"
               fill="#0f2b5c"
               fillOpacity="0.58"
               stroke="#93c5fd"
@@ -102,14 +102,14 @@ export function LoginVisualPanel() {
             />
             {/* Architectural Floorplates / Elevation Grids */}
             <path
-              d="M60 94L118 122L176 94M60 126L118 154L176 126"
+              d="M60 82L118 110L176 82M60 112L118 140L176 112"
               stroke="#93c5fd"
               strokeOpacity="0.55"
               strokeWidth="1.2"
             />
             {/* Secondary Annex Volume */}
             <polygon
-              points="182,110 226,130 182,150 138,130"
+              points="182,98 226,118 182,138 138,118"
               fill="#60a5fa"
               fillOpacity="0.24"
               stroke="#dbeafe"
@@ -117,7 +117,7 @@ export function LoginVisualPanel() {
               strokeLinejoin="round"
             />
             <polygon
-              points="138,130 182,150 182,190 138,170"
+              points="138,118 182,138 182,174 138,154"
               fill="#1e40af"
               fillOpacity="0.55"
               stroke="#93c5fd"
@@ -125,7 +125,7 @@ export function LoginVisualPanel() {
               strokeLinejoin="round"
             />
             <polygon
-              points="182,150 226,130 226,170 182,190"
+              points="182,138 226,118 226,154 182,174"
               fill="#0a1f47"
               fillOpacity="0.65"
               stroke="#93c5fd"
@@ -136,9 +136,9 @@ export function LoginVisualPanel() {
             {/* Budget Allocation & Variance Bars (Right Side Blueprint Panel) */}
             <rect
               x="248"
-              y="42"
+              y="32"
               width="104"
-              height="140"
+              height="136"
               rx="10"
               fill="#0a1f47"
               fillOpacity="0.52"
@@ -147,54 +147,54 @@ export function LoginVisualPanel() {
               strokeWidth="1.2"
             />
             {/* Abstract Cost Distribution Bars */}
-            <rect x="262" y="60" width="52" height="7" rx="3.5" fill="#93c5fd" fillOpacity="0.35" />
-            <rect x="262" y="80" width="76" height="10" rx="5" fill="#2563eb" fillOpacity="0.85" />
-            <rect x="262" y="80" width="54" height="10" rx="5" fill="#60a5fa" />
+            <rect x="262" y="48" width="52" height="7" rx="3.5" fill="#93c5fd" fillOpacity="0.35" />
+            <rect x="262" y="68" width="76" height="10" rx="5" fill="#2563eb" fillOpacity="0.85" />
+            <rect x="262" y="68" width="54" height="10" rx="5" fill="#60a5fa" />
 
-            <rect x="262" y="102" width="76" height="10" rx="5" fill="#2563eb" fillOpacity="0.55" />
-            <rect x="262" y="102" width="64" height="10" rx="5" fill="#93c5fd" />
+            <rect x="262" y="90" width="76" height="10" rx="5" fill="#2563eb" fillOpacity="0.55" />
+            <rect x="262" y="90" width="64" height="10" rx="5" fill="#93c5fd" />
 
-            <rect x="262" y="124" width="76" height="10" rx="5" fill="#2563eb" fillOpacity="0.45" />
-            <rect x="262" y="124" width="42" height="10" rx="5" fill="#f59e0b" />
+            <rect x="262" y="112" width="76" height="10" rx="5" fill="#2563eb" fillOpacity="0.45" />
+            <rect x="262" y="112" width="42" height="10" rx="5" fill="#f59e0b" />
 
             {/* Proportional Cost Curve */}
             <path
-              d="M262 164L282 156L302 160L322 146L338 148"
+              d="M262 150L282 142L302 146L322 132L338 134"
               stroke="#f59e0b"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            <circle cx="282" cy="156" r="2.5" fill="#f59e0b" />
-            <circle cx="322" cy="146" r="2.5" fill="#ffffff" />
+            <circle cx="282" cy="142" r="2.5" fill="#f59e0b" />
+            <circle cx="322" cy="132" r="2.5" fill="#ffffff" />
 
             {/* Blueprint Dimension Markers */}
-            <circle cx="118" cy="34" r="3" fill="#f59e0b" />
-            <circle cx="118" cy="184" r="2.5" fill="#ffffff" />
-            <circle cx="182" cy="110" r="2.5" fill="#93c5fd" />
+            <circle cx="118" cy="24" r="3" fill="#f59e0b" />
+            <circle cx="118" cy="170" r="2.5" fill="#ffffff" />
+            <circle cx="182" cy="98" r="2.5" fill="#93c5fd" />
           </svg>
         </div>
 
-        <div className="space-y-2.5">
-          <h2 className="text-xl xl:text-2xl font-bold tracking-tight leading-snug text-white">
+        <div className="space-y-1.5">
+          <h2 className="text-lg xl:text-xl font-bold tracking-tight leading-snug text-white">
             Perencanaan &amp; Pengendalian Anggaran Proyek Terintegrasi
           </h2>
-          <p className="text-xs xl:text-sm leading-relaxed text-blue-100/80">
+          <p className="text-xs leading-relaxed text-blue-100/80">
             Platform internal perusahaan untuk penyusunan RAB, pengelolaan katalog pengadaan, dan
             audit realisasi anggaran secara terukur.
           </p>
         </div>
 
         {/* Structured Feature Pillars */}
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {ENTERPRISE_PILLARS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.title}
-                className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 backdrop-blur-sm"
+                className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 backdrop-blur-sm"
               >
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/25 border border-blue-300/25 text-blue-100">
+                <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-500/25 border border-blue-300/25 text-blue-100">
                   <Icon className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0">
@@ -208,7 +208,7 @@ export function LoginVisualPanel() {
       </div>
 
       {/* Bottom Legal / System Note */}
-      <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-4 text-[11px] text-blue-200/75">
+      <div className="relative z-10 flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-blue-200/75">
         <span>© 2026 RAB Management System</span>
         <span>Internal Enterprise Portal</span>
       </div>

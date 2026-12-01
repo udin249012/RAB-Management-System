@@ -120,9 +120,9 @@ export function LoginPage() {
       <LoginVisualPanel />
 
       {/* Right 55%: Soft Blue Gradient Canvas with Centered White Auth Surface */}
-      <div className="relative flex-1 lg:w-[55%] flex flex-col justify-between px-4 py-4 sm:px-8 sm:py-6 overflow-y-auto">
+      <div className="relative flex-1 lg:w-[55%] flex flex-col justify-between px-4 py-3 sm:px-8 sm:py-4 overflow-y-auto">
         {/* Subtle Glass Accent Top Bar */}
-        <header className="relative z-10 flex items-center justify-between gap-3 w-full max-w-[440px] lg:max-w-none mx-auto">
+        <header className="relative z-10 flex items-center justify-between gap-3 w-full max-w-[440px] lg:max-w-none mx-auto shrink-0">
           <div className="flex items-center gap-2.5 lg:hidden">
             <BrandLogo className="h-9 w-9 shadow-sm" />
             <div className="leading-tight">
@@ -161,18 +161,18 @@ export function LoginPage() {
         </header>
 
         {/* Vertically Centered White Surface Form Card */}
-        <main className="relative z-10 w-full max-w-[440px] mx-auto my-auto py-4 sm:py-6">
-          <div className="rounded-2xl bg-white dark:bg-card/95 border border-slate-200/85 dark:border-border/80 p-6 sm:p-8 shadow-[0_20px_50px_-14px_rgba(11,36,82,0.12)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] space-y-5">
+        <main className="relative z-10 w-full max-w-[430px] mx-auto my-auto py-2 sm:py-3">
+          <div className="rounded-2xl bg-white dark:bg-card/95 border border-slate-200/85 dark:border-border/80 p-5 sm:p-6 shadow-[0_20px_50px_-14px_rgba(11,36,82,0.12)] dark:shadow-[0_24px_60px_-14px_rgba(0,0,0,0.65)] space-y-4">
             {/* Heading & Corporate Subtitle */}
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-900/70 px-2.5 py-1 text-[11px] font-semibold text-[#0f2b5c] dark:text-blue-200 mb-1">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-900/70 px-2.5 py-1 text-[11px] font-semibold text-[#0f2b5c] dark:text-blue-200 mb-0.5">
                 <BrandLogo className="h-4 w-4 rounded" />
                 <span>RAB Management System</span>
               </div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                 Selamat Datang Kembali
               </h1>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+              <p className="text-xs sm:text-sm text-muted-foreground leading-snug">
                 Masuk untuk mengelola perencanaan anggaran proyek perusahaan.
               </p>
             </div>
@@ -194,19 +194,19 @@ export function LoginPage() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-              <div className="space-y-1.5">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
+              <div className="space-y-1">
                 <Label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                   Email Administrator
                 </Label>
                 <div className="relative">
-                  <Mail className="h-4 w-4 text-muted-foreground absolute left-3.5 top-3" />
+                  <Mail className="h-4 w-4 text-muted-foreground absolute left-3.5 top-2.5" />
                   <Input
                     id="email"
                     type="email"
                     autoComplete="email"
                     placeholder="admin@perusahaan.co.id"
-                    className="h-10 pl-10 rounded-xl border-slate-200 dark:border-input bg-slate-50/50 dark:bg-background/60 focus:bg-white dark:focus:bg-background text-sm transition-colors"
+                    className="h-[38px] pl-10 rounded-xl border-slate-200 dark:border-input bg-slate-50/50 dark:bg-background/60 focus:bg-white dark:focus:bg-background text-sm transition-colors"
                     {...register("email")}
                   />
                 </div>
@@ -215,7 +215,7 @@ export function LoginPage() {
                 )}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <Label
                     htmlFor="password"
@@ -232,20 +232,20 @@ export function LoginPage() {
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="h-4 w-4 text-muted-foreground absolute left-3.5 top-3" />
+                  <Lock className="h-4 w-4 text-muted-foreground absolute left-3.5 top-2.5" />
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     placeholder="Masukkan password"
-                    className="h-10 pl-10 pr-10 rounded-xl border-slate-200 dark:border-input bg-slate-50/50 dark:bg-background/60 focus:bg-white dark:focus:bg-background text-sm transition-colors"
+                    className="h-[38px] pl-10 pr-10 rounded-xl border-slate-200 dark:border-input bg-slate-50/50 dark:bg-background/60 focus:bg-white dark:focus:bg-background text-sm transition-colors"
                     {...register("password")}
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-2.5 p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
+                    className="absolute right-3 top-2 p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded transition-colors"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -260,21 +260,21 @@ export function LoginPage() {
                   type="checkbox"
                   checked={rememberSession}
                   onChange={(e) => setRememberSession(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#0f2b5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-[#0f2b5c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 />
                 <span className="text-xs text-muted-foreground">Ingat sesi di perangkat ini</span>
               </label>
 
               <Button
                 type="submit"
-                className="w-full h-10 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-[#0f2b5c] to-[#1d4ed8] hover:from-[#0b2147] hover:to-[#1e40af] shadow-sm hover:shadow-md transition-all duration-200"
+                className="w-full h-[38px] rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-[#0f2b5c] to-[#1d4ed8] hover:from-[#0b2147] hover:to-[#1e40af] shadow-sm hover:shadow-md transition-all duration-200"
                 disabled={submitting || googleSubmitting}
               >
                 {submitting ? "Memverifikasi Sesi..." : "Masuk"}
               </Button>
             </form>
 
-            <div className="relative flex items-center py-0.5">
+            <div className="relative flex items-center">
               <div className="flex-1 border-t border-slate-200 dark:border-border" />
               <span className="px-3 text-[11px] font-medium text-muted-foreground">
                 Atau lanjutkan dengan
@@ -287,7 +287,7 @@ export function LoginPage() {
               variant="outline"
               onClick={handleGoogleSignIn}
               disabled={submitting || googleSubmitting}
-              className="w-full h-10 rounded-xl border-slate-200 dark:border-border bg-white dark:bg-background/60 hover:bg-slate-50 dark:hover:bg-muted font-medium text-xs gap-2.5 shadow-xs transition-all duration-150"
+              className="w-full h-[38px] rounded-xl border-slate-200 dark:border-border bg-white dark:bg-background/60 hover:bg-slate-50 dark:hover:bg-muted font-medium text-xs gap-2.5 shadow-xs transition-all duration-150"
             >
               <svg
                 aria-hidden="true"
