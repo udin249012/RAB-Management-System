@@ -36,13 +36,21 @@ export function Modal({
     // Focus initial form element for keyboard accessibility
     const frame = requestAnimationFrame(() => {
       if (!modalRef.current) return;
-      const focusables = modalRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      const focusables = Array.from(
+        modalRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter(
+        (el) =>
+          el.getAttribute("aria-hidden") !== "true" &&
+          !el.closest('[aria-hidden="true"]') &&
+          el.offsetParent !== null,
       );
       if (focusables.length > 0) {
-        // Prefer first input/select/textarea over the close button
+        // Prefer first form control over the modal close button
         const firstField =
-          Array.from(focusables).find((el) => el.tagName !== "BUTTON") ?? focusables[0];
+          focusables.find((el) => el.getAttribute("aria-label") !== "Tutup dialog") ??
+          focusables[0];
         firstField?.focus();
       } else {
         modalRef.current.focus();
@@ -61,7 +69,12 @@ export function Modal({
           modalRef.current.querySelectorAll<HTMLElement>(
             'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
           ),
-        ).filter((el) => el.offsetParent !== null);
+        ).filter(
+          (el) =>
+            el.getAttribute("aria-hidden") !== "true" &&
+            !el.closest('[aria-hidden="true"]') &&
+            el.offsetParent !== null,
+        );
 
         if (focusables.length === 0) return;
 
