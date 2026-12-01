@@ -264,16 +264,24 @@ export async function generateSingleRabPdfBuffer(detail: RabDetail): Promise<Buf
     })),
     summaryTotals: [
       { label: "Subtotal Pekerjaan", value: detail.subtotal, format: "currency" },
-      {
-        label: `Overhead (${detail.overheadPercent}%)`,
-        value: detail.overheadAmount,
-        format: "currency",
-      },
-      {
-        label: `Profit (${detail.profitPercent}%)`,
-        value: detail.profitAmount,
-        format: "currency",
-      },
+      ...(detail.overheadPercent > 0 || detail.overheadAmount > 0
+        ? [
+            {
+              label: `Overhead (${detail.overheadPercent}%)`,
+              value: detail.overheadAmount,
+              format: "currency" as const,
+            },
+          ]
+        : []),
+      ...(detail.profitPercent > 0 || detail.profitAmount > 0
+        ? [
+            {
+              label: `Profit (${detail.profitPercent}%)`,
+              value: detail.profitAmount,
+              format: "currency" as const,
+            },
+          ]
+        : []),
       { label: "Biaya Tambahan", value: detail.additionalCostsTotal, format: "currency" },
       { label: `Pajak (${detail.taxPercent}%)`, value: detail.taxAmount, format: "currency" },
       { label: "Grand Total RAB", value: detail.grandTotal, format: "currency" },
@@ -325,16 +333,24 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
     })),
     summaryTotals: [
       { label: "Subtotal Pekerjaan", value: detail.subtotal, format: "currency" },
-      {
-        label: `Overhead (${detail.overheadPercent}%)`,
-        value: detail.overheadAmount,
-        format: "currency",
-      },
-      {
-        label: `Profit (${detail.profitPercent}%)`,
-        value: detail.profitAmount,
-        format: "currency",
-      },
+      ...(detail.overheadPercent > 0 || detail.overheadAmount > 0
+        ? [
+            {
+              label: `Overhead (${detail.overheadPercent}%)`,
+              value: detail.overheadAmount,
+              format: "currency" as const,
+            },
+          ]
+        : []),
+      ...(detail.profitPercent > 0 || detail.profitAmount > 0
+        ? [
+            {
+              label: `Profit (${detail.profitPercent}%)`,
+              value: detail.profitAmount,
+              format: "currency" as const,
+            },
+          ]
+        : []),
       { label: "Biaya Tambahan", value: detail.additionalCostsTotal, format: "currency" },
       { label: `Pajak (${detail.taxPercent}%)`, value: detail.taxAmount, format: "currency" },
       { label: "Grand Total RAB", value: detail.grandTotal, format: "currency" },

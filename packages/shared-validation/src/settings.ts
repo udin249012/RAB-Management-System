@@ -11,8 +11,8 @@ export const companySettingsUpdateSchema = z.object({
   projectCodeFormat: z.string().trim().min(3, "Format kode proyek minimal 3 karakter").max(60),
   rabNumberFormat: z.string().trim().min(3, "Format nomor RAB minimal 3 karakter").max(60),
   defaultTaxPercent: percentageSchema,
-  defaultOverheadPercent: percentageSchema,
-  defaultProfitPercent: percentageSchema,
+  defaultOverheadPercent: percentageSchema.default(0),
+  defaultProfitPercent: percentageSchema.default(0),
 });
 
 export const adminProfileUpdateSchema = z.object({

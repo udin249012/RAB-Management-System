@@ -390,14 +390,18 @@ export function RabDetailPage() {
               <span className="text-muted-foreground">Subtotal Pekerjaan</span>
               <span className="font-medium">{formatCurrency(rab.subtotal)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Overhead ({rab.overheadPercent}%)</span>
-              <span>{formatCurrency(rab.overheadAmount)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Profit ({rab.profitPercent}%)</span>
-              <span>{formatCurrency(rab.profitAmount)}</span>
-            </div>
+            {(rab.overheadPercent > 0 || rab.overheadAmount > 0) && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Overhead ({rab.overheadPercent}%)</span>
+                <span>{formatCurrency(rab.overheadAmount)}</span>
+              </div>
+            )}
+            {(rab.profitPercent > 0 || rab.profitAmount > 0) && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Profit ({rab.profitPercent}%)</span>
+                <span>{formatCurrency(rab.profitAmount)}</span>
+              </div>
+            )}
             {rab.additionalCosts.map((c) => (
               <div key={c.id} className="flex justify-between">
                 <span className="text-muted-foreground">Biaya Tambahan: {c.name}</span>

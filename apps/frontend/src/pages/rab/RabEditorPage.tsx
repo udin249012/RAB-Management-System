@@ -51,8 +51,8 @@ export function RabEditorPage() {
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");
   const [documentDate, setDocumentDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [overheadPercent, setOverheadPercent] = useState("10");
-  const [profitPercent, setProfitPercent] = useState("5");
+  const [overheadPercent, setOverheadPercent] = useState("0");
+  const [profitPercent, setProfitPercent] = useState("0");
   const [taxPercent, setTaxPercent] = useState("11");
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState<DraftItemRow[]>([]);

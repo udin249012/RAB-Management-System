@@ -42,8 +42,6 @@ export function SettingsPage() {
   const [projectCodeFormat, setProjectCodeFormat] = useState("PRJ-{YYYY}-{SEQ}");
   const [rabNumberFormat, setRabNumberFormat] = useState("RAB/{YYYY}/{MM}/{SEQ}");
   const [defaultTaxPercent, setDefaultTaxPercent] = useState("11");
-  const [defaultOverheadPercent, setDefaultOverheadPercent] = useState("10");
-  const [defaultProfitPercent, setDefaultProfitPercent] = useState("5");
 
   // Admin & Archives state
   const [displayName, setDisplayName] = useState(currentAdmin?.displayName ?? "");
@@ -70,8 +68,6 @@ export function SettingsPage() {
       setProjectCodeFormat(settings.projectCodeFormat);
       setRabNumberFormat(settings.rabNumberFormat);
       setDefaultTaxPercent(String(settings.defaultTaxPercent));
-      setDefaultOverheadPercent(String(settings.defaultOverheadPercent));
-      setDefaultProfitPercent(String(settings.defaultProfitPercent));
 
       setAdmins(adminList);
       setArchives(archiveList);
@@ -127,8 +123,8 @@ export function SettingsPage() {
       projectCodeFormat: projectCodeFormat.trim(),
       rabNumberFormat: rabNumberFormat.trim(),
       defaultTaxPercent: Number(defaultTaxPercent),
-      defaultOverheadPercent: Number(defaultOverheadPercent),
-      defaultProfitPercent: Number(defaultProfitPercent),
+      defaultOverheadPercent: 0,
+      defaultProfitPercent: 0,
     };
 
     const parsed = companySettingsUpdateSchema.safeParse(payload);
@@ -181,7 +177,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Pengaturan Sistem"
-        description="Kelola profil & logo perusahaan, format penomoran dokumen, pajak/overhead/profit, akun admin, tema, dan arsip ekspor."
+        description="Kelola profil & logo perusahaan, format penomoran dokumen, pajak / PPN, akun admin, tema, dan arsip ekspor."
       />
 
       <form onSubmit={handleSaveSettings} className="space-y-6">
@@ -293,29 +289,6 @@ export function SettingsPage() {
                     step="any"
                     value={defaultTaxPercent}
                     onChange={(e) => setDefaultTaxPercent(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-oh">Default Overhead (%)</Label>
-                  <Input
-                    id="set-oh"
-                    type="number"
-                    step="any"
-                    value={defaultOverheadPercent}
-                    onChange={(e) => setDefaultOverheadPercent(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-profit">Default Profit (%)</Label>
-                  <Input
-                    id="set-profit"
-                    type="number"
-                    step="any"
-                    value={defaultProfitPercent}
-                    onChange={(e) => setDefaultProfitPercent(e.target.value)}
                   />
                 </div>
               </div>
