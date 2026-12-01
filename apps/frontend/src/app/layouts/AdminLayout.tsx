@@ -28,9 +28,9 @@ export function AdminLayout() {
           isSidebarCollapsed ? "lg:pl-[84px]" : "lg:pl-[264px]",
         )}
       >
-        <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 p-3 lg:pl-0">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-3 p-3 lg:pl-0">
           <Topbar onOpenMobileMenu={() => setIsMobileOpen(true)} />
-          <main className="flex-1 rounded-2xl sm:rounded-[24px] border border-border/70 bg-card/95 p-4 sm:p-6 lg:p-8 shadow-sm backdrop-blur-sm">
+          <main className="flex-1 min-w-0 rounded-2xl sm:rounded-[24px] border border-border/70 bg-card/95 p-4 sm:p-6 lg:p-8 shadow-sm backdrop-blur-sm">
             <Outlet />
           </main>
         </div>
