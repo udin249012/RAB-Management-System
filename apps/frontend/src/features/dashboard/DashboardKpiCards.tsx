@@ -35,7 +35,7 @@ export function DashboardKpiCards({ data, absorptionPercent }: DashboardKpiCards
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {/* 1. Total Proyek Kantor */}
-      <Card className="relative overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
+      <Card className="relative min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
         <div className="h-0.5 w-full bg-primary/80" aria-hidden="true" />
         <CardContent className="p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
@@ -72,7 +72,7 @@ export function DashboardKpiCards({ data, absorptionPercent }: DashboardKpiCards
       </Card>
 
       {/* 2. Rincian Anggaran Kantor */}
-      <Card className="relative overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
+      <Card className="relative min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
         <div className="h-0.5 w-full bg-[#1d4ed8]" aria-hidden="true" />
         <CardContent className="p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
@@ -110,7 +110,7 @@ export function DashboardKpiCards({ data, absorptionPercent }: DashboardKpiCards
       </Card>
 
       {/* 3. Total Alokasi Anggaran */}
-      <Card className="relative overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
+      <Card className="relative min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
         <div className="h-0.5 w-full bg-[#0f2b5c] dark:bg-sky-400" aria-hidden="true" />
         <CardContent className="p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
@@ -143,7 +143,7 @@ export function DashboardKpiCards({ data, absorptionPercent }: DashboardKpiCards
       </Card>
 
       {/* 4. Realisasi & Sisa Anggaran */}
-      <Card className="relative overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
+      <Card className="relative min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 shadow-xs hover:shadow-md hover:border-primary/30 transition-all duration-200">
         <div
           className={cn("h-0.5 w-full", isOverBudget ? "bg-destructive" : "bg-amber-500")}
           aria-hidden="true"

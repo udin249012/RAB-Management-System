@@ -82,7 +82,7 @@ export function DashboardAnalyticsSection({
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       {/* Main Chart Panel (2/3 width) */}
-      <Card className="lg:col-span-2 border-slate-200/85 dark:border-border/80 shadow-xs">
+      <Card className="lg:col-span-2 min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
         <CardHeader className="flex flex-col gap-3 border-b border-border/50 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-base">Grafik Anggaran &amp; Realisasi per Bulan</CardTitle>
@@ -266,7 +266,7 @@ export function DashboardAnalyticsSection({
       </Card>
 
       {/* Project Status Distribution (1/3 width) */}
-      <Card className="border-slate-200/85 dark:border-border/80 shadow-xs flex flex-col">
+      <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs flex flex-col">
         <CardHeader className="border-b border-border/50 pb-4 flex flex-row items-start justify-between gap-2">
           <div>
             <CardTitle className="text-base">Ringkasan Status Proyek</CardTitle>

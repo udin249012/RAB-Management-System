@@ -112,11 +112,11 @@ export function DashboardProjectOverview({
   }, [projects, projectComparisons]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Row 1: Projects Needing Attention & Recently Updated Projects */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 min-w-0">
         {/* Proyek Membutuhkan Perhatian */}
-        <Card className="border-slate-200/85 dark:border-border/80 shadow-xs">
+        <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
           <CardHeader className="flex flex-row items-start justify-between gap-2 border-b border-border/50 pb-4">
             <div>
               <CardTitle className="text-base">Proyek Membutuhkan Perhatian</CardTitle>
@@ -150,9 +150,9 @@ export function DashboardProjectOverview({
                 {attentionItems.map((item) => (
                   <div
                     key={item.projectId}
-                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
+                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 min-w-0"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <Link
                         to={`/projects/${item.projectId}`}
                         className="text-sm font-semibold text-foreground hover:text-primary hover:underline truncate block"
@@ -176,7 +176,7 @@ export function DashboardProjectOverview({
         </Card>
 
         {/* Proyek Terakhir Diperbarui */}
-        <Card className="border-slate-200/85 dark:border-border/80 shadow-xs">
+        <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
           <CardHeader className="flex flex-row items-start justify-between gap-2 border-b border-border/50 pb-4">
             <div>
               <CardTitle className="text-base">Proyek Terakhir Diperbarui</CardTitle>
@@ -204,9 +204,9 @@ export function DashboardProjectOverview({
                 {recentlyUpdatedProjects.map((prj) => (
                   <div
                     key={prj.id}
-                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
+                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 min-w-0"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <Link
                         to={`/projects/${prj.id}`}
                         className="text-sm font-semibold text-foreground hover:text-primary hover:underline truncate block"
@@ -235,8 +235,8 @@ export function DashboardProjectOverview({
       </div>
 
       {/* Row 2: Recent RAB & Recent Activities */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="border-slate-200/85 dark:border-border/80 shadow-xs">
+      <div className="grid gap-6 lg:grid-cols-2 min-w-0">
+        <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
           <CardHeader className="flex flex-row items-start justify-between gap-2 border-b border-border/50 pb-4">
             <div>
               <CardTitle className="text-base">RAB Terbaru</CardTitle>
@@ -264,16 +264,16 @@ export function DashboardProjectOverview({
                 {recentRabs.map((rab) => (
                   <div
                     key={rab.id}
-                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-sm"
+                    className="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-3 text-sm min-w-0"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <Link
                         to={rab.projectId ? `/projects/${rab.projectId}` : `/rab/${rab.id}`}
                         className="font-medium text-primary hover:underline truncate block"
                       >
                         {rab.documentNumber} — {rab.title}
                       </Link>
-                      <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                      <p className="text-xs text-muted-foreground mt-0.5 tabular-nums truncate">
                         {rab.documentDate} • {formatCurrency(rab.grandTotal)}
                       </p>
                     </div>
@@ -287,7 +287,7 @@ export function DashboardProjectOverview({
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/85 dark:border-border/80 shadow-xs">
+        <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
           <CardHeader className="flex flex-row items-start justify-between gap-2 border-b border-border/50 pb-4">
             <div>
               <CardTitle className="text-base">Aktivitas Terbaru</CardTitle>
@@ -318,8 +318,10 @@ export function DashboardProjectOverview({
                       aria-hidden="true"
                     />
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <p className="font-medium text-foreground leading-snug">{log.summary}</p>
-                      <p className="text-muted-foreground">
+                      <p className="font-medium text-foreground leading-snug break-words">
+                        {log.summary}
+                      </p>
+                      <p className="text-muted-foreground break-all sm:break-normal">
                         {log.actorEmail} • {formatDateTime(log.createdAt)}
                       </p>
                     </div>
