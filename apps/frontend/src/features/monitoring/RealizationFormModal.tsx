@@ -37,8 +37,6 @@ interface RealizationFormModalProps {
   editingItem: BudgetRealization | null;
   projects: Project[];
   finalRabs: RabDocument[];
-  defaultProjectId?: string;
-  lockProject?: boolean;
   onSaved: () => Promise<void>;
 }
 
@@ -48,8 +46,6 @@ export function RealizationFormModal({
   editingItem,
   projects,
   finalRabs,
-  defaultProjectId,
-  lockProject = false,
   onSaved,
 }: RealizationFormModalProps) {
   const [projectId, setProjectId] = useState("");
@@ -77,18 +73,8 @@ export function RealizationFormModal({
   useEffect(() => {
     if (!open) return;
     if (editingItem) {
-      const activeRabForItem =
-        finalRabs.find(
-          (r) =>
-            r.status === RabStatus.FINAL &&
-            r.projectId === editingItem.projectId &&
-            r.id === editingItem.rabDocumentId,
-        ) ??
-        finalRabs.find(
-          (r) => r.status === RabStatus.FINAL && r.projectId === editingItem.projectId,
-        );
       setProjectId(editingItem.projectId);
-      setRabDocumentId(activeRabForItem?.id ?? editingItem.rabDocumentId);
+      setRabDocumentId(editingItem.rabDocumentId);
       setCategory(editingItem.category);
       setTransactionDate(editingItem.transactionDate);
       setAmount(String(editingItem.amount));
@@ -96,15 +82,11 @@ export function RealizationFormModal({
       setDescription(editingItem.description);
       setEvidenceFileId(editingItem.evidenceFileId);
     } else {
-      const preferredProject =
-        defaultProjectId ||
-        finalRabs.find((r) => r.status === RabStatus.FINAL)?.projectId ||
-        projects[0]?.id ||
-        "";
+      const defaultProject = projects[0]?.id ?? "";
       const defaultRab =
-        finalRabs.find((r) => r.status === RabStatus.FINAL && r.projectId === preferredProject)
+        finalRabs.find((r) => r.status === RabStatus.FINAL && r.projectId === defaultProject)
           ?.id ?? "";
-      setProjectId(preferredProject);
+      setProjectId(defaultProject);
       setRabDocumentId(defaultRab);
       setCategory(REALIZATION_CATEGORIES[0]!);
       setTransactionDate(new Date().toISOString().slice(0, 10));
@@ -113,7 +95,7 @@ export function RealizationFormModal({
       setDescription("");
       setEvidenceFileId(undefined);
     }
-  }, [open, editingItem, projects, finalRabs, defaultProjectId]);
+  }, [open, editingItem, projects, finalRabs]);
 
   const handleProjectChange = (nextProjectId: string) => {
     setProjectId(nextProjectId);
@@ -196,7 +178,7 @@ export function RealizationFormModal({
       open={open}
       onClose={onClose}
       title={editingItem ? "Edit Realisasi Biaya" : "Catat Realisasi Biaya Baru"}
-      description="Catat pengeluaran uang nyata (invoice, nota, atau pembayaran) dan kaitkan ke anggaran proyek."
+      description="Realisasi pengeluaran dicatat terpisah dan hanya dapat dikaitkan ke dokumen RAB berstatus Final."
       maxWidthClassName="max-w-3xl"
       footer={
         <ModalFooter
@@ -232,7 +214,6 @@ export function RealizationFormModal({
               <Select
                 id="real-prj"
                 value={projectId}
-                disabled={lockProject}
                 onChange={(e) => handleProjectChange(e.target.value)}
                 required
               >
@@ -246,13 +227,13 @@ export function RealizationFormModal({
             </FormField>
 
             <FormField
-              label="Dokumen Anggaran Proyek"
+              label="Dokumen RAB Final"
               htmlFor="real-rab"
               required
               className="sm:col-span-2"
               error={
                 projectId && projectFinalRabs.length === 0
-                  ? "Proyek ini belum memiliki item anggaran aktif. Tambahkan minimal 1 barang atau biaya pada Detail Proyek terlebih dahulu."
+                  ? "Proyek ini belum memiliki dokumen RAB berstatus Final."
                   : undefined
               }
             >

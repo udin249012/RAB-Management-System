@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   Package,
   Settings,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,14 +23,8 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   {
     path: "/projects",
     label: "Proyek Kerja",
-    description: "Kelola proyek kerja, anggaran kebutuhan, dan biaya proyek kantor",
+    description: "Kelola proyek kerja dan input kebutuhan material langsung dari katalog",
     icon: FolderKanban,
-  },
-  {
-    path: "/monitoring",
-    label: "Realisasi Biaya",
-    description: "Catat pengeluaran uang aktual dan pantau sisa anggaran kantor",
-    icon: Wallet,
   },
   {
     path: "/catalog",

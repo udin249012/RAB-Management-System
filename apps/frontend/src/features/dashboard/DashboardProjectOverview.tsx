@@ -57,17 +57,6 @@ export function DashboardProjectOverview({
 
     for (const prj of projects) {
       const comp = comparisonMap.get(prj.id);
-      if (comp?.isOverBudget) {
-        items.push({
-          projectId: prj.id,
-          code: prj.code,
-          name: prj.name,
-          reason: "Melebihi Pagu Anggaran",
-          detail: `Serapan ${comp.absorptionPercent}% · Selisih ${formatCurrency(comp.remainingBudget)}`,
-          severity: "high",
-        });
-        continue;
-      }
 
       if (prj.status === ProjectStatus.ON_HOLD) {
         items.push({
@@ -101,8 +90,8 @@ export function DashboardProjectOverview({
           projectId: prj.id,
           code: prj.code,
           name: prj.name,
-          reason: "Belum Ada RAB Final",
-          detail: "Proyek berstatus Berjalan tetapi belum memiliki RAB Final.",
+          reason: "Belum Ada Rincian Anggaran",
+          detail: "Proyek berstatus Berjalan tetapi belum memiliki rincian harga/anggaran.",
           severity: "medium",
         });
       }
@@ -121,7 +110,8 @@ export function DashboardProjectOverview({
             <div>
               <CardTitle className="text-base">Proyek Membutuhkan Perhatian</CardTitle>
               <CardDescription>
-                Deteksi otomatis status ditunda, keterlambatan jadwal, atau over-budget
+                Deteksi otomatis status ditunda, keterlambatan jadwal, atau proyek belum memiliki
+                rincian anggaran
               </CardDescription>
             </div>
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-amber-600 dark:text-amber-400">

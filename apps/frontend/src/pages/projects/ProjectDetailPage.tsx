@@ -12,7 +12,6 @@ import {
   Package,
   Pencil,
   Plus,
-  ReceiptText,
   Search,
   Trash2,
   Upload,
@@ -24,13 +23,11 @@ import {
   RabItemMode,
   RabStatus,
   StorageProvider,
-  type BudgetRealization,
   type Material,
   type MaterialCategory,
   type ProjectDetail,
   type ProjectStatus,
   type RabDetail,
-  type RabDocument,
   type RabItem,
   type Unit,
 } from "@rab/shared-types";
@@ -38,7 +35,6 @@ import { projectsApi } from "@/services/api/projectsApi";
 import { filesApi } from "@/services/api/filesApi";
 import { rabApi } from "@/services/api/rabApi";
 import { catalogApi } from "@/services/api/catalogApi";
-import { monitoringApi } from "@/services/api/monitoringApi";
 import { reportsApi } from "@/services/api/reportsApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
@@ -57,13 +53,11 @@ import { Input } from "@/components/ui/input";
 import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_VARIANTS } from "@/features/projects/labels";
-import { RealizationFormModal } from "@/features/monitoring/RealizationFormModal";
 
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [rabDoc, setRabDoc] = useState<RabDetail | null>(null);
-  const [realizations, setRealizations] = useState<BudgetRealization[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [categories, setCategories] = useState<MaterialCategory[]>([]);
@@ -90,7 +84,7 @@ export function ProjectDetailPage() {
   const [manualVolume, setManualVolume] = useState<number | string>(1);
   const [savingManual, setSavingManual] = useState(false);
 
-  // Modal: Edit Material Volume & Unit Price
+  // Modal: Edit Material Volume & Price
   const [editTarget, setEditTarget] = useState<RabItem | null>(null);
   const [editVolumeInput, setEditVolumeInput] = useState<number | string>(1);
   const [editPriceInput, setEditPriceInput] = useState<string>("");
@@ -99,14 +93,6 @@ export function ProjectDetailPage() {
   // Modal: Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<RabItem | null>(null);
   const [deletingItem, setDeletingItem] = useState(false);
-
-  // Modal: Project Realization (Pengeluaran Uang)
-  const [realizationModalOpen, setRealizationModalOpen] = useState(false);
-  const [editingRealization, setEditingRealization] = useState<BudgetRealization | null>(null);
-  const [deleteRealizationTarget, setDeleteRealizationTarget] = useState<BudgetRealization | null>(
-    null,
-  );
-  const [deletingRealization, setDeletingRealization] = useState(false);
 
   // Table filter search
   const [tableSearch, setTableSearch] = useState("");
@@ -117,13 +103,6 @@ export function ProjectDetailPage() {
 
   const projectItems = useMemo(() => rabDoc?.items ?? [], [rabDoc?.items]);
   const grandTotalCost = rabDoc?.grandTotal ?? 0;
-  const totalRealizedCost = useMemo(
-    () => realizations.reduce((acc, r) => acc + (r.amount || 0), 0),
-    [realizations],
-  );
-  const remainingBudget = grandTotalCost - totalRealizedCost;
-  const absorptionPercent =
-    grandTotalCost > 0 ? Math.round((totalRealizedCost / grandTotalCost) * 1000) / 10 : 0;
   const totalVolume = useMemo(
     () => projectItems.reduce((acc, it) => acc + (it.volume || 0), 0),
     [projectItems],
@@ -144,20 +123,18 @@ export function ProjectDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const [projectDetail, rabListRes, matsRes, unitsRes, catsRes, realRes] = await Promise.all([
+      const [projectDetail, rabListRes, matsRes, unitsRes, catsRes] = await Promise.all([
         projectsApi.getById(id),
         rabApi.list({ projectId: id, limit: 100 }),
         catalogApi.listMaterials({ limit: 100 }),
         catalogApi.listUnits(),
         catalogApi.listMaterialCategories(),
-        monitoringApi.listRealizations({ projectId: id, limit: 100 }),
       ]);
 
       setProject(projectDetail);
       setMaterials(matsRes.items);
       setUnits(unitsRes);
       setCategories(catsRes);
-      setRealizations(realRes.items);
 
       if (rabListRes.items.length > 0) {
         const activeDocs = rabListRes.items.filter(
@@ -397,7 +374,7 @@ export function ProjectDetailPage() {
         },
       ]);
 
-      toast.success(`"${selectedMaterial.name}" ditambahkan & anggaran Dashboard diperbarui`);
+      toast.success(`"${selectedMaterial.name}" ditambahkan & total anggaran diperbarui`);
       setAddModalOpen(false);
       setSelectedMaterialId("");
       setVolumeInput(1);
@@ -446,7 +423,7 @@ export function ProjectDetailPage() {
         },
       ]);
 
-      toast.success(`"${cleanName}" berhasil ditambahkan & anggaran Dashboard diperbarui`);
+      toast.success(`"${cleanName}" berhasil ditambahkan ke rincian harga`);
       setManualModalOpen(false);
       setManualName("");
       setManualPrice("");
@@ -497,7 +474,7 @@ export function ProjectDetailPage() {
       }));
 
       await persistProjectItems(updatedItems);
-      toast.success("Item anggaran diperbarui & disinkronkan ke Dashboard");
+      toast.success("Item anggaran diperbarui & total harga disinkronkan");
       setEditTarget(null);
     } catch (err) {
       toast.error(extractApiErrorMessage(err, "Gagal memperbarui item anggaran"));
@@ -520,35 +497,6 @@ export function ProjectDetailPage() {
       toast.error(extractApiErrorMessage(err, "Gagal menghapus item"));
     } finally {
       setDeletingItem(false);
-    }
-  };
-
-  // Open Realization Modal directly from Project Detail
-  const handleOpenRealizationModal = async (target: BudgetRealization | null) => {
-    if (!rabDoc || rabDoc.items.length === 0) {
-      toast.error("Tambahkan minimal 1 item barang atau biaya manual pada proyek ini terlebih dahulu.");
-      return;
-    }
-    if (rabDoc.status !== RabStatus.FINAL) {
-      const finalized = await handleFinalizeExisting();
-      if (!finalized) return;
-    }
-    setEditingRealization(target);
-    setRealizationModalOpen(true);
-  };
-
-  const handleConfirmDeleteRealization = async () => {
-    if (!deleteRealizationTarget) return;
-    setDeletingRealization(true);
-    try {
-      await monitoringApi.deleteRealization(deleteRealizationTarget.id);
-      toast.success("Catatan pengeluaran berhasil dihapus");
-      setDeleteRealizationTarget(null);
-      await fetchDetail();
-    } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal menghapus pengeluaran"));
-    } finally {
-      setDeletingRealization(false);
     }
   };
 
@@ -604,7 +552,7 @@ export function ProjectDetailPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Package className="h-5 w-5 text-primary" />
               <CardTitle className="text-lg font-semibold">
-                Rincian Kebutuhan Barang &amp; Biaya Proyek
+                Rincian Kebutuhan Barang &amp; Perhitungan Biaya
               </CardTitle>
               {rabDoc && (
                 <StatusBadge
@@ -618,8 +566,8 @@ export function ProjectDetailPage() {
               )}
             </div>
             <CardDescription>
-              Tambahkan barang/jasa dari katalog atau input biaya manual secara langsung. Perubahan
-              otomatis terhitung ke total anggaran proyek di Dashboard.
+              Tambahkan barang/jasa dari katalog atau input biaya manual secara langsung. Total
+              estimasi harga otomatis terhitung di Dashboard.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -686,59 +634,39 @@ export function ProjectDetailPage() {
         </CardHeader>
 
         <CardContent className="pt-6 space-y-6">
-          {/* Quick Financial Metrics Bar */}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Quick Metrics Bar */}
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/35 p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Total Anggaran Proyek</p>
-                <p className="text-xl font-bold text-primary mt-1 tabular-nums truncate">
+                <p className="text-xs font-medium text-muted-foreground">Total Estimasi Anggaran</p>
+                <p className="text-2xl font-bold text-primary mt-1 tabular-nums truncate">
                   {formatCurrency(grandTotalCost)}
                 </p>
               </div>
               <div className="h-10 w-10 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <Wallet className="h-5 w-5" />
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/25 p-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">
-                  Realisasi Keluar ({absorptionPercent}%)
-                </p>
-                <p className="text-xl font-bold mt-1 tabular-nums truncate">
-                  {formatCurrency(totalRealizedCost)}
-                </p>
-              </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-amber-100/80 dark:bg-amber-950/50 flex items-center justify-center text-amber-700 dark:text-amber-300">
                 <Coins className="h-5 w-5" />
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/25 p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Sisa Anggaran</p>
-                <p
-                  className={`text-xl font-bold mt-1 tabular-nums truncate ${
-                    remainingBudget < 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"
-                  }`}
-                >
-                  {formatCurrency(remainingBudget)}
-                </p>
+                <p className="text-xs font-medium text-muted-foreground">Jenis Item Terdaftar</p>
+                <p className="text-2xl font-bold mt-1 tabular-nums">{projectItems.length} Item</p>
               </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-emerald-100/80 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
-                <ReceiptText className="h-5 w-5" />
+              <div className="h-10 w-10 shrink-0 rounded-xl bg-muted flex items-center justify-center text-foreground">
+                <Package className="h-5 w-5" />
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/25 p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Kebutuhan Terdaftar</p>
-                <p className="text-xl font-bold mt-1 tabular-nums truncate">
-                  {projectItems.length} Item ({totalVolume.toLocaleString("id-ID")} Unit)
+                <p className="text-xs font-medium text-muted-foreground">Total Akumulasi Volume</p>
+                <p className="text-2xl font-bold mt-1 tabular-nums">
+                  {totalVolume.toLocaleString("id-ID")} Unit
                 </p>
               </div>
               <div className="h-10 w-10 shrink-0 rounded-xl bg-muted flex items-center justify-center text-foreground">
-                <Package className="h-5 w-5" />
+                <FileText className="h-5 w-5" />
               </div>
             </div>
           </div>
@@ -751,8 +679,8 @@ export function ProjectDetailPage() {
                 Belum ada kebutuhan barang atau biaya pada proyek ini
               </h3>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                Pilih item langsung dari katalog atau input nominal biaya manual. Anggaran otomatis
-                aktif di Dashboard begitu item ditambahkan.
+                Pilih item langsung dari katalog atau input nominal biaya manual. Total harga
+                otomatis terhitung ke Dashboard.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <Button
@@ -884,125 +812,6 @@ export function ProjectDetailPage() {
                   </tfoot>
                 </table>
               </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Project Actual Spending / Realizations Section */}
-      <Card className="border-slate-200/85 dark:border-border/80 shadow-xs">
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border/50 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <ReceiptText className="h-5 w-5 text-primary" />
-              <CardTitle className="text-base font-semibold">
-                Realisasi Pengeluaran Uang Proyek
-              </CardTitle>
-            </div>
-            <CardDescription className="mt-1">
-              Catat uang keluar nyata (pembelian barang, DP vendor, atau pelunasan invoice) untuk
-              mengurangi sisa anggaran secara otomatis.
-            </CardDescription>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => void handleOpenRealizationModal(null)}
-            disabled={finalizing}
-          >
-            <Plus className="h-4 w-4" />
-            Catat Pengeluaran (Rp)
-          </Button>
-        </CardHeader>
-
-        <CardContent className="pt-5">
-          {realizations.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 dark:border-border p-6 text-center bg-slate-50/60 dark:bg-muted/15">
-              <p className="text-sm font-medium text-foreground">
-                Belum ada pengeluaran uang yang dicatat untuk proyek ini
-              </p>
-              <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-                Klik tombol Catat Pengeluaran untuk menginput nominal uang keluar dari nota atau
-                invoice pembelian.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-3"
-                onClick={() => void handleOpenRealizationModal(null)}
-              >
-                <Plus className="h-4 w-4" />
-                Catat Pengeluaran Pertama
-              </Button>
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-border/60">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
-                  <tr>
-                    <th className="py-3 px-4">Tanggal</th>
-                    <th className="py-3 px-4">Kategori</th>
-                    <th className="py-3 px-4">Keterangan &amp; Referensi</th>
-                    <th className="py-3 px-4 text-right">Nominal (IDR)</th>
-                    <th className="py-3 px-4 text-center w-24">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/40 bg-background">
-                  {realizations.map((real) => (
-                    <tr key={real.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-3 px-4 text-xs font-mono whitespace-nowrap">
-                        {real.transactionDate}
-                      </td>
-                      <td className="py-3 px-4 text-xs">
-                        <Badge variant="outline">{real.category}</Badge>
-                      </td>
-                      <td className="py-3 px-4">
-                        <p className="font-medium text-sm">{real.description}</p>
-                        {real.referenceNumber && (
-                          <p className="text-xs text-muted-foreground">Ref: {real.referenceNumber}</p>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right font-bold text-primary tabular-nums whitespace-nowrap">
-                        {formatCurrency(real.amount)}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Edit pengeluaran ${real.description}`}
-                            onClick={() => void handleOpenRealizationModal(real)}
-                          >
-                            <Pencil className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Hapus pengeluaran ${real.description}`}
-                            onClick={() => setDeleteRealizationTarget(real)}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t-2 border-border/80 bg-muted/30 font-bold">
-                  <tr>
-                    <td colSpan={3} className="py-3 px-4 text-right text-xs uppercase">
-                      Total Realisasi Pengeluaran Proyek:
-                    </td>
-                    <td className="py-3 px-4 text-right text-sm text-primary font-mono tabular-nums">
-                      {formatCurrency(totalRealizedCost)}
-                    </td>
-                    <td />
-                  </tr>
-                </tfoot>
-              </table>
             </div>
           )}
         </CardContent>
@@ -1291,7 +1100,7 @@ export function ProjectDetailPage() {
         open={manualModalOpen}
         onClose={() => setManualModalOpen(false)}
         title="Input Biaya / Kebutuhan Manual"
-        description="Masukkan nominal biaya dan kebutuhan proyek secara langsung tanpa harus terdaftar di katalog."
+        description="Masukkan nominal harga satuan dan kebutuhan proyek secara langsung tanpa harus terdaftar di katalog."
         maxWidthClassName="max-w-2xl"
         footer={
           <ModalFooter
@@ -1514,31 +1323,6 @@ export function ProjectDetailPage() {
         title="Hapus Item dari Proyek"
         description={`Apakah Anda yakin ingin menghapus item "${deleteTarget?.name ?? ""}" dari proyek ini?`}
         confirmLabel="Hapus Item"
-      />
-
-      {/* Modal: Realisasi Pengeluaran Proyek */}
-      {project && (
-        <RealizationFormModal
-          open={realizationModalOpen}
-          onClose={() => setRealizationModalOpen(false)}
-          editingItem={editingRealization}
-          projects={[project]}
-          finalRabs={rabDoc && rabDoc.status === RabStatus.FINAL ? ([rabDoc] as RabDocument[]) : []}
-          defaultProjectId={project.id}
-          lockProject
-          onSaved={fetchDetail}
-        />
-      )}
-
-      {/* Confirm Delete Realization */}
-      <ConfirmDialog
-        open={Boolean(deleteRealizationTarget)}
-        onClose={() => setDeleteRealizationTarget(null)}
-        onConfirm={handleConfirmDeleteRealization}
-        loading={deletingRealization}
-        title="Hapus Catatan Pengeluaran"
-        description={`Yakin ingin menghapus pengeluaran "${deleteRealizationTarget?.description ?? ""}" senilai ${formatCurrency(deleteRealizationTarget?.amount ?? 0)}?`}
-        confirmLabel="Hapus Pengeluaran"
       />
     </div>
   );

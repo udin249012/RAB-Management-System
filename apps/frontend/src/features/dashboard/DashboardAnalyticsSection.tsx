@@ -85,9 +85,9 @@ export function DashboardAnalyticsSection({
       <Card className="lg:col-span-2 min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
         <CardHeader className="flex flex-col gap-3 border-b border-border/50 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-base">Grafik Anggaran &amp; Realisasi per Bulan</CardTitle>
+            <CardTitle className="text-base">Grafik Estimasi Anggaran per Bulan</CardTitle>
             <CardDescription>
-              Perbandingan pagu RAB Final terhadap realisasi pengeluaran aktual bulanan
+              Rekap total perhitungan harga &amp; estimasi anggaran proyek per bulan
             </CardDescription>
           </div>
 
@@ -146,25 +146,18 @@ export function DashboardAnalyticsSection({
                 <BarChart3 className="h-5 w-5" />
               </div>
               <p className="text-sm font-semibold text-foreground">
-                Belum Ada Transaksi Bulanan di Database
+                Belum Ada Data Anggaran Bulanan di Database
               </p>
               <p className="text-xs text-muted-foreground max-w-md mt-1 leading-relaxed">
-                Grafik akan menampilkan perbandingan otomatis setelah terdapat dokumen RAB berstatus
-                Final atau transaksi realisasi biaya yang dicatat.
+                Grafik akan menampilkan rekap otomatis setelah proyek memiliki rincian kebutuhan
+                barang atau biaya anggaran.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs font-medium">
                 <Link
-                  to="/rab"
+                  to="/projects"
                   className="inline-flex items-center gap-1 rounded-lg border bg-background px-3 py-1.5 text-primary hover:bg-secondary transition-colors"
                 >
-                  Kelola Dokumen RAB
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link
-                  to="/monitoring"
-                  className="inline-flex items-center gap-1 rounded-lg border bg-background px-3 py-1.5 text-foreground hover:bg-secondary transition-colors"
-                >
-                  Catat Realisasi Biaya
+                  Kelola Anggaran Proyek
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -195,17 +188,10 @@ export function DashboardAnalyticsSection({
                   <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
                   <Bar
                     dataKey="plannedBudget"
-                    name="Anggaran RAB Final"
+                    name="Estimasi Anggaran (IDR)"
                     fill="#1d4ed8"
                     radius={[6, 6, 0, 0]}
-                    maxBarSize={40}
-                  />
-                  <Bar
-                    dataKey="actualRealization"
-                    name="Realisasi Aktual"
-                    fill="#eab308"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={40}
+                    maxBarSize={44}
                   />
                 </BarChart>
               ) : (
@@ -214,10 +200,6 @@ export function DashboardAnalyticsSection({
                     <linearGradient id="rabPlannedArea" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#1d4ed8" stopOpacity={0.28} />
                       <stop offset="95%" stopColor="#1d4ed8" stopOpacity={0.02} />
-                    </linearGradient>
-                    <linearGradient id="rabActualArea" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#eab308" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#eab308" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.35} vertical={false} />
@@ -243,20 +225,11 @@ export function DashboardAnalyticsSection({
                   <Area
                     type="monotone"
                     dataKey="plannedBudget"
-                    name="Anggaran RAB Final"
+                    name="Estimasi Anggaran (IDR)"
                     stroke="#1d4ed8"
                     strokeWidth={2.25}
                     fillOpacity={1}
                     fill="url(#rabPlannedArea)"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="actualRealization"
-                    name="Realisasi Aktual"
-                    stroke="#eab308"
-                    strokeWidth={2.25}
-                    fillOpacity={1}
-                    fill="url(#rabActualArea)"
                   />
                 </AreaChart>
               )}

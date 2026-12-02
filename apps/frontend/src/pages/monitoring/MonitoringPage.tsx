@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { AlertTriangle, Coins, Pencil, Percent, Plus, Search, Trash2, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -29,10 +29,9 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { StatCard } from "@/components/shared/StatCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import {
@@ -71,7 +70,7 @@ export function MonitoringPage() {
         setProjects(prjRes.items);
         setFinalRabs(rabRes.items);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const fetchMonitoring = useCallback(async () => {
@@ -187,8 +186,8 @@ export function MonitoringPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Realisasi & Pengeluaran Kantor"
-        description="Catat setiap pengeluaran uang aktual dan pantau perbandingan terhadap total anggaran proyek kantor."
+        title="Monitoring Anggaran Kantor"
+        description="Bandingkan anggaran rencana (RAB Final) dengan realisasi pengeluaran barang, pengadaan, dan renovasi kantor secara terpisah dan akurat."
         actions={
           <Button
             size="sm"
@@ -198,46 +197,55 @@ export function MonitoringPage() {
             }}
           >
             <Plus className="h-4 w-4" />
-            Catat Pengeluaran (Rp)
+            Catat Realisasi Biaya
           </Button>
         }
       />
 
       {/* Summary KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          title="Alokasi Anggaran Proyek"
-          value={formatCurrency(summary?.totalPlannedBudget ?? 0)}
-          icon={<Wallet className="h-5 w-5" />}
-          tone="navy"
-          subtitle="Total pagu anggaran proyek aktif"
-        />
-        <StatCard
-          title="Total Realisasi Pengeluaran"
-          value={formatCurrency(summary?.totalActualRealization ?? 0)}
-          icon={<Coins className="h-5 w-5" />}
-          tone="blue"
-          subtitle="Akumulasi uang keluar tercatat"
-        />
-        <StatCard
-          title="Sisa Anggaran"
-          value={formatCurrency(summary?.totalRemainingBudget ?? 0)}
-          icon={<TrendingUp className="h-5 w-5" />}
-          tone={(summary?.totalRemainingBudget ?? 0) < 0 ? "danger" : "emerald"}
-          subtitle={
-            (summary?.totalRemainingBudget ?? 0) < 0
-              ? "Melebihi batas pagu anggaran"
-              : "Saldo pagu tersedia"
-          }
-        />
-        <StatCard
-          title="Persentase Serapan"
-          value={`${summary?.overallAbsorptionPercent ?? 0}%`}
-          icon={<Percent className="h-5 w-5" />}
-          tone={(summary?.overallAbsorptionPercent ?? 0) > 100 ? "danger" : "amber"}
-          subtitle="Rasio realisasi terhadap pagu"
-          progressPercent={summary?.overallAbsorptionPercent ?? 0}
-        />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Anggaran Rencana (RAB Final)</CardDescription>
+            <CardTitle className="text-xl">
+              {formatCurrency(summary?.totalPlannedBudget ?? 0)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total Realisasi Aktual</CardDescription>
+            <CardTitle className="text-xl text-primary">
+              {formatCurrency(summary?.totalActualRealization ?? 0)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Sisa Anggaran</CardDescription>
+            <CardTitle
+              className={`text-xl ${(summary?.totalRemainingBudget ?? 0) < 0 ? "text-destructive" : ""
+                }`}
+            >
+              {formatCurrency(summary?.totalRemainingBudget ?? 0)}
+            </CardTitle>
+          </CardHeader>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Persentase Serapan</CardDescription>
+            <CardTitle className="text-xl">{summary?.overallAbsorptionPercent ?? 0}%</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+              <div
+                className={`h-full ${(summary?.overallAbsorptionPercent ?? 0) > 100 ? "bg-destructive" : "bg-primary"
+                  }`}
+                style={{ width: `${Math.min(summary?.overallAbsorptionPercent ?? 0, 100)}%` }}
+              />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Chart & Project Comparison */}
@@ -291,9 +299,8 @@ export function MonitoringPage() {
                         {formatCurrency(p.actualRealization)}
                       </td>
                       <td
-                        className={`px-2 py-2 text-right ${
-                          p.remainingBudget < 0 ? "text-destructive font-semibold" : ""
-                        }`}
+                        className={`px-2 py-2 text-right ${p.remainingBudget < 0 ? "text-destructive font-semibold" : ""
+                          }`}
                       >
                         {formatCurrency(p.remainingBudget)}
                       </td>
