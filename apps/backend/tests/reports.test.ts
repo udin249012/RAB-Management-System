@@ -1,3 +1,4 @@
+import { inflateSync } from "node:zlib";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminRole, ProjectStatus, RabItemMode, RabStatus } from "@rab/shared-types";
@@ -86,6 +87,27 @@ vi.mock("../src/config/firebase.js", () => ({
 }));
 
 import { createApp } from "../src/app.js";
+
+function extractPdfTextTokens(pdfBuffer: Buffer): string {
+  const raw = pdfBuffer.toString("latin1");
+  const streams: string[] = [];
+  const regex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(raw)) !== null) {
+    const chunk = Buffer.from(match[1] ?? "", "latin1");
+    let content: string;
+    try {
+      content = inflateSync(chunk).toString("latin1");
+    } catch {
+      content = chunk.toString("latin1");
+    }
+    const decodedHex = content.replace(/<([0-9a-fA-F]+)>/g, (_m, hex: string) =>
+      Buffer.from(hex, "hex").toString("latin1"),
+    );
+    streams.push(decodedHex);
+  }
+  return streams.join("\n");
+}
 
 function binaryParser(
   res: NodeJS.ReadableStream,
@@ -223,7 +245,12 @@ describe("Reports & Export PDF/Excel API", () => {
       .buffer(true)
       .parse(binaryParser);
     expect(singleRabPdf.status).toBe(200);
-    expect((singleRabPdf.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
+    const singleRabBuffer = singleRabPdf.body as Buffer;
+    expect(singleRabBuffer.subarray(0, 4).toString()).toBe("%PDF");
+    expect(singleRabBuffer.byteLength).toBeGreaterThan(2000);
+    const pdfStreamText = extractPdfTextTokens(singleRabBuffer).replace(/\s+/g, " ");
+    expect(pdfStreamText).toContain("Aspal Hotmix");
+    expect(pdfStreamText).toContain("127.650.000");
 
     const singleRabExcel = await request(app)
       .get("/api/v1/reports/rab/rab-1/export?format=excel")

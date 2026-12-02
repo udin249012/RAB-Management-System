@@ -513,11 +513,13 @@ export function ProjectDetailPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      const safeProjectCode = (project?.code ?? "PROYEK").replace(/[^a-zA-Z0-9_-]/g, "_");
-      link.download = `Anggaran_Material_${safeProjectCode}.${format === "pdf" ? "pdf" : "xlsx"}`;
+      const safeProjectCode = (project?.code ?? "RAB").replace(/[^a-zA-Z0-9_-]/g, "_");
+      link.download = `RAB_${safeProjectCode}.${format === "pdf" ? "pdf" : "xlsx"}`;
+      document.body.appendChild(link);
       link.click();
-      URL.revokeObjectURL(url);
-      toast.success(`Anggaran material berhasil diekspor ke ${format.toUpperCase()}`);
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success(`RAB berhasil diekspor ke ${format.toUpperCase()}`);
     } catch (err) {
       toast.error(extractApiErrorMessage(err, `Gagal mengekspor anggaran (${format.toUpperCase()})`));
     } finally {
