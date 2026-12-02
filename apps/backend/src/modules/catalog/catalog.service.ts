@@ -364,27 +364,47 @@ export class CatalogService {
     const unitMap = new Map(units.map((u) => [u.id, u]));
 
     const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet("Katalog Material & Peralatan");
+    workbook.creator = "RAB Management System";
+    workbook.created = new Date();
+    const sheet = workbook.addWorksheet("Katalog Barang Kantor", {
+      views: [{ state: "frozen", ySplit: 1, showGridLines: true }],
+    });
 
     sheet.columns = [
       { header: "Kode Item", key: "code", width: 16 },
-      { header: "Nama Item", key: "name", width: 32 },
+      { header: "Nama Item", key: "name", width: 34 },
       { header: "Kode Kategori", key: "categoryCode", width: 16 },
       { header: "Nama Kategori", key: "categoryName", width: 24 },
       { header: "Kode Satuan", key: "unitCode", width: 14 },
-      { header: "Harga Satuan", key: "unitPrice", width: 18 },
+      { header: "Harga Satuan", key: "unitPrice", width: 20 },
       { header: "Merek", key: "brand", width: 18 },
-      { header: "Spesifikasi", key: "specification", width: 28 },
-      { header: "Supplier", key: "supplier", width: 22 },
-      { header: "Status", key: "status", width: 12 },
+      { header: "Spesifikasi", key: "specification", width: 32 },
+      { header: "Supplier", key: "supplier", width: 24 },
+      { header: "Status", key: "status", width: 14 },
     ];
 
-    sheet.getRow(1).font = { bold: true };
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 26;
+    headerRow.eachCell((cell, colNumber) => {
+      cell.font = { name: "Calibri", bold: true, size: 10, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2B5C" } };
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: colNumber === 6 ? "right" : colNumber === 10 ? "center" : "left",
+      };
+      cell.border = {
+        top: { style: "thin", color: { argb: "FF0F2B5C" } },
+        left: { style: "thin", color: { argb: "FF1E3A8A" } },
+        bottom: { style: "thin", color: { argb: "FF0F2B5C" } },
+        right: { style: "thin", color: { argb: "FF1E3A8A" } },
+      };
+    });
+    sheet.autoFilter = "A1:J1";
 
-    for (const item of materials) {
+    materials.forEach((item, idx) => {
       const cat = categoryMap.get(item.categoryId);
       const unit = unitMap.get(item.unitId);
-      sheet.addRow({
+      const dataRow = sheet.addRow({
         code: item.code,
         name: item.name,
         categoryCode: cat?.code ?? "",
@@ -396,7 +416,41 @@ export class CatalogService {
         supplier: item.supplier ?? "",
         status: item.isActive ? "AKTIF" : "NONAKTIF",
       });
-    }
+      dataRow.height = 21;
+      const isOdd = idx % 2 === 1;
+      dataRow.eachCell((cell, colNumber) => {
+        cell.font = {
+          name: "Calibri",
+          bold: colNumber === 10,
+          size: 10,
+          color: {
+            argb:
+              colNumber === 10
+                ? item.isActive
+                  ? "FF047857"
+                  : "FF64748B"
+                : "FF0F172A",
+          },
+        };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: isOdd ? "FFF8FAFC" : "FFFFFFFF" },
+        };
+        cell.border = {
+          top: { style: "thin", color: { argb: "FFE2E8F0" } },
+          left: { style: "thin", color: { argb: "FFE2E8F0" } },
+          bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+          right: { style: "thin", color: { argb: "FFE2E8F0" } },
+        };
+        cell.alignment = {
+          vertical: "middle",
+          horizontal: colNumber === 6 ? "right" : colNumber === 10 ? "center" : "left",
+          wrapText: colNumber === 2 || colNumber === 8,
+        };
+      });
+      dataRow.getCell(6).numFmt = '"Rp "#,##0';
+    });
 
     const arrayBuffer = await workbook.xlsx.writeBuffer();
     return Buffer.from(arrayBuffer);

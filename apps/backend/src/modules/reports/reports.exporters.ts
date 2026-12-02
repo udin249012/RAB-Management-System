@@ -241,42 +241,177 @@ export async function generateReportPdfBuffer(dataset: ReportDataset): Promise<B
   return bufferPromise;
 }
 
+function sanitizeSheetName(name: string, fallback = "Laporan"): string {
+  const cleaned = name.replace(/[\\/?*[\]:]/g, "-").trim();
+  return (cleaned || fallback).slice(0, 31);
+}
+
+const THIN_BORDER: Partial<ExcelJS.Borders> = {
+  top: { style: "thin", color: { argb: "FFE2E8F0" } },
+  left: { style: "thin", color: { argb: "FFE2E8F0" } },
+  bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+  right: { style: "thin", color: { argb: "FFE2E8F0" } },
+};
+
+const CARD_BORDER: Partial<ExcelJS.Borders> = {
+  top: { style: "thin", color: { argb: "FFCBD5E1" } },
+  left: { style: "thin", color: { argb: "FFCBD5E1" } },
+  bottom: { style: "thin", color: { argb: "FFCBD5E1" } },
+  right: { style: "thin", color: { argb: "FFCBD5E1" } },
+};
+
+function getExcelNumFmt(format: ReportColumn["format"] = "text", currency = "IDR"): string | undefined {
+  if (format === "currency") {
+    return currency === "IDR" ? '"Rp "#,##0' : `"${currency} "#,##0`;
+  }
+  if (format === "number") return "#,##0.##";
+  if (format === "percent") return '0.0"%"';
+  return undefined;
+}
+
 export async function generateReportExcelBuffer(dataset: ReportDataset): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet(dataset.title.slice(0, 30));
+  workbook.creator = "RAB Management System";
+  workbook.created = new Date();
 
-  sheet.addRow([dataset.companySnapshot.companyName]).font = { bold: true, size: 14 };
-  sheet.addRow([
-    `${dataset.companySnapshot.address} | Telp: ${dataset.companySnapshot.phone} | Email: ${dataset.companySnapshot.email}`,
-  ]);
-  sheet.addRow([dataset.title]).font = { bold: true, size: 12 };
-  sheet.addRow([
-    `No. Laporan: ${dataset.documentNumber}`,
-    `Tanggal: ${dataset.generatedAt.slice(0, 10)}`,
-  ]);
-  sheet.addRow([]);
-
-  const headerRow = sheet.addRow(dataset.columns.map((c) => c.label));
-  headerRow.eachCell((cell) => {
-    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1D4ED8" } };
+  const sheet = workbook.addWorksheet(sanitizeSheetName(dataset.title), {
+    views: [{ showGridLines: true }],
+    pageSetup: {
+      paperSize: 9,
+      orientation: "landscape",
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 0,
+    },
   });
 
-  for (const row of dataset.rows) {
-    sheet.addRow(dataset.columns.map((c) => row[c.key] ?? "-"));
+  const colCount = Math.max(1, dataset.columns.length);
+  const currency = dataset.companySnapshot.currency || "IDR";
+  const lastColLetter = sheet.getColumn(colCount).letter;
+
+  // Corporate Header Block
+  const r1 = sheet.addRow([dataset.companySnapshot.companyName || "RAB Management System"]);
+  sheet.mergeCells(`A1:${lastColLetter}1`);
+  r1.height = 24;
+  r1.getCell(1).font = { name: "Calibri", bold: true, size: 14, color: { argb: "FF0F2B5C" } };
+  r1.getCell(1).alignment = { vertical: "middle", horizontal: "left" };
+
+  const addrLine = `${dataset.companySnapshot.address && dataset.companySnapshot.address !== "Belum diisi" ? dataset.companySnapshot.address : "Kantor Perusahaan"} | Telp: ${dataset.companySnapshot.phone || "-"} | Email: ${dataset.companySnapshot.email || "-"}`;
+  const r2 = sheet.addRow([addrLine]);
+  sheet.mergeCells(`A2:${lastColLetter}2`);
+  r2.height = 18;
+  r2.getCell(1).font = { name: "Calibri", size: 9.5, color: { argb: "FF475569" } };
+  r2.getCell(1).alignment = { vertical: "middle", horizontal: "left" };
+  for (let c = 1; c <= colCount; c += 1) {
+    r2.getCell(c).border = { bottom: { style: "medium", color: { argb: "FF1D4ED8" } } };
+  }
+
+  const r3 = sheet.addRow([dataset.title]);
+  sheet.mergeCells(`A3:${lastColLetter}3`);
+  r3.height = 22;
+  r3.getCell(1).font = { name: "Calibri", bold: true, size: 12, color: { argb: "FF0F2B5C" } };
+  r3.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
+  r3.getCell(1).alignment = { vertical: "middle", horizontal: "left" };
+
+  const r4 = sheet.addRow([
+    `No. Dokumen: ${dataset.documentNumber}   |   Tanggal: ${dataset.generatedAt.slice(0, 10)}`,
+  ]);
+  sheet.mergeCells(`A4:${lastColLetter}4`);
+  r4.height = 18;
+  r4.getCell(1).font = { name: "Calibri", size: 9.5, color: { argb: "FF475569" } };
+
+  sheet.addRow([]).height = 8;
+
+  const headerRow = sheet.addRow(dataset.columns.map((c) => c.label));
+  headerRow.height = 24;
+  headerRow.eachCell((cell, colNumber) => {
+    const colDef = dataset.columns[colNumber - 1];
+    cell.font = { name: "Calibri", bold: true, size: 10, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2B5C" } };
+    cell.alignment = { vertical: "middle", horizontal: colDef?.align ?? "left", wrapText: true };
+    cell.border = THIN_BORDER;
+  });
+
+  if (dataset.rows.length === 0) {
+    const emptyRow = sheet.addRow(["Tidak ada data untuk ditampilkan."]);
+    sheet.mergeCells(`A${emptyRow.number}:${lastColLetter}${emptyRow.number}`);
+    emptyRow.height = 24;
+    emptyRow.getCell(1).font = { name: "Calibri", italic: true, size: 10, color: { argb: "FF64748B" } };
+    emptyRow.getCell(1).alignment = { vertical: "middle", horizontal: "center" };
+  } else {
+    dataset.rows.forEach((row, idx) => {
+      const dataRow = sheet.addRow(dataset.columns.map((c) => row[c.key] ?? "-"));
+      const isOdd = idx % 2 === 1;
+      dataRow.height = 20;
+      dataRow.eachCell((cell, colNumber) => {
+        const colDef = dataset.columns[colNumber - 1];
+        cell.font = { name: "Calibri", size: 10, color: { argb: "FF0F172A" } };
+        if (isOdd) {
+          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+        }
+        cell.border = THIN_BORDER;
+        cell.alignment = {
+          vertical: "middle",
+          horizontal: colDef?.align ?? (colDef?.format === "currency" || colDef?.format === "number" ? "right" : "left"),
+          wrapText: true,
+        };
+        const fmt = getExcelNumFmt(colDef?.format, currency);
+        if (fmt && typeof cell.value === "number") {
+          cell.numFmt = fmt;
+        }
+      });
+    });
   }
 
   if (dataset.summaryTotals.length > 0) {
-    sheet.addRow([]);
-    sheet.addRow(["RINGKASAN TOTAL"]).font = { bold: true };
-    for (const total of dataset.summaryTotals) {
-      sheet.addRow([total.label, total.value]);
-    }
+    sheet.addRow([]).height = 8;
+    const sumHeader = sheet.addRow(["RINGKASAN TOTAL"]);
+    sumHeader.height = 20;
+    sumHeader.getCell(1).font = { name: "Calibri", bold: true, size: 10, color: { argb: "FF0F2B5C" } };
+
+    dataset.summaryTotals.forEach((total, idx) => {
+      const isLast = idx === dataset.summaryTotals.length - 1;
+      const sumRow = sheet.addRow([total.label, total.value]);
+      sumRow.height = isLast ? 24 : 20;
+      const labelCell = sumRow.getCell(1);
+      const valCell = sumRow.getCell(2);
+      labelCell.font = {
+        name: "Calibri",
+        bold: isLast,
+        size: 10,
+        color: { argb: isLast ? "FFFFFFFF" : "FF334155" },
+      };
+      valCell.font = {
+        name: "Calibri",
+        bold: true,
+        size: 10,
+        color: { argb: isLast ? "FFFFFFFF" : "FF0F172A" },
+      };
+      valCell.alignment = { vertical: "middle", horizontal: "right" };
+      labelCell.alignment = { vertical: "middle", horizontal: "left" };
+      if (isLast) {
+        labelCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2B5C" } };
+        valCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2B5C" } };
+      } else {
+        labelCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+        valCell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+      }
+      labelCell.border = CARD_BORDER;
+      valCell.border = CARD_BORDER;
+      const fmt = getExcelNumFmt(total.format ?? "number", currency);
+      if (fmt && typeof valCell.value === "number") {
+        valCell.numFmt = fmt;
+      }
+    });
   }
 
   dataset.columns.forEach((col, idx) => {
     const column = sheet.getColumn(idx + 1);
-    column.width = Math.max(col.label.length + 6, 18);
+    const maxDataLen = dataset.rows.reduce((max, r) => {
+      const len = String(r[col.key] ?? "").length;
+      return Math.max(max, len);
+    }, col.label.length);
+    column.width = Math.min(44, Math.max(col.label.length + 6, maxDataLen + 4, 14));
   });
 
   const arrayBuffer = await workbook.xlsx.writeBuffer();
@@ -584,78 +719,259 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
     email: "-",
     currency: "IDR",
   };
+  const currency = company.currency || "IDR";
+  const currencyFmt = currency === "IDR" ? '"Rp "#,##0' : `"${currency} "#,##0`;
 
-  const dataset: ReportDataset = {
-    reportType: "rab",
-    title: `RENCANA ANGGARAN BIAYA (RAB) — ${detail.title}`,
-    documentNumber: detail.documentNumber,
-    generatedAt: detail.documentDate,
-    companySnapshot: company,
-    filtersApplied: {
-      RAB: detail.project ? `${detail.project.code} - ${detail.project.name}` : detail.projectId,
-      Lokasi: detail.project?.location ?? "-",
-      "Divisi Pemohon": detail.project?.ownerName ?? "-",
-      PIC: detail.project?.picName ?? "-",
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "RAB Management System";
+  workbook.created = new Date();
+
+  const sheet = workbook.addWorksheet(
+    sanitizeSheetName(`RAB ${detail.project?.code || detail.documentNumber}`, "RAB"),
+    {
+      views: [{ state: "frozen", ySplit: 8, showGridLines: true }],
+      pageSetup: {
+        paperSize: 9,
+        orientation: "portrait",
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+      },
     },
-    columns: [
-      { key: "no", label: "No", format: "number" },
-      { key: "sectionName", label: "Kategori", format: "text" },
-      { key: "name", label: "Uraian Barang / Kebutuhan", format: "text" },
-      { key: "volume", label: "Volume", format: "number" },
-      { key: "unit", label: "Satuan", format: "text" },
-      { key: "unitPrice", label: "Harga Satuan", format: "currency" },
-      { key: "subtotal", label: "Jumlah Harga", format: "currency" },
-    ],
-    rows: detail.items.map((item, idx) => ({
-      no: idx + 1,
-      sectionName: item.sectionName,
-      name: item.name,
-      volume: item.volume,
-      unit: item.unitSnapshot,
-      unitPrice: item.unitPriceSnapshot,
-      subtotal: item.subtotal,
-    })),
-    summaryTotals: [
-      { label: "Subtotal Kebutuhan", value: detail.subtotal, format: "currency" },
-      ...(detail.overheadPercent > 0 || detail.overheadAmount > 0
-        ? [
-            {
-              label: `Overhead (${detail.overheadPercent}%)`,
-              value: detail.overheadAmount,
-              format: "currency" as const,
-            },
-          ]
-        : []),
-      ...(detail.profitPercent > 0 || detail.profitAmount > 0
-        ? [
-            {
-              label: `Profit (${detail.profitPercent}%)`,
-              value: detail.profitAmount,
-              format: "currency" as const,
-            },
-          ]
-        : []),
-      ...(detail.additionalCostsTotal > 0
-        ? [
-            {
-              label: "Biaya Tambahan",
-              value: detail.additionalCostsTotal,
-              format: "currency" as const,
-            },
-          ]
-        : []),
-      ...(detail.taxPercent > 0 || detail.taxAmount > 0
-        ? [
-            {
-              label: `Pajak / PPN (${detail.taxPercent}%)`,
-              value: detail.taxAmount,
-              format: "currency" as const,
-            },
-          ]
-        : []),
-      { label: "TOTAL ESTIMASI RAB", value: detail.grandTotal, format: "currency" },
-    ],
-  };
+  );
 
-  return generateReportExcelBuffer(dataset);
+  // Set proportional column widths (A..G)
+  sheet.columns = [
+    { key: "no", width: 7 },
+    { key: "category", width: 24 },
+    { key: "name", width: 42 },
+    { key: "volume", width: 12 },
+    { key: "unit", width: 12 },
+    { key: "unitPrice", width: 20 },
+    { key: "subtotal", width: 22 },
+  ];
+
+  // Row 1: Company Name
+  const r1 = sheet.addRow([company.companyName || "RAB Management System"]);
+  sheet.mergeCells("A1:G1");
+  r1.height = 26;
+  r1.getCell(1).font = { name: "Calibri", bold: true, size: 15, color: { argb: "FF0F2B5C" } };
+  r1.getCell(1).alignment = { vertical: "middle", horizontal: "left" };
+
+  // Row 2: Company Contact Line + Accent Bottom Border
+  const addressText =
+    company.address && company.address !== "Belum diisi" ? company.address : "Kantor Perusahaan";
+  const r2 = sheet.addRow([
+    `${addressText}  |  Telp: ${company.phone || "-"}  |  Email: ${company.email || "-"}`,
+  ]);
+  sheet.mergeCells("A2:G2");
+  r2.height = 18;
+  r2.getCell(1).font = { name: "Calibri", size: 9.5, color: { argb: "FF475569" } };
+  r2.getCell(1).alignment = { vertical: "middle", horizontal: "left" };
+  for (let c = 1; c <= 7; c += 1) {
+    r2.getCell(c).border = { bottom: { style: "medium", color: { argb: "FF1D4ED8" } } };
+  }
+
+  // Row 3: Document Banner
+  const r3 = sheet.addRow(["RENCANA ANGGARAN BIAYA (RAB)"]);
+  sheet.mergeCells("A3:G3");
+  r3.height = 24;
+  r3.getCell(1).font = { name: "Calibri", bold: true, size: 12, color: { argb: "FF0F2B5C" } };
+  r3.getCell(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
+  r3.getCell(1).alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+
+  // Rows 4-6: Metadata Block
+  const rabLabel = detail.project
+    ? `${detail.project.code} — ${detail.project.name}`
+    : detail.title;
+  const requesterLabel = detail.project
+    ? `${detail.project.ownerName} (PIC: ${detail.project.picName})`
+    : "-";
+  const periodLabel = detail.project
+    ? `${detail.project.startDate} s/d ${detail.project.targetEndDate}`
+    : detail.documentDate;
+
+  const metaRows: Array<[string, string, string, string]> = [
+    ["Nama RAB", rabLabel, "No. Dokumen", detail.documentNumber],
+    ["Lokasi / Ruangan", detail.project?.location || "-", "Divisi & PIC", requesterLabel],
+    ["Periode", periodLabel, "Tanggal Cetak", detail.documentDate],
+  ];
+
+  metaRows.forEach(([l1, v1, l2, v2], offset) => {
+    const rowNum = 4 + offset;
+    const row = sheet.addRow([l1, "", v1, "", l2, v2, ""]);
+    sheet.mergeCells(`A${rowNum}:B${rowNum}`);
+    sheet.mergeCells(`C${rowNum}:D${rowNum}`);
+    sheet.mergeCells(`F${rowNum}:G${rowNum}`);
+    row.height = 20;
+
+    for (let c = 1; c <= 7; c += 1) {
+      const cell = row.getCell(c);
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
+      cell.border = CARD_BORDER;
+      cell.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
+    }
+    row.getCell(1).font = { name: "Calibri", bold: true, size: 9.5, color: { argb: "FF475569" } };
+    row.getCell(3).font = { name: "Calibri", bold: offset === 0, size: 10, color: { argb: "FF0F172A" } };
+    row.getCell(5).font = { name: "Calibri", bold: true, size: 9.5, color: { argb: "FF475569" } };
+    row.getCell(6).font = { name: "Calibri", size: 10, color: { argb: "FF0F172A" } };
+  });
+
+  // Row 7: Spacer
+  sheet.addRow([]).height = 10;
+
+  // Row 8: Table Header
+  const headers = [
+    "No",
+    "Kategori",
+    "Uraian Barang / Kebutuhan",
+    "Volume",
+    "Satuan",
+    "Harga Satuan",
+    "Jumlah Harga",
+  ];
+  const headerAligns: Array<"center" | "left" | "right"> = [
+    "center",
+    "left",
+    "left",
+    "right",
+    "center",
+    "right",
+    "right",
+  ];
+  const headerRow = sheet.addRow(headers);
+  headerRow.height = 26;
+  headerRow.eachCell((cell, colNumber) => {
+    cell.font = { name: "Calibri", bold: true, size: 10, color: { argb: "FFFFFFFF" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2B5C" } };
+    cell.alignment = {
+      vertical: "middle",
+      horizontal: headerAligns[colNumber - 1] ?? "left",
+      wrapText: true,
+    };
+    cell.border = THIN_BORDER;
+  });
+
+  // Data Rows (starting at row 9)
+  const firstDataRow = 9;
+  if (detail.items.length === 0) {
+    const emptyRow = sheet.addRow(["Belum ada item barang atau biaya pada RAB ini."]);
+    sheet.mergeCells(`A${firstDataRow}:G${firstDataRow}`);
+    emptyRow.height = 24;
+    emptyRow.getCell(1).font = { name: "Calibri", italic: true, size: 10, color: { argb: "FF64748B" } };
+    emptyRow.getCell(1).alignment = { vertical: "middle", horizontal: "center" };
+  } else {
+    detail.items.forEach((item, idx) => {
+      const rNum = firstDataRow + idx;
+      const dataRow = sheet.addRow([
+        idx + 1,
+        item.sectionName || "-",
+        item.name,
+        item.volume,
+        item.unitSnapshot || "-",
+        item.unitPriceSnapshot,
+        { formula: `D${rNum}*F${rNum}`, result: item.subtotal },
+      ]);
+
+      const lineEstimate = Math.max(
+        Math.ceil((item.name?.length ?? 0) / 38),
+        Math.ceil((item.sectionName?.length ?? 0) / 20),
+        1,
+      );
+      dataRow.height = Math.max(22, lineEstimate * 16 + 6);
+
+      const isOdd = idx % 2 === 1;
+      dataRow.eachCell((cell, colNumber) => {
+        const isTotalCol = colNumber === 7;
+        cell.font = {
+          name: "Calibri",
+          bold: isTotalCol,
+          size: 10,
+          color: { argb: isTotalCol ? "FF0F2B5C" : "FF0F172A" },
+        };
+        cell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: isOdd ? "FFF8FAFC" : "FFFFFFFF" },
+        };
+        cell.border = THIN_BORDER;
+        cell.alignment = {
+          vertical: "middle",
+          horizontal: headerAligns[colNumber - 1] ?? "left",
+          wrapText: colNumber === 2 || colNumber === 3,
+        };
+      });
+      dataRow.getCell(4).numFmt = "#,##0.##";
+      dataRow.getCell(6).numFmt = currencyFmt;
+      dataRow.getCell(7).numFmt = currencyFmt;
+    });
+  }
+
+  const lastDataRow = Math.max(firstDataRow, firstDataRow + detail.items.length - 1);
+  sheet.addRow([]).height = 8;
+
+  // Summary Block (Right-aligned across E..G)
+  const subtotalFormula =
+    detail.items.length > 0
+      ? { formula: `SUM(G${firstDataRow}:G${lastDataRow})`, result: detail.subtotal }
+      : detail.subtotal;
+
+  const summaryRows: Array<{
+    label: string;
+    value: number | ExcelJS.CellFormulaValue;
+    isGrandTotal?: boolean;
+  }> = [{ label: "Subtotal Kebutuhan", value: subtotalFormula }];
+
+  if (detail.overheadPercent > 0 || detail.overheadAmount > 0) {
+    summaryRows.push({ label: `Overhead (${detail.overheadPercent}%)`, value: detail.overheadAmount });
+  }
+  if (detail.profitPercent > 0 || detail.profitAmount > 0) {
+    summaryRows.push({ label: `Profit (${detail.profitPercent}%)`, value: detail.profitAmount });
+  }
+  if (detail.additionalCostsTotal > 0) {
+    summaryRows.push({ label: "Biaya Tambahan", value: detail.additionalCostsTotal });
+  }
+  if (detail.taxPercent > 0 || detail.taxAmount > 0) {
+    summaryRows.push({ label: `Pajak / PPN (${detail.taxPercent}%)`, value: detail.taxAmount });
+  }
+  summaryRows.push({
+    label: "TOTAL ESTIMASI RAB",
+    value: detail.items.length > 0 && summaryRows.length === 1 ? subtotalFormula : detail.grandTotal,
+    isGrandTotal: true,
+  });
+
+  for (const s of summaryRows) {
+    const sRow = sheet.addRow(["", "", "", "", s.label, "", s.value]);
+    sheet.mergeCells(`E${sRow.number}:F${sRow.number}`);
+    sRow.height = s.isGrandTotal ? 26 : 21;
+
+    const labelCell = sRow.getCell(5);
+    const joinCell = sRow.getCell(6);
+    const valCell = sRow.getCell(7);
+
+    labelCell.font = {
+      name: "Calibri",
+      bold: Boolean(s.isGrandTotal),
+      size: s.isGrandTotal ? 10.5 : 10,
+      color: { argb: s.isGrandTotal ? "FFFFFFFF" : "FF475569" },
+    };
+    valCell.font = {
+      name: "Calibri",
+      bold: true,
+      size: s.isGrandTotal ? 11 : 10,
+      color: { argb: s.isGrandTotal ? "FFFFFFFF" : "FF0F172A" },
+    };
+
+    const bgColor = s.isGrandTotal ? "FF0F2B5C" : "FFF8FAFC";
+    [labelCell, joinCell, valCell].forEach((cell) => {
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgColor } };
+      cell.border = CARD_BORDER;
+    });
+    labelCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+    valCell.alignment = { vertical: "middle", horizontal: "right" };
+    valCell.numFmt = currencyFmt;
+  }
+
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
 }

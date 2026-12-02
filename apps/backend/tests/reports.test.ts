@@ -1,4 +1,5 @@
 import { inflateSync } from "node:zlib";
+import ExcelJS from "exceljs";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminRole, ProjectStatus, RabItemMode, RabStatus } from "@rab/shared-types";
@@ -258,6 +259,16 @@ describe("Reports & Export PDF/Excel API", () => {
       .buffer(true)
       .parse(binaryParser);
     expect(singleRabExcel.status).toBe(200);
-    expect((singleRabExcel.body as Buffer).subarray(0, 2).toString()).toBe("PK");
+    const excelBuffer = singleRabExcel.body as Buffer;
+    expect(excelBuffer.subarray(0, 2).toString()).toBe("PK");
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(excelBuffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
+    const sheet = wb.worksheets[0];
+    expect(sheet).toBeDefined();
+    expect(sheet?.getCell("A3").value).toBe("RENCANA ANGGARAN BIAYA (RAB)");
+    expect(sheet?.getCell("C9").value).toBe("Aspal Hotmix");
+    expect(sheet?.getCell("F9").numFmt).toBe('"Rp "#,##0');
+    expect(sheet?.getCell("G9").value).toEqual({ formula: "D9*F9", result: 100000000 });
   });
 });
