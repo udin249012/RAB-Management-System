@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import type { PaginationMeta, Project } from "@rab/shared-types";
+import { RabStatus, type PaginationMeta, type Project, type RabDocument } from "@rab/shared-types";
 import { projectsApi } from "@/services/api/projectsApi";
+import { rabApi } from "@/services/api/rabApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
+import { formatCurrency } from "@/utils/formatters";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -19,6 +21,7 @@ import { ProjectFormModal } from "@/features/projects/ProjectFormModal";
 
 export function ProjectsPage() {
   const [items, setItems] = useState<Project[]>([]);
+  const [rabDocs, setRabDocs] = useState<RabDocument[]>([]);
   const [meta, setMeta] = useState<PaginationMeta | undefined>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,18 +35,38 @@ export function ProjectsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const rabEstimateMap = useMemo(() => {
+    const map = new Map<string, RabDocument>();
+    for (const doc of rabDocs) {
+      if (doc.status === RabStatus.ARCHIVED || doc.status === RabStatus.REVISION) continue;
+      const existing = map.get(doc.projectId);
+      if (!existing) {
+        map.set(doc.projectId, doc);
+      } else if (existing.status !== RabStatus.FINAL && doc.status === RabStatus.FINAL) {
+        map.set(doc.projectId, doc);
+      } else if (existing.status === doc.status && doc.version > existing.version) {
+        map.set(doc.projectId, doc);
+      }
+    }
+    return map;
+  }, [rabDocs]);
+
   const fetchProjects = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await projectsApi.list({
-        page,
-        limit: 15,
-        search: search.trim() || undefined,
-        status: statusFilter || undefined,
-      });
+      const [res, rabRes] = await Promise.all([
+        projectsApi.list({
+          page,
+          limit: 15,
+          search: search.trim() || undefined,
+          status: statusFilter || undefined,
+        }),
+        rabApi.list({ page: 1, limit: 100 }).catch(() => ({ items: [] as RabDocument[] })),
+      ]);
       setItems(res.items);
       setMeta(res.meta);
+      setRabDocs(rabRes.items);
     } catch (err) {
       setError(extractApiErrorMessage(err, "Gagal memuat daftar RAB"));
     } finally {
@@ -113,6 +136,36 @@ export function ProjectsPage() {
           {row.original.startDate} s/d {row.original.targetEndDate}
         </span>
       ),
+    },
+    {
+      id: "estimate",
+      header: "Estimasi RAB",
+      cell: ({ row }) => {
+        const rab = rabEstimateMap.get(row.original.id);
+        if (!rab) {
+          return (
+            <div>
+              <span className="font-mono text-sm font-medium text-muted-foreground tabular-nums">
+                Rp 0
+              </span>
+              <p className="text-[11px] text-muted-foreground">Belum ada item</p>
+            </div>
+          );
+        }
+        return (
+          <div>
+            <Link
+              to={`/projects/${row.original.id}`}
+              className="font-mono text-sm font-bold text-primary hover:underline tabular-nums whitespace-nowrap"
+            >
+              {formatCurrency(rab.grandTotal)}
+            </Link>
+            <p className="text-[11px] text-muted-foreground">
+              {rab.status === RabStatus.FINAL ? "Aktif di Dashboard" : "Draft"}
+            </p>
+          </div>
+        );
+      },
     },
     {
       accessorKey: "status",
@@ -188,6 +241,8 @@ export function ProjectsPage() {
         <div className="relative sm:col-span-2">
           <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-3" />
           <Input
+            id="rab-list-search"
+            name="search"
             placeholder="Cari kode, nama RAB, ruangan, divisi pemohon, atau PIC..."
             value={search}
             onChange={(e) => {
@@ -198,6 +253,8 @@ export function ProjectsPage() {
           />
         </div>
         <Select
+          id="rab-list-status"
+          name="status"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);
