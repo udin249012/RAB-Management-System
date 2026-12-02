@@ -63,7 +63,7 @@ export function DashboardProjectOverview({
           projectId: prj.id,
           code: prj.code,
           name: prj.name,
-          reason: "Proyek Ditunda",
+          reason: "RAB Ditunda",
           detail: `${prj.location} • PIC: ${prj.picName}`,
           severity: "medium",
         });
@@ -90,8 +90,8 @@ export function DashboardProjectOverview({
           projectId: prj.id,
           code: prj.code,
           name: prj.name,
-          reason: "Belum Ada Rincian Anggaran",
-          detail: "Proyek berstatus Berjalan tetapi belum memiliki rincian harga/anggaran.",
+          reason: "Belum Ada Rincian RAB",
+          detail: "RAB berstatus Berjalan tetapi belum memiliki rincian harga/barang.",
           severity: "medium",
         });
       }
@@ -108,10 +108,10 @@ export function DashboardProjectOverview({
         <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
           <CardHeader className="flex flex-row items-start justify-between gap-2 border-b border-border/50 pb-4">
             <div>
-              <CardTitle className="text-base">Proyek Membutuhkan Perhatian</CardTitle>
+              <CardTitle className="text-base">RAB Membutuhkan Perhatian</CardTitle>
               <CardDescription>
-                Deteksi otomatis status ditunda, keterlambatan jadwal, atau proyek belum memiliki
-                rincian anggaran
+                Deteksi otomatis status ditunda, keterlambatan jadwal, atau belum memiliki rincian
+                item RAB
               </CardDescription>
             </div>
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-amber-600 dark:text-amber-400">
@@ -125,13 +125,13 @@ export function DashboardProjectOverview({
                 <div>
                   <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">
                     {projects.length === 0
-                      ? "Belum Ada Proyek Terdaftar"
-                      : "Tidak Ada Proyek Bermasalah"}
+                      ? "Belum Ada RAB Terdaftar"
+                      : "Tidak Ada RAB Bermasalah"}
                   </p>
                   <p className="text-xs text-emerald-800/85 dark:text-emerald-300/80 mt-0.5 leading-relaxed">
                     {projects.length === 0
-                      ? "Tambahkan proyek kantor melalui menu Proyek Kerja untuk mulai memantau status dan jadwal."
-                      : "Seluruh proyek berada dalam jadwal dan batas pagu anggaran yang direncanakan."}
+                      ? "Tambahkan RAB kantor melalui menu Daftar RAB untuk mulai menyusun estimasi biaya."
+                      : "Seluruh RAB berada dalam jadwal dan kondisi normal."}
                   </p>
                 </div>
               </div>
@@ -165,18 +165,18 @@ export function DashboardProjectOverview({
           </CardContent>
         </Card>
 
-        {/* Proyek Terakhir Diperbarui */}
+        {/* RAB Terakhir Diperbarui */}
         <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
           <CardHeader className="flex flex-row items-start justify-between gap-2 border-b border-border/50 pb-4">
             <div>
-              <CardTitle className="text-base">Proyek Terakhir Diperbarui</CardTitle>
-              <CardDescription>Daftar proyek internal kantor dengan pembaruan terkini</CardDescription>
+              <CardTitle className="text-base">RAB Terakhir Diperbarui</CardTitle>
+              <CardDescription>Daftar RAB internal kantor dengan pembaruan terkini</CardDescription>
             </div>
             <Link
               to="/projects"
               className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0 mt-0.5"
             >
-              Semua Proyek
+              Semua RAB
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </CardHeader>
@@ -184,9 +184,9 @@ export function DashboardProjectOverview({
             {recentlyUpdatedProjects.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed py-8 px-4 text-center">
                 <FolderClock className="h-6 w-6 text-muted-foreground mb-2" />
-                <p className="text-sm font-medium text-foreground">Belum ada data proyek kantor</p>
+                <p className="text-sm font-medium text-foreground">Belum ada data RAB kantor</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Proyek yang dibuat atau diperbarui akan tampil otomatis di sini.
+                  RAB yang dibuat atau diperbarui akan tampil otomatis di sini.
                 </p>
               </div>
             ) : (

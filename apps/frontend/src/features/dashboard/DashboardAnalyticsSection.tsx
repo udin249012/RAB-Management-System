@@ -85,9 +85,9 @@ export function DashboardAnalyticsSection({
       <Card className="lg:col-span-2 min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs">
         <CardHeader className="flex flex-col gap-3 border-b border-border/50 pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-base">Grafik Estimasi Anggaran per Bulan</CardTitle>
+            <CardTitle className="text-base">Grafik Estimasi RAB per Bulan</CardTitle>
             <CardDescription>
-              Rekap total perhitungan harga &amp; estimasi anggaran proyek per bulan
+              Rekap total perhitungan harga &amp; estimasi RAB per bulan
             </CardDescription>
           </div>
 
@@ -146,18 +146,18 @@ export function DashboardAnalyticsSection({
                 <BarChart3 className="h-5 w-5" />
               </div>
               <p className="text-sm font-semibold text-foreground">
-                Belum Ada Data Anggaran Bulanan di Database
+                Belum Ada Data RAB Bulanan di Database
               </p>
               <p className="text-xs text-muted-foreground max-w-md mt-1 leading-relaxed">
-                Grafik akan menampilkan rekap otomatis setelah proyek memiliki rincian kebutuhan
-                barang atau biaya anggaran.
+                Grafik akan menampilkan rekap otomatis setelah RAB memiliki rincian kebutuhan barang
+                atau biaya anggaran.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs font-medium">
                 <Link
                   to="/projects"
                   className="inline-flex items-center gap-1 rounded-lg border bg-background px-3 py-1.5 text-primary hover:bg-secondary transition-colors"
                 >
-                  Kelola Anggaran Proyek
+                  Kelola Daftar RAB
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -188,7 +188,7 @@ export function DashboardAnalyticsSection({
                   <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
                   <Bar
                     dataKey="plannedBudget"
-                    name="Estimasi Anggaran (IDR)"
+                    name="Estimasi RAB (IDR)"
                     fill="#1d4ed8"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={44}
@@ -225,7 +225,7 @@ export function DashboardAnalyticsSection({
                   <Area
                     type="monotone"
                     dataKey="plannedBudget"
-                    name="Estimasi Anggaran (IDR)"
+                    name="Estimasi RAB (IDR)"
                     stroke="#1d4ed8"
                     strokeWidth={2.25}
                     fillOpacity={1}
@@ -242,11 +242,11 @@ export function DashboardAnalyticsSection({
       <Card className="min-w-0 overflow-hidden border-slate-200/85 dark:border-border/80 shadow-xs flex flex-col">
         <CardHeader className="border-b border-border/50 pb-4 flex flex-row items-start justify-between gap-2">
           <div>
-            <CardTitle className="text-base">Ringkasan Status Proyek</CardTitle>
-            <CardDescription>Distribusi status proyek internal kantor</CardDescription>
+            <CardTitle className="text-base">Ringkasan Status RAB</CardTitle>
+            <CardDescription>Distribusi status RAB internal kantor</CardDescription>
           </div>
           <span className="inline-flex items-center rounded-lg bg-secondary px-2 py-1 text-[11px] font-semibold tabular-nums text-foreground shrink-0">
-            {totalProjects} Proyek
+            {totalProjects} RAB
           </span>
         </CardHeader>
         <CardContent className="pt-5 space-y-4 flex-1 flex flex-col justify-between">
@@ -288,7 +288,7 @@ export function DashboardAnalyticsSection({
               to="/projects"
               className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
             >
-              Lihat Proyek
+              Lihat Daftar RAB
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>

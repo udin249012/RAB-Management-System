@@ -17,13 +17,13 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   {
     path: "/dashboard",
     label: "Dashboard",
-    description: "Ringkasan proyek kerja dan estimasi anggaran material",
+    description: "Ringkasan RAB kantor dan estimasi anggaran barang",
     icon: LayoutDashboard,
   },
   {
     path: "/projects",
-    label: "Proyek Kerja",
-    description: "Kelola proyek kerja dan input kebutuhan material langsung dari katalog",
+    label: "Daftar RAB",
+    description: "Kelola daftar RAB kantor dan input kebutuhan barang langsung dari katalog",
     icon: FolderKanban,
   },
   {

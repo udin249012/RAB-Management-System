@@ -45,7 +45,7 @@ export function ProjectsPage() {
       setItems(res.items);
       setMeta(res.meta);
     } catch (err) {
-      setError(extractApiErrorMessage(err, "Gagal memuat daftar proyek"));
+      setError(extractApiErrorMessage(err, "Gagal memuat daftar RAB"));
     } finally {
       setLoading(false);
     }
@@ -60,11 +60,11 @@ export function ProjectsPage() {
     setDeleting(true);
     try {
       await projectsApi.remove(deleteTarget.id);
-      toast.success("Proyek berhasil dihapus");
+      toast.success("RAB berhasil dihapus");
       setDeleteTarget(null);
       await fetchProjects();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal menghapus proyek"));
+      toast.error(extractApiErrorMessage(err, "Gagal menghapus RAB"));
     } finally {
       setDeleting(false);
     }
@@ -73,7 +73,7 @@ export function ProjectsPage() {
   const columns: ColumnDef<Project>[] = [
     {
       accessorKey: "code",
-      header: "Kode Proyek",
+      header: "Kode RAB",
       cell: ({ row }) => (
         <Link
           to={`/projects/${row.original.id}`}
@@ -85,7 +85,7 @@ export function ProjectsPage() {
     },
     {
       accessorKey: "name",
-      header: "Nama Proyek & Lokasi",
+      header: "Nama RAB & Lokasi",
       cell: ({ row }) => (
         <div>
           <Link to={`/projects/${row.original.id}`} className="font-medium hover:underline">
@@ -132,8 +132,8 @@ export function ProjectsPage() {
             variant="ghost"
             size="icon"
             asChild
-            title="Detail Proyek"
-            aria-label={`Detail proyek ${row.original.name}`}
+            title="Detail RAB"
+            aria-label={`Detail RAB ${row.original.name}`}
           >
             <Link to={`/projects/${row.original.id}`}>
               <Eye className="h-4 w-4" />
@@ -142,8 +142,8 @@ export function ProjectsPage() {
           <Button
             variant="ghost"
             size="icon"
-            title="Edit Proyek"
-            aria-label={`Edit proyek ${row.original.name}`}
+            title="Edit RAB"
+            aria-label={`Edit RAB ${row.original.name}`}
             onClick={() => {
               setEditingProject(row.original);
               setFormOpen(true);
@@ -154,8 +154,8 @@ export function ProjectsPage() {
           <Button
             variant="ghost"
             size="icon"
-            title="Hapus Proyek"
-            aria-label={`Hapus proyek ${row.original.name}`}
+            title="Hapus RAB"
+            aria-label={`Hapus RAB ${row.original.name}`}
             onClick={() => setDeleteTarget(row.original)}
           >
             <Trash2 className="h-4 w-4 text-destructive" />
@@ -168,8 +168,8 @@ export function ProjectsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Proyek Internal Kantor"
-        description="Kelola daftar proyek internal perusahaan, renovasi ruangan, pengadaan fasilitas, dan alokasi anggaran belanja kantor."
+        title="Daftar RAB Kantor"
+        description="Kelola daftar RAB internal perusahaan, kebutuhan pengadaan barang, renovasi ruangan, dan perhitungan total biayanya."
         actions={
           <Button
             size="sm"
@@ -179,7 +179,7 @@ export function ProjectsPage() {
             }}
           >
             <Plus className="h-4 w-4" />
-            Tambah Proyek Kantor
+            Tambah RAB Baru
           </Button>
         }
       />
@@ -188,7 +188,7 @@ export function ProjectsPage() {
         <div className="relative sm:col-span-2">
           <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-3" />
           <Input
-            placeholder="Cari kode, nama proyek, ruangan, divisi pemohon, atau PIC..."
+            placeholder="Cari kode, nama RAB, ruangan, divisi pemohon, atau PIC..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -222,8 +222,8 @@ export function ProjectsPage() {
           loading={loading}
           pagination={meta}
           onPageChange={setPage}
-          emptyTitle="Belum ada proyek internal kantor terdaftar"
-          emptyDescription="Tambahkan proyek internal kantor baru untuk mulai menyusun kebutuhan barang/jasa dari katalog dan menghitung estimasi anggarannya."
+          emptyTitle="Belum ada RAB internal kantor terdaftar"
+          emptyDescription="Tambahkan RAB baru untuk mulai menyusun kebutuhan barang/jasa dari katalog dan menghitung estimasi harganya."
         />
       )}
 
@@ -239,8 +239,8 @@ export function ProjectsPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         loading={deleting}
-        title="Hapus Proyek"
-        description={`Yakin ingin menghapus proyek "${deleteTarget?.name}" (${deleteTarget?.code})? Proyek yang sudah memiliki dokumen RAB atau realisasi tidak dapat dihapus.`}
+        title="Hapus RAB"
+        description={`Yakin ingin menghapus RAB "${deleteTarget?.name}" (${deleteTarget?.code})?`}
       />
     </div>
   );

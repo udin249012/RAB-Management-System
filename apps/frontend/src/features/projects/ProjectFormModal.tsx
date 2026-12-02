@@ -91,15 +91,15 @@ export function ProjectFormModal({
     try {
       if (editingProject) {
         await projectsApi.update(editingProject.id, values);
-        toast.success("Data proyek berhasil diperbarui");
+        toast.success("Data RAB berhasil diperbarui");
       } else {
         await projectsApi.create({ ...values, documentFileIds: [] });
-        toast.success("Proyek baru berhasil dibuat dengan kode otomatis");
+        toast.success("RAB baru berhasil dibuat dengan kode otomatis");
       }
       onClose();
       await onSaved();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal menyimpan proyek"));
+      toast.error(extractApiErrorMessage(err, "Gagal menyimpan RAB"));
     } finally {
       setSaving(false);
     }
@@ -109,11 +109,11 @@ export function ProjectFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={editingProject ? `Edit Proyek Kantor: ${editingProject.code}` : "Tambah Proyek Kantor Baru"}
+      title={editingProject ? `Edit RAB Kantor: ${editingProject.code}` : "Tambah RAB Kantor Baru"}
       description={
         editingProject
-          ? "Perbarui informasi divisi pemohon, jadwal pelaksanaan, atau status proyek internal kantor."
-          : "Kode proyek kantor dibuat otomatis oleh sistem untuk keperluan penomoran dokumen RAB."
+          ? "Perbarui informasi divisi pemohon, jadwal pelaksanaan, atau status RAB internal kantor."
+          : "Kode RAB dibuat otomatis oleh sistem untuk keperluan identifikasi anggaran."
       }
       maxWidthClassName="max-w-3xl"
       footer={
@@ -130,7 +130,7 @@ export function ProjectFormModal({
             Batal
           </Button>
           <Button type="submit" form="project-form-modal" disabled={saving}>
-            {saving ? "Menyimpan..." : "Simpan Proyek"}
+            {saving ? "Menyimpan..." : "Simpan RAB"}
           </Button>
         </ModalFooter>
       }
@@ -143,16 +143,16 @@ export function ProjectFormModal({
       >
         <SectionCard
           badge="A"
-          title="Informasi Proyek & Unit Pemohon"
-          subtitle="Identitas proyek internal kantor, ruangan terkait, dan penanggung jawab"
+          title="Informasi RAB & Unit Pemohon"
+          subtitle="Identitas RAB internal kantor, ruangan terkait, dan penanggung jawab"
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField
-              label="Kode Proyek"
+              label="Kode RAB"
               htmlFor="prj-code-preview"
               hint={
                 editingProject
-                  ? "Kode proyek bersifat permanen."
+                  ? "Kode RAB bersifat permanen."
                   : "Dibuat otomatis oleh sistem saat disimpan."
               }
             >
@@ -165,7 +165,7 @@ export function ProjectFormModal({
               />
             </FormField>
 
-            <FormField label="Status Proyek" htmlFor="prj-status" required>
+            <FormField label="Status RAB" htmlFor="prj-status" required>
               <Select id="prj-status" {...register("status")}>
                 {Object.entries(PROJECT_STATUS_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>
@@ -176,7 +176,7 @@ export function ProjectFormModal({
             </FormField>
 
             <FormField
-              label="Nama Proyek Kantor"
+              label="Nama RAB Kantor"
               htmlFor="prj-name"
               required
               error={errors.name?.message}
@@ -224,7 +224,7 @@ export function ProjectFormModal({
             >
               <Input
                 id="prj-pic"
-                placeholder="Nama PIC / Koordinator Proyek"
+                placeholder="Nama PIC / Koordinator RAB"
                 {...register("picName")}
               />
             </FormField>

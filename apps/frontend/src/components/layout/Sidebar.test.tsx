@@ -13,7 +13,7 @@ describe("Sidebar navigation", () => {
 
     const expectedMenus = [
       "Dashboard",
-      "Proyek Kerja",
+      "Daftar RAB",
       "Katalog Material",
       "Pengaturan",
     ];

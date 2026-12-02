@@ -21,7 +21,7 @@ export function DashboardKpiCards({ data }: DashboardKpiCardsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <StatCard
-        title="Total Proyek Kantor"
+        title="Total RAB Kantor"
         value={data.totalProjects}
         icon={<FolderKanban className="h-5 w-5" />}
         tone="blue"
@@ -36,7 +36,7 @@ export function DashboardKpiCards({ data }: DashboardKpiCardsProps) {
         value={data.totalRabDocuments}
         icon={<FileSpreadsheet className="h-5 w-5" />}
         tone="royal"
-        subtitle="Dokumen anggaran terdaftar"
+        subtitle="Dokumen RAB terdaftar"
         badge={
           <span className="inline-flex items-center rounded-md bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[11px] font-medium text-primary">
             {recentFinalCount} Aktif
@@ -53,11 +53,11 @@ export function DashboardKpiCards({ data }: DashboardKpiCardsProps) {
       />
 
       <StatCard
-        title="Total Estimasi Anggaran"
+        title="Estimasi RAB"
         value={formatCurrency(data.totalPlannedBudget)}
         icon={<Wallet className="h-5 w-5" />}
         tone="navy"
-        subtitle="Akumulasi total harga proyek"
+        subtitle="Akumulasi total harga RAB"
         badge={
           <span className="font-medium text-slate-700 dark:text-slate-300 tabular-nums">
             Total RAB
@@ -67,14 +67,14 @@ export function DashboardKpiCards({ data }: DashboardKpiCardsProps) {
       />
 
       <StatCard
-        title="Rata-rata / Proyek"
+        title="Rata-rata RAB"
         value={formatCurrency(averageBudgetPerProject)}
         icon={<Calculator className="h-5 w-5" />}
         tone="amber"
-        subtitle="Estimasi rata-rata per proyek"
+        subtitle="Estimasi rata-rata per RAB"
         badge={
           <span className="rounded-md bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-            {data.totalProjects} proyek
+            {data.totalProjects} RAB
           </span>
         }
         progressPercent={averageBudgetPerProject > 0 ? 100 : 0}

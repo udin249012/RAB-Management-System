@@ -527,7 +527,7 @@ export function ProjectDetailPage() {
 
   if (loading) return <LoadingState rows={5} />;
   if (error || !project) {
-    return <ErrorState message={error ?? "Proyek kerja tidak ditemukan"} onRetry={fetchDetail} />;
+    return <ErrorState message={error ?? "Data RAB tidak ditemukan"} onRetry={fetchDetail} />;
   }
 
   return (
@@ -539,7 +539,7 @@ export function ProjectDetailPage() {
           <Button variant="outline" size="sm" asChild>
             <Link to="/projects">
               <ArrowLeft className="h-4 w-4" />
-              Kembali ke Daftar Proyek Kantor
+              Kembali ke Daftar RAB Kantor
             </Link>
           </Button>
         }
@@ -552,7 +552,7 @@ export function ProjectDetailPage() {
             <div className="flex flex-wrap items-center gap-2.5">
               <Package className="h-5 w-5 text-primary" />
               <CardTitle className="text-lg font-semibold">
-                Rincian Kebutuhan Barang &amp; Perhitungan Biaya
+                Rincian Kebutuhan Barang &amp; Estimasi RAB
               </CardTitle>
               {rabDoc && (
                 <StatusBadge
@@ -567,7 +567,7 @@ export function ProjectDetailPage() {
             </div>
             <CardDescription>
               Tambahkan barang/jasa dari katalog atau input biaya manual secara langsung. Total
-              estimasi harga otomatis terhitung di Dashboard.
+              estimasi RAB otomatis terhitung di Dashboard.
             </CardDescription>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -638,7 +638,7 @@ export function ProjectDetailPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/35 p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Total Estimasi Anggaran</p>
+                <p className="text-xs font-medium text-muted-foreground">Estimasi RAB</p>
                 <p className="text-2xl font-bold text-primary mt-1 tabular-nums truncate">
                   {formatCurrency(grandTotalCost)}
                 </p>
@@ -676,10 +676,10 @@ export function ProjectDetailPage() {
             <div className="rounded-2xl border border-dashed p-8 text-center bg-muted/10">
               <Package className="mx-auto h-12 w-12 text-muted-foreground/60" />
               <h3 className="mt-3 text-base font-semibold">
-                Belum ada kebutuhan barang atau biaya pada proyek ini
+                Belum ada kebutuhan barang atau biaya pada RAB ini
               </h3>
               <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
-                Pilih item langsung dari katalog atau input nominal biaya manual. Total harga
+                Pilih item langsung dari katalog atau input nominal biaya manual. Total estimasi RAB
                 otomatis terhitung ke Dashboard.
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -802,7 +802,7 @@ export function ProjectDetailPage() {
                   <tfoot className="border-t-2 border-border/80 bg-muted/30 font-bold">
                     <tr>
                       <td colSpan={6} className="py-3.5 px-4 text-right text-sm">
-                        TOTAL ESTIMASI BIAYA MATERIAL PROYEK:
+                        TOTAL ESTIMASI RAB:
                       </td>
                       <td className="py-3.5 px-4 text-right text-base text-primary font-mono">
                         {formatCurrency(grandTotalCost)}
@@ -822,7 +822,7 @@ export function ProjectDetailPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/40 pb-4">
             <div>
-              <CardTitle className="text-base">Informasi Proyek Kerja</CardTitle>
+              <CardTitle className="text-base">Informasi RAB</CardTitle>
               <CardDescription>Jadwal pelaksanaan, penanggung jawab, dan status</CardDescription>
             </div>
             <Badge variant={PROJECT_STATUS_VARIANTS[project.status]}>
@@ -834,7 +834,7 @@ export function ProjectDetailPage() {
               <div className="flex items-start gap-2.5">
                 <User className="h-4 w-4 text-muted-foreground mt-0.5" />
                 <div>
-                  <p className="text-xs text-muted-foreground">Pemilik Proyek</p>
+                  <p className="text-xs text-muted-foreground">Divisi Pemohon</p>
                   <p className="font-medium">{project.ownerName}</p>
                 </div>
               </div>
@@ -871,7 +871,7 @@ export function ProjectDetailPage() {
             </div>
 
             <div className="flex items-center gap-3 pt-2">
-              <span className="text-xs font-medium text-muted-foreground">Ubah Status Proyek:</span>
+              <span className="text-xs font-medium text-muted-foreground">Ubah Status RAB:</span>
               <div className="w-52">
                 <Select
                   value={project.status}
@@ -972,7 +972,7 @@ export function ProjectDetailPage() {
               form="add-project-material-form"
               disabled={savingItem || !selectedMaterial}
             >
-              {savingItem ? "Menyimpan..." : "Tambahkan ke Proyek"}
+              {savingItem ? "Menyimpan..." : "Tambahkan ke RAB"}
             </Button>
           </ModalFooter>
         }

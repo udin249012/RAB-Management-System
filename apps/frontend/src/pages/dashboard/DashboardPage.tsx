@@ -78,7 +78,7 @@ export function DashboardPage() {
     <div className="space-y-6 min-w-0">
       <PageHeader
         title="Dashboard"
-        description="Ringkasan eksekutif proyek internal kantor, kebutuhan barang & pengadaan, serta total estimasi anggaran."
+        description="Ringkasan eksekutif RAB kantor, kebutuhan barang & pengadaan, serta total estimasi anggaran."
         actions={
           <Button
             type="button"
