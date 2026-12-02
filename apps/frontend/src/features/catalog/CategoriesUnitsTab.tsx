@@ -3,10 +3,8 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   MaterialCategoryGroup,
-  WorkCategoryType,
   type MaterialCategory,
   type Unit,
-  type WorkCategory,
 } from "@rab/shared-types";
 import { catalogApi } from "@/services/api/catalogApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
@@ -22,26 +20,22 @@ import {
   MATERIAL_GROUP_LABELS,
   sortCategoriesForCatalog,
   sortUnitsForCatalog,
-  WORK_TYPE_LABELS,
 } from "./labels";
 
 interface CategoriesUnitsTabProps {
   units: Unit[];
   materialCategories: MaterialCategory[];
-  workCategories: WorkCategory[];
   onRefresh: () => Promise<void>;
 }
 
 type ModalMode =
   | { type: "unit"; item?: Unit }
   | { type: "matCat"; item?: MaterialCategory }
-  | { type: "workCat"; item?: WorkCategory }
   | null;
 
 export function CategoriesUnitsTab({
   units,
   materialCategories,
-  workCategories,
   onRefresh,
 }: CategoriesUnitsTabProps) {
   const [modal, setModal] = useState<ModalMode>(null);
@@ -49,7 +43,6 @@ export function CategoriesUnitsTab({
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
   const [group, setGroup] = useState<MaterialCategoryGroup>(MaterialCategoryGroup.MATERIAL);
-  const [workType, setWorkType] = useState<WorkCategoryType>(WorkCategoryType.CONSTRUCTION);
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -69,14 +62,6 @@ export function CategoriesUnitsTab({
     setModal({ type: "matCat", item });
   };
 
-  const openWorkCatModal = (item?: WorkCategory) => {
-    setCode(item?.code ?? "");
-    setName(item?.name ?? "");
-    setWorkType(item?.type ?? WorkCategoryType.CONSTRUCTION);
-    setIsActive(item?.isActive ?? true);
-    setModal({ type: "workCat", item });
-  };
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!modal) return;
@@ -94,17 +79,6 @@ export function CategoriesUnitsTab({
         } else {
           await catalogApi.createMaterialCategory({ code, name, group, isActive });
         }
-      } else if (modal.type === "workCat") {
-        if (modal.item) {
-          await catalogApi.updateWorkCategory(modal.item.id, {
-            code,
-            name,
-            type: workType,
-            isActive,
-          });
-        } else {
-          await catalogApi.createWorkCategory({ code, name, type: workType, isActive });
-        }
       }
       toast.success("Data referensi berhasil disimpan");
       setModal(null);
@@ -116,11 +90,10 @@ export function CategoriesUnitsTab({
     }
   };
 
-  const handleDelete = async (kind: "unit" | "matCat" | "workCat", id: string) => {
+  const handleDelete = async (kind: "unit" | "matCat", id: string) => {
     try {
       if (kind === "unit") await catalogApi.deleteUnit(id);
       if (kind === "matCat") await catalogApi.deleteMaterialCategory(id);
-      if (kind === "workCat") await catalogApi.deleteWorkCategory(id);
       toast.success("Data referensi berhasil dihapus");
       await onRefresh();
     } catch (err) {
@@ -129,7 +102,7 @@ export function CategoriesUnitsTab({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid gap-6 lg:grid-cols-2">
       {/* Satuan */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
@@ -229,54 +202,6 @@ export function CategoriesUnitsTab({
         </CardContent>
       </Card>
 
-      {/* Kategori Pekerjaan */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-          <CardTitle className="text-base">Kategori Jasa &amp; Pekerjaan Kantor</CardTitle>
-          <Button size="sm" variant="outline" onClick={() => openWorkCatModal()}>
-            <Plus className="h-4 w-4" />
-            Tambah
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {workCategories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Belum ada kategori pekerjaan kantor.</p>
-          ) : (
-            workCategories.map((c) => (
-              <div
-                key={c.id}
-                className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm"
-              >
-                <div>
-                  <p className="font-medium">{c.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.code} • {WORK_TYPE_LABELS[c.type]}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Edit kategori pekerjaan ${c.name}`}
-                    onClick={() => openWorkCatModal(c)}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Hapus kategori pekerjaan ${c.name}`}
-                    onClick={() => handleDelete("workCat", c.id)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
-
       <Modal
         open={Boolean(modal)}
         onClose={() => setModal(null)}
@@ -285,15 +210,11 @@ export function CategoriesUnitsTab({
             ? modal.item
               ? "Edit Satuan"
               : "Tambah Satuan"
-            : modal?.type === "matCat"
-              ? modal.item
-                ? "Edit Kategori Barang"
-                : "Tambah Kategori Barang"
-              : modal?.item
-                ? "Edit Kategori Jasa & Pekerjaan"
-                : "Tambah Kategori Jasa & Pekerjaan"
+            : modal?.item
+              ? "Edit Kategori Barang"
+              : "Tambah Kategori Barang"
         }
-        description="Kelola data referensi master untuk katalog barang, jasa rekanan, dan RAB."
+        description="Kelola data referensi master untuk katalog barang, perlengkapan, dan RAB."
         maxWidthClassName="max-w-lg"
         footer={
           <ModalFooter className="px-0 py-0 border-0 bg-transparent">
@@ -352,27 +273,6 @@ export function CategoriesUnitsTab({
                     onChange={(e) => setGroup(e.target.value as MaterialCategoryGroup)}
                   >
                     {Object.entries(MATERIAL_GROUP_LABELS).map(([k, label]) => (
-                      <option key={k} value={k}>
-                        {label}
-                      </option>
-                    ))}
-                  </Select>
-                </FormField>
-              )}
-
-              {modal?.type === "workCat" && (
-                <FormField
-                  label="Tipe Pekerjaan"
-                  htmlFor="ref-work-type"
-                  required
-                  className="sm:col-span-2"
-                >
-                  <Select
-                    id="ref-work-type"
-                    value={workType}
-                    onChange={(e) => setWorkType(e.target.value as WorkCategoryType)}
-                  >
-                    {Object.entries(WORK_TYPE_LABELS).map(([k, label]) => (
                       <option key={k} value={k}>
                         {label}
                       </option>
