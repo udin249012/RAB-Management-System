@@ -294,7 +294,7 @@ export function SettingsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="set-prj-fmt">Format Kode Proyek</Label>
+                <Label htmlFor="set-prj-fmt">Format Kode RAB</Label>
                 <Input
                   id="set-prj-fmt"
                   value={projectCodeFormat}

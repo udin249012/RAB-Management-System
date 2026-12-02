@@ -578,7 +578,7 @@ export async function generateSingleRabPdfBuffer(detail: RabDetail): Promise<Buf
 
 export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<Buffer> {
   const company = detail.companySnapshot ?? {
-    companyName: "PT Perusahaan Konstruksi Indonesia",
+    companyName: "RAB Management System",
     address: "-",
     phone: "-",
     email: "-",
@@ -587,20 +587,20 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
 
   const dataset: ReportDataset = {
     reportType: "rab",
-    title: `RAB - ${detail.title}`,
+    title: `RENCANA ANGGARAN BIAYA (RAB) — ${detail.title}`,
     documentNumber: detail.documentNumber,
     generatedAt: detail.documentDate,
     companySnapshot: company,
     filtersApplied: {
-      Proyek: detail.project ? `${detail.project.code} - ${detail.project.name}` : detail.projectId,
-      Status: detail.status,
-      Versi: `v${detail.version}`,
+      RAB: detail.project ? `${detail.project.code} - ${detail.project.name}` : detail.projectId,
+      Lokasi: detail.project?.location ?? "-",
+      "Divisi Pemohon": detail.project?.ownerName ?? "-",
+      PIC: detail.project?.picName ?? "-",
     },
     columns: [
       { key: "no", label: "No", format: "number" },
       { key: "sectionName", label: "Kategori", format: "text" },
-      { key: "name", label: "Uraian Pekerjaan", format: "text" },
-      { key: "mode", label: "Metode", format: "text" },
+      { key: "name", label: "Uraian Barang / Kebutuhan", format: "text" },
       { key: "volume", label: "Volume", format: "number" },
       { key: "unit", label: "Satuan", format: "text" },
       { key: "unitPrice", label: "Harga Satuan", format: "currency" },
@@ -610,14 +610,13 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
       no: idx + 1,
       sectionName: item.sectionName,
       name: item.name,
-      mode: item.mode,
       volume: item.volume,
       unit: item.unitSnapshot,
       unitPrice: item.unitPriceSnapshot,
       subtotal: item.subtotal,
     })),
     summaryTotals: [
-      { label: "Subtotal Pekerjaan", value: detail.subtotal, format: "currency" },
+      { label: "Subtotal Kebutuhan", value: detail.subtotal, format: "currency" },
       ...(detail.overheadPercent > 0 || detail.overheadAmount > 0
         ? [
             {
@@ -636,9 +635,25 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
             },
           ]
         : []),
-      { label: "Biaya Tambahan", value: detail.additionalCostsTotal, format: "currency" },
-      { label: `Pajak (${detail.taxPercent}%)`, value: detail.taxAmount, format: "currency" },
-      { label: "Grand Total RAB", value: detail.grandTotal, format: "currency" },
+      ...(detail.additionalCostsTotal > 0
+        ? [
+            {
+              label: "Biaya Tambahan",
+              value: detail.additionalCostsTotal,
+              format: "currency" as const,
+            },
+          ]
+        : []),
+      ...(detail.taxPercent > 0 || detail.taxAmount > 0
+        ? [
+            {
+              label: `Pajak / PPN (${detail.taxPercent}%)`,
+              value: detail.taxAmount,
+              format: "currency" as const,
+            },
+          ]
+        : []),
+      { label: "TOTAL ESTIMASI RAB", value: detail.grandTotal, format: "currency" },
     ],
   };
 

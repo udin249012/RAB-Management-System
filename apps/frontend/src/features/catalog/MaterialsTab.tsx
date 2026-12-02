@@ -67,7 +67,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
       setItems(res.items);
       setMeta(res.meta);
     } catch (err) {
-      setError(extractApiErrorMessage(err, "Gagal memuat katalog material"));
+      setError(extractApiErrorMessage(err, "Gagal memuat katalog barang"));
     } finally {
       setLoading(false);
     }
@@ -439,7 +439,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
         onConfirm={handleConfirmDelete}
         loading={deleting}
         title="Hapus Item Katalog"
-        description={`Apakah Anda yakin ingin menghapus "${deleteTarget?.name}" (${deleteTarget?.code})? Item yang sudah dipakai pada AHSP tidak dapat dihapus.`}
+        description={`Apakah Anda yakin ingin menghapus "${deleteTarget?.name}" (${deleteTarget?.code})?`}
       />
     </div>
   );

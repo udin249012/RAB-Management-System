@@ -40,7 +40,7 @@ export function CatalogPage() {
   }, [loadReferences]);
 
   const tabs: Array<{ key: CatalogTabKey; label: string }> = [
-    { key: "materials", label: "Material & Peralatan" },
+    { key: "materials", label: "Barang & Perlengkapan" },
     { key: "references", label: "Kategori & Satuan" },
   ];
 

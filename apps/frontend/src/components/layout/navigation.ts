@@ -28,8 +28,8 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   },
   {
     path: "/catalog",
-    label: "Katalog Material",
-    description: "Master data material, harga satuan, kategori, dan spesifikasi",
+    label: "Katalog Barang",
+    description: "Master data barang, perlengkapan kantor, harga satuan, kategori, dan satuan",
     icon: Package,
   },
   {

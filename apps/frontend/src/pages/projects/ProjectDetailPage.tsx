@@ -153,7 +153,7 @@ export function ProjectDetailPage() {
         setRabDoc(null);
       }
     } catch (err) {
-      setError(extractApiErrorMessage(err, "Gagal memuat detail proyek kerja"));
+      setError(extractApiErrorMessage(err, "Gagal memuat detail RAB"));
     } finally {
       setLoading(false);
     }
@@ -167,10 +167,10 @@ export function ProjectDetailPage() {
     if (!project) return;
     try {
       await projectsApi.update(project.id, { status: newStatus });
-      toast.success("Status proyek diperbarui");
+      toast.success("Status RAB diperbarui");
       await fetchDetail();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal mengubah status proyek"));
+      toast.error(extractApiErrorMessage(err, "Gagal mengubah status RAB"));
     }
   };
 
@@ -193,10 +193,10 @@ export function ProjectDetailPage() {
       await projectsApi.update(project.id, {
         documentFileIds: [...(project.documentFileIds ?? []), metadata.id],
       });
-      toast.success("Dokumentasi proyek berhasil diunggah");
+      toast.success("Lampiran dokumen berhasil diunggah");
       await fetchDetail();
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal mengunggah dokumentasi proyek"));
+      toast.error(extractApiErrorMessage(err, "Gagal mengunggah lampiran dokumen"));
     } finally {
       setUploading(false);
     }
@@ -209,7 +209,7 @@ export function ProjectDetailPage() {
         documentFileIds: (project.documentFileIds ?? []).filter((fid) => fid !== fileId),
       });
       await filesApi.removeMetadata(fileId);
-      toast.success("Dokumen dihapus dari proyek");
+      toast.success("Lampiran dihapus dari RAB");
       await fetchDetail();
     } catch (err) {
       toast.error(extractApiErrorMessage(err, "Gagal menghapus dokumen"));
@@ -344,7 +344,7 @@ export function ProjectDetailPage() {
   const handleAddMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!project || !selectedMaterial) {
-      toast.error("Silakan pilih material dari katalog");
+      toast.error("Silakan pilih barang atau jasa dari katalog");
       return;
     }
 
@@ -380,7 +380,7 @@ export function ProjectDetailPage() {
       setVolumeInput(1);
       setNotesInput("");
     } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal menambahkan material"));
+      toast.error(extractApiErrorMessage(err, "Gagal menambahkan item ke RAB"));
     } finally {
       setSavingItem(false);
     }
@@ -491,7 +491,7 @@ export function ProjectDetailPage() {
     try {
       const remainingItems = toEditableItems(rabDoc.items.filter((it) => it.id !== deleteTarget.id));
       await persistProjectItems(remainingItems);
-      toast.success("Item dihapus dari proyek");
+      toast.success("Item dihapus dari RAB");
       setDeleteTarget(null);
     } catch (err) {
       toast.error(extractApiErrorMessage(err, "Gagal menghapus item"));
@@ -503,7 +503,7 @@ export function ProjectDetailPage() {
   // Export report as PDF or Excel
   const handleExport = async (format: "pdf" | "excel") => {
     if (!rabDoc) {
-      toast.error("Belum ada material yang ditambahkan ke proyek ini untuk diekspor");
+      toast.error("Belum ada item yang ditambahkan ke RAB ini untuk diekspor");
       return;
     }
 
@@ -719,14 +719,14 @@ export function ProjectDetailPage() {
                 <div className="relative w-full sm:w-80">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <Input
-                    placeholder="Cari material atau kategori..."
+                    placeholder="Cari nama barang atau kategori..."
                     value={tableSearch}
                     onChange={(e) => setTableSearch(e.target.value)}
                     className="pl-9 h-9 text-xs"
                   />
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Menampilkan <strong>{filteredProjectItems.length}</strong> dari {projectItems.length} material
+                  Menampilkan <strong>{filteredProjectItems.length}</strong> dari {projectItems.length} item
                 </div>
               </div>
 
@@ -735,10 +735,10 @@ export function ProjectDetailPage() {
                   <thead className="bg-muted/50 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
                     <tr>
                       <th className="py-3 px-4 w-12">No</th>
-                      <th className="py-3 px-4">Nama Material</th>
+                      <th className="py-3 px-4">Nama Barang / Kebutuhan</th>
                       <th className="py-3 px-4">Kategori</th>
                       <th className="py-3 px-4 text-center">Satuan</th>
-                      <th className="py-3 px-4 text-right">Harga Satuan (Katalog)</th>
+                      <th className="py-3 px-4 text-right">Harga Satuan</th>
                       <th className="py-3 px-4 text-right">Kebutuhan (Volume)</th>
                       <th className="py-3 px-4 text-right">Subtotal Biaya</th>
                       <th className="py-3 px-4 text-center w-24">Aksi</th>
@@ -748,7 +748,7 @@ export function ProjectDetailPage() {
                     {filteredProjectItems.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-8 text-center text-xs text-muted-foreground">
-                          Tidak ada material yang cocok dengan pencarian "{tableSearch}".
+                          Tidak ada item yang cocok dengan pencarian "{tableSearch}".
                         </td>
                       </tr>
                     ) : (
@@ -1001,7 +1001,7 @@ export function ProjectDetailPage() {
                 required
                 error={
                   materials.length === 0
-                    ? "Belum ada barang/jasa pada katalog. Buka menu Katalog Material untuk menambahkan."
+                    ? "Belum ada barang pada katalog. Buka menu Katalog Barang untuk menambahkan."
                     : undefined
                 }
               >
@@ -1053,7 +1053,7 @@ export function ProjectDetailPage() {
           <SectionCard
             badge="B"
             title="Volume Kebutuhan & Catatan"
-            subtitle="Tentukan kuantitas item dan estimasi subtotal anggaran proyek"
+            subtitle="Tentukan kuantitas item dan estimasi subtotal RAB"
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
@@ -1322,8 +1322,8 @@ export function ProjectDetailPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         loading={deletingItem}
-        title="Hapus Item dari Proyek"
-        description={`Apakah Anda yakin ingin menghapus item "${deleteTarget?.name ?? ""}" dari proyek ini?`}
+        title="Hapus Item dari RAB"
+        description={`Apakah Anda yakin ingin menghapus item "${deleteTarget?.name ?? ""}" dari RAB ini?`}
         confirmLabel="Hapus Item"
       />
     </div>
