@@ -47,7 +47,7 @@ export function CatalogPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Katalog Barang & Perlengkapan Kantor"
+        title="Katalog Barang"
         description="Kelola master data katalog furnitur, perlengkapan IT, fasilitas gedung, kategori, dan satuan."
       />
 
