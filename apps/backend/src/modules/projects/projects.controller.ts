@@ -66,8 +66,9 @@ export async function deleteProjectController(
   next: NextFunction,
 ): Promise<void> {
   try {
-    await projectsService.deleteProject(getRequiredParam(req, "id"), req.adminUser!);
-    sendSuccess(res, { deleted: true }, 200, undefined, "Proyek berhasil dihapus");
+    const force = req.query.force === "true";
+    await projectsService.deleteProject(getRequiredParam(req, "id"), req.adminUser!, force);
+    sendSuccess(res, { deleted: true }, 200, undefined, "RAB berhasil dihapus");
   } catch (error) {
     next(error);
   }

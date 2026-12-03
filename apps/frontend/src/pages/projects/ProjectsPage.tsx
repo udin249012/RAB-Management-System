@@ -297,7 +297,7 @@ export function ProjectsPage() {
         onConfirm={handleConfirmDelete}
         loading={deleting}
         title="Hapus RAB"
-        description={`Yakin ingin menghapus RAB "${deleteTarget?.name}" (${deleteTarget?.code})?`}
+        description={`Yakin ingin menghapus RAB "${deleteTarget?.name}" (${deleteTarget?.code}) beserta seluruh rincian barang/biaya di dalamnya?`}
       />
     </div>
   );

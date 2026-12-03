@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminRole, MaterialCategoryGroup, PriceSource, WorkCategoryType } from "@rab/shared-types";
@@ -276,5 +277,123 @@ describe("Catalog & Master Data API", () => {
     });
     expect(secondRes.status).toBe(201);
     expect(secondRes.body.data.code).toBe("BRG-0002");
+  });
+
+  it("downloads materials excel template with template and reference sheets", async () => {
+    const unitRes = await request(app).post("/api/v1/units").set(authHeader).send({
+      code: "UNIT",
+      name: "Unit",
+      symbol: "unit",
+    });
+    expect(unitRes.status).toBe(201);
+    const catRes = await request(app).post("/api/v1/material-categories").set(authHeader).send({
+      code: "KAT-IT",
+      name: "Perangkat IT",
+      group: MaterialCategoryGroup.EQUIPMENT,
+    });
+    expect(catRes.status).toBe(201);
+
+    const res = await request(app)
+      .get("/api/v1/materials/template")
+      .set(authHeader)
+      .buffer(true)
+      .parse((response, callback) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.on("end", () => callback(null, Buffer.concat(chunks)));
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toContain("spreadsheetml.sheet");
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(res.body);
+    const templateSheet = wb.getWorksheet("Template Import Barang");
+    const guideSheet = wb.getWorksheet("Panduan & Referensi");
+
+    expect(templateSheet).toBeDefined();
+    expect(guideSheet).toBeDefined();
+    expect(templateSheet?.getRow(1).getCell(1).value).toBe("Kode Item");
+    expect(templateSheet?.getRow(1).getCell(15).value).toBe("Catatan");
+    expect(guideSheet?.getRow(2).getCell(1).value).toBe("KAT-IT");
+    expect(guideSheet?.getRow(2).getCell(4).value).toBe("UNIT");
+  });
+
+  it("imports materials from .xlsx matching category name, unit symbol, currency text, and auto code", async () => {
+    const unitRes = await request(app).post("/api/v1/units").set(authHeader).send({
+      code: "BH",
+      name: "Buah",
+      symbol: "bh",
+    });
+    expect(unitRes.status).toBe(201);
+    const catRes = await request(app).post("/api/v1/material-categories").set(authHeader).send({
+      code: "KAT-FUR",
+      name: "Furnitur Kantor",
+      group: MaterialCategoryGroup.MATERIAL,
+    });
+    expect(catRes.status).toBe(201);
+
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet("Template Import Barang");
+    sheet.addRow([
+      "Kode Item",
+      "Nama Item",
+      "Kode Kategori",
+      "Nama Kategori",
+      "Kode Satuan",
+      "Harga Satuan",
+      "Merek",
+      "Spesifikasi",
+      "Supplier",
+      "Status",
+      "Subkategori",
+      "Tipe / Model",
+      "Sumber Harga",
+      "Kontak Vendor",
+      "Catatan",
+    ]);
+    sheet.addRow([
+      "",
+      "Kursi Kerja Ergonomis",
+      "",
+      "Furnitur Kantor",
+      "bh",
+      "Rp 1.450.000",
+      "IKEA",
+      "Mesh Sandaran Tinggi",
+      "PT Sumber Jaya",
+      "Aktif",
+      "Tempat Duduk",
+      "Markus",
+      "Vendor",
+      "08123456789",
+      "Garansi 2 tahun",
+    ]);
+    const buffer = Buffer.from(await wb.xlsx.writeBuffer());
+
+    const importRes = await request(app)
+      .post("/api/v1/materials/import")
+      .set(authHeader)
+      .attach("file", buffer, {
+        filename: "import.xlsx",
+        contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+
+    expect(importRes.status).toBe(200);
+    expect(importRes.body.data.createdCount).toBe(1);
+    expect(importRes.body.data.updatedCount).toBe(0);
+    expect(importRes.body.data.skippedCount).toBe(0);
+
+    const listRes = await request(app).get("/api/v1/materials").set(authHeader);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data).toHaveLength(1);
+    expect(listRes.body.data[0].code).toBe("BRG-0001");
+    expect(listRes.body.data[0].name).toBe("Kursi Kerja Ergonomis");
+    expect(listRes.body.data[0].unitPrice).toBe(1450000);
+    expect(listRes.body.data[0].subcategory).toBe("Tempat Duduk");
+    expect(listRes.body.data[0].modelType).toBe("Markus");
+    expect(listRes.body.data[0].priceSource).toBe(PriceSource.VENDOR_QUOTE);
+    expect(listRes.body.data[0].vendorContact).toBe("08123456789");
+    expect(listRes.body.data[0].notes).toBe("Garansi 2 tahun");
   });
 });

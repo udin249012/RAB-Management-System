@@ -33,7 +33,9 @@ export const projectsApi = {
     return res.data.data;
   },
 
-  async remove(id: string): Promise<void> {
-    await apiClient.delete(`/projects/${id}`);
+  async remove(id: string, force = true): Promise<void> {
+    await apiClient.delete(`/projects/${id}`, {
+      params: force ? { force: "true" } : undefined,
+    });
   },
 };

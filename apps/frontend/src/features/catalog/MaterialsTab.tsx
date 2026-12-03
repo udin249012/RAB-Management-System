@@ -48,6 +48,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
   const [importOpen, setImportOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
   const [importResult, setImportResult] = useState<MaterialImportResponse | null>(null);
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
@@ -102,18 +103,37 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
     }
   };
 
+  const triggerExcelDownload = (blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const handleExportExcel = async () => {
     try {
       const blob = await catalogApi.exportMaterialsExcel();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "katalog-material.xlsx";
-      link.click();
-      URL.revokeObjectURL(url);
+      triggerExcelDownload(blob, "katalog-barang.xlsx");
       toast.success("Katalog berhasil diekspor ke Excel");
     } catch (err) {
       toast.error(extractApiErrorMessage(err, "Gagal mengekspor Excel"));
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true);
+    try {
+      const blob = await catalogApi.downloadMaterialsTemplateExcel();
+      triggerExcelDownload(blob, "template-katalog-barang.xlsx");
+      toast.success("Template Excel berhasil diunduh");
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, "Gagal mengunduh template Excel"));
+    } finally {
+      setDownloadingTemplate(false);
     }
   };
 
@@ -387,7 +407,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         title="Import Katalog Barang dari Excel"
-        description="Gunakan format kolom yang sama dengan hasil Export Excel (Kode Item, Nama Item, Kode Kategori, Nama Kategori, Kode Satuan, Harga Satuan, Merek, Spesifikasi, Supplier, Status)."
+        description="Unggah berkas .xlsx sesuai template. Kode Item boleh dikosongkan agar dibuat otomatis (BRG-XXXX), dan Kategori/Satuan dapat diisi kode atau nama."
         footer={
           <ModalFooter className="px-0 py-0 border-0 bg-transparent">
             <Button type="button" variant="outline" onClick={() => setImportOpen(false)}>
@@ -401,15 +421,45 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
       >
         <SectionCard
           badge="A"
-          title="Unggah Berkas Spreadsheet"
-          subtitle="Pilih berkas .xlsx atau .xls untuk memperbarui atau menambah item katalog"
+          title="Template & Unggah Berkas (.xlsx)"
+          subtitle="Unduh template resmi yang sudah memuat daftar Kategori & Satuan aktif, lalu unggah kembali berkas .xlsx."
         >
           <div className="space-y-4">
-            <Input
-              type="file"
-              accept=".xlsx,.xls"
-              onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
-            />
+            <div className="flex flex-col gap-2 rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/70 dark:bg-muted/20 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-xs text-muted-foreground space-y-0.5">
+                <p className="font-medium text-foreground">Belum punya format Excel?</p>
+                <p>Template sudah dilengkapi sheet Panduan &amp; Referensi Kategori/Satuan.</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleDownloadTemplate}
+                disabled={downloadingTemplate}
+                className="shrink-0"
+              >
+                <Download className="h-4 w-4" />
+                {downloadingTemplate ? "Mengunduh..." : "Unduh Template (.xlsx)"}
+              </Button>
+            </div>
+
+            <div className="space-y-1.5">
+              <Input
+                type="file"
+                accept=".xlsx"
+                onChange={(e) => {
+                  setImportFile(e.target.files?.[0] ?? null);
+                  setImportResult(null);
+                }}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Format yang didukung: <span className="font-medium text-foreground">.xlsx</span>{" "}
+                (maksimal 5 MB). Kolom wajib: <span className="font-medium text-foreground">Nama Item</span>,{" "}
+                <span className="font-medium text-foreground">Kategori</span>,{" "}
+                <span className="font-medium text-foreground">Satuan</span>, dan{" "}
+                <span className="font-medium text-foreground">Harga Satuan</span>.
+              </p>
+            </div>
 
             {importResult && (
               <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/80 dark:bg-muted/30 p-3.5 text-xs space-y-1.5">

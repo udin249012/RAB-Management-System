@@ -115,6 +115,10 @@ export const catalogApi = {
     const res = await apiClient.get<Blob>("/materials/export", { responseType: "blob" });
     return res.data;
   },
+  async downloadMaterialsTemplateExcel(): Promise<Blob> {
+    const res = await apiClient.get<Blob>("/materials/template", { responseType: "blob" });
+    return res.data;
+  },
   async importMaterialsExcel(file: File): Promise<MaterialImportResponse> {
     const formData = new FormData();
     formData.append("file", file);

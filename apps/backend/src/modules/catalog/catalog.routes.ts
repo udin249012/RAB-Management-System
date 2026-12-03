@@ -29,6 +29,7 @@ import {
   deleteUnitController,
   deleteWorkCategoryController,
   deleteWorkItemController,
+  downloadMaterialsTemplateController,
   exportMaterialsExcelController,
   getMaterialByIdController,
   getWorkItemByIdController,
@@ -49,15 +50,12 @@ const excelUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = [
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "application/vnd.ms-excel",
-    ];
-    if (allowed.includes(file.mimetype) || file.originalname.endsWith(".xlsx")) {
+    const allowedMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    if (file.mimetype === allowedMime || file.originalname.toLowerCase().endsWith(".xlsx")) {
       cb(null, true);
     } else {
       cb(
-        new AppError("Hanya file Excel (.xlsx/.xls) yang diperbolehkan", 400, "INVALID_FILE_TYPE"),
+        new AppError("Hanya file Excel (.xlsx) modern yang diperbolehkan", 400, "INVALID_FILE_TYPE"),
       );
     }
   },
@@ -88,6 +86,7 @@ materialCategoriesRouter.delete("/:id", deleteMaterialCategoryController);
 export const materialsRouter: Router = Router();
 materialsRouter.use(authMiddleware, adminMiddleware);
 materialsRouter.get("/", validateQuery(materialListQuerySchema), listMaterialsController);
+materialsRouter.get("/template", downloadMaterialsTemplateController);
 materialsRouter.get("/export", exportMaterialsExcelController);
 materialsRouter.post("/import", excelUpload.single("file"), importMaterialsExcelController);
 materialsRouter.post("/", validateBody(materialCreateSchema), createMaterialController);

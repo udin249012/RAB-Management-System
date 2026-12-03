@@ -112,18 +112,21 @@ export class ProjectsService {
     return updated;
   }
 
-  async deleteProject(id: string, actor: AdminUser): Promise<void> {
+  async deleteProject(id: string, actor: AdminUser, force = false): Promise<void> {
     const existing = await projectRepository.findById(id);
     if (!existing) {
       throw new AppError("Proyek tidak ditemukan", 404, "NOT_FOUND");
     }
 
     if (await projectRepository.isReferenced(id)) {
-      throw new AppError(
-        "Proyek sudah memiliki dokumen RAB atau catatan realisasi biaya dan tidak dapat dihapus.",
-        409,
-        "CONFLICT",
-      );
+      if (!force) {
+        throw new AppError(
+          "Proyek sudah memiliki dokumen RAB atau catatan realisasi biaya dan tidak dapat dihapus.",
+          409,
+          "CONFLICT",
+        );
+      }
+      await projectRepository.deleteCascadeReferences(id);
     }
 
     await projectRepository.deleteById(id);
@@ -133,7 +136,9 @@ export class ProjectsService {
       action: "PROJECT_DELETED",
       entityType: "projects",
       entityId: id,
-      summary: `Menghapus proyek ${existing.code} - ${existing.name}`,
+      summary: force
+        ? `Menghapus RAB ${existing.code} - ${existing.name} beserta rincian dokumennya`
+        : `Menghapus proyek ${existing.code} - ${existing.name}`,
     });
   }
 }

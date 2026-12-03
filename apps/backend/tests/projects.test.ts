@@ -8,6 +8,7 @@ const stores: Record<string, Map<string, Record<string, unknown>>> = {
   projects: new Map(),
   file_metadata: new Map(),
   rab_documents: new Map(),
+  rab_items: new Map(),
   budget_realizations: new Map(),
   activity_logs: new Map(),
 };
@@ -169,12 +170,22 @@ describe("Projects & Files Metadata API", () => {
     expect(detailRes.body.data.documents).toHaveLength(1);
     expect(detailRes.body.data.documents[0].originalName).toBe("site-plan.pdf");
 
-    // Block deletion when RAB document exists
+    // Block deletion when RAB document exists without force
     stores.rab_documents.set("rab-1", { id: "rab-1", projectId: p1.body.data.id });
+    stores.rab_items.set("item-1", { id: "item-1", rabId: "rab-1", name: "Kursi" });
     const blockedDelete = await request(app)
       .delete(`/api/v1/projects/${p1.body.data.id}`)
       .set(authHeader);
     expect(blockedDelete.status).toBe(409);
+
+    // Cascade deletion succeeds when force=true
+    const forceDelete = await request(app)
+      .delete(`/api/v1/projects/${p1.body.data.id}?force=true`)
+      .set(authHeader);
+    expect(forceDelete.status).toBe(200);
+    expect(stores.projects.has(p1.body.data.id)).toBe(false);
+    expect(stores.rab_documents.has("rab-1")).toBe(false);
+    expect(stores.rab_items.has("item-1")).toBe(false);
 
     // Allow deletion of unreferenced project 2
     const okDelete = await request(app)
