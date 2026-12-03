@@ -40,12 +40,6 @@ export const OFFICE_STARTER_CATEGORIES: OfficeMaterialCategorySeed[] = [
     group: MaterialCategoryGroup.MATERIAL,
   },
   {
-    id: "cat-atk",
-    code: "KAT-ATK",
-    name: "ATK (Alat Tulis Kantor)",
-    group: MaterialCategoryGroup.SUPPLIES,
-  },
-  {
     id: "cat-material",
     code: "KAT-MAT",
     name: "Material",
@@ -78,7 +72,6 @@ export const OFFICE_STARTER_UNITS: OfficeUnitSeed[] = [
   { id: "unit-paket", code: "PKT", name: "Paket", symbol: "paket" },
   { id: "unit-pcs", code: "PCS", name: "Pcs", symbol: "pcs" },
   { id: "unit-box", code: "BOX", name: "Box", symbol: "box" },
-  { id: "unit-rim", code: "RIM", name: "Rim", symbol: "rim" },
   { id: "unit-roll", code: "ROLL", name: "Roll", symbol: "roll" },
   { id: "unit-m1", code: "M", name: "Meter", symbol: "m" },
   { id: "unit-m2", code: "M2", name: "Meter Persegi", symbol: "m²" },

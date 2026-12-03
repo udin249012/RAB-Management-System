@@ -142,6 +142,35 @@ async function main(): Promise<void> {
     );
   }
 
+  // Hapus kategori ATK & satuan Rim jika ada namun tidak direferensikan item katalog
+  const legacyAtk = existingCats.find(
+    (c) => c.id === "cat-atk" || c.code?.toUpperCase() === "KAT-ATK",
+  );
+  if (legacyAtk) {
+    const usedByMaterial = await db
+      .collection(FIRESTORE_COLLECTIONS.MATERIALS)
+      .where("categoryId", "==", legacyAtk.id)
+      .limit(1)
+      .get();
+    if (usedByMaterial.empty) {
+      await catCol.doc(legacyAtk.id).delete();
+    }
+  }
+
+  const legacyRim = existingUnits.find(
+    (u) => u.id === "unit-rim" || u.code?.toUpperCase() === "RIM",
+  );
+  if (legacyRim) {
+    const [inMat, inWork, inAhsp] = await Promise.all([
+      db.collection(FIRESTORE_COLLECTIONS.MATERIALS).where("unitId", "==", legacyRim.id).limit(1).get(),
+      db.collection(FIRESTORE_COLLECTIONS.WORK_ITEMS).where("unitId", "==", legacyRim.id).limit(1).get(),
+      db.collection(FIRESTORE_COLLECTIONS.AHSP_COMPONENTS).where("unitId", "==", legacyRim.id).limit(1).get(),
+    ]);
+    if (inMat.empty && inWork.empty && inAhsp.empty) {
+      await unitCol.doc(legacyRim.id).delete();
+    }
+  }
+
   console.log(
     `Sinkronisasi katalog selesai: ${catUpserted} kategori dan ${unitUpserted} satuan disiapkan.`,
   );
