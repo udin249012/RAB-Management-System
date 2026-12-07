@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import {
+  ikkBpsConfigSchema,
   ikkBpsSyncSchema,
   ikkRegionCreateSchema,
   ikkRegionUpdateSchema,
@@ -13,10 +14,12 @@ import {
   createIkkRegionController,
   deleteIkkRegionController,
   downloadIkkTemplateController,
+  getIkkSyncStatusController,
   importIkkExcelController,
   listIkkRegionsController,
   syncIkkBpsController,
   updateIkkRegionController,
+  updateIkkSyncConfigController,
 } from "./ikk.controller.js";
 
 const ikkExcelUpload = multer({
@@ -36,6 +39,8 @@ export const ikkRouter: Router = Router();
 
 ikkRouter.use(authMiddleware, adminMiddleware);
 ikkRouter.get("/", listIkkRegionsController);
+ikkRouter.get("/sync-status", getIkkSyncStatusController);
+ikkRouter.put("/sync-config", validateBody(ikkBpsConfigSchema), updateIkkSyncConfigController);
 ikkRouter.get("/template", downloadIkkTemplateController);
 ikkRouter.post("/import", ikkExcelUpload.single("file"), importIkkExcelController);
 ikkRouter.post("/sync-bps", validateBody(ikkBpsSyncSchema), syncIkkBpsController);

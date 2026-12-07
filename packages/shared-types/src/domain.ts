@@ -391,5 +391,23 @@ export interface IkkBpsSyncResult {
   updatedCount: number;
   createdCount: number;
   referenceYear: number;
+  varId?: number;
+  varLabel?: string;
   endpointUrl: string;
+}
+
+export interface IkkSyncStatus {
+  hasApiKey: boolean;
+  apiKeySource: "ENV" | "SAVED" | "NONE";
+  maskedApiKey?: string;
+  autoSyncEnabled: boolean;
+  syncIntervalHours: number;
+  domain: string;
+  varId?: number;
+  varLabel?: string;
+  referenceYear?: number;
+  lastSyncedAt?: string;
+  nextSyncAt?: string;
+  lastSyncSummary?: string;
+  lastSyncError?: string;
 }

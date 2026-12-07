@@ -5,6 +5,7 @@ import { AdminRole } from "@rab/shared-types";
 
 const stores: Record<string, Map<string, Record<string, unknown>>> = {
   admins: new Map(),
+  company_settings: new Map(),
   ikk_regions: new Map(),
   activity_logs: new Map(),
 };
@@ -161,6 +162,78 @@ describe("IKK Regional Index API", () => {
       expect(res.body.error.code).toBe("BPS_API_KEY_REQUIRED");
     } finally {
       if (prevKey !== undefined) process.env.BPS_WEB_API_KEY = prevKey;
+    }
+  });
+
+  it("auto-discovers IKK varId, saves sync config, and performs lazy daily auto-sync", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/model/var/")) {
+        return new Response(
+          JSON.stringify({
+            status: "OK",
+            data: [
+              { page: 1, total: 1 },
+              [{ var_id: 2224, title: "Indeks Kemahalan Konstruksi (IKK) Kabupaten/Kota" }],
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          status: "OK",
+          var: [{ val: 2224, label: "Indeks Kemahalan Konstruksi (IKK) Kabupaten/Kota" }],
+          vervar: [
+            { val: 3173, label: "Kota Jakarta Pusat" },
+            { val: 9471, label: "Kota Jayapura" },
+          ],
+          tahun: [{ val: 125, label: "2025" }],
+          turvar: [{ val: 0, label: "Tidak Ada" }],
+          datacontent: {
+            "3173222401250": 131.2,
+            "9471222401250": 148.75,
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    try {
+      const syncRes = await request(app)
+        .post("/api/v1/ikk/sync-bps")
+        .set(authHeader)
+        .send({
+          apiKey: "test-bps-key-9876",
+          domain: "0000",
+          autoSyncEnabled: true,
+          saveConfig: true,
+        });
+
+      expect(syncRes.status).toBe(200);
+      expect(syncRes.body.data.varId).toBe(2224);
+      expect(syncRes.body.data.syncedCount).toBe(2);
+
+      const statusRes = await request(app).get("/api/v1/ikk/sync-status").set(authHeader);
+      expect(statusRes.status).toBe(200);
+      expect(statusRes.body.data.hasApiKey).toBe(true);
+      expect(statusRes.body.data.maskedApiKey).toBe("••••9876");
+      expect(statusRes.body.data.autoSyncEnabled).toBe(true);
+      expect(statusRes.body.data.varId).toBe(2224);
+
+      // Simulate stale lastSyncedAt (> 24 hours ago) to trigger lazy daily auto-sync on GET /ikk
+      const currentMeta = stores.company_settings.get("ikk_sync_meta");
+      stores.company_settings.set("ikk_sync_meta", {
+        ...currentMeta,
+        lastSyncedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+      });
+      const callsBefore = fetchSpy.mock.calls.length;
+
+      const listRes = await request(app).get("/api/v1/ikk").set(authHeader);
+      expect(listRes.status).toBe(200);
+      expect(fetchSpy.mock.calls.length).toBeGreaterThan(callsBefore);
+    } finally {
+      fetchSpy.mockRestore();
     }
   });
 });

@@ -3,8 +3,10 @@ import type {
   IkkBpsSyncResult,
   IkkImportResult,
   IkkRegion,
+  IkkSyncStatus,
 } from "@rab/shared-types";
 import type {
+  IkkBpsConfigInput,
   IkkBpsSyncInput,
   IkkRegionCreateInput,
   IkkRegionUpdateInput,
@@ -14,6 +16,19 @@ import { apiClient } from "./axiosClient";
 export const ikkApi = {
   async list(): Promise<IkkRegion[]> {
     const res = await apiClient.get<ApiSuccessResponse<IkkRegion[]>>("/ikk");
+    return res.data.data;
+  },
+
+  async getSyncStatus(): Promise<IkkSyncStatus> {
+    const res = await apiClient.get<ApiSuccessResponse<IkkSyncStatus>>("/ikk/sync-status");
+    return res.data.data;
+  },
+
+  async updateSyncConfig(payload: IkkBpsConfigInput): Promise<IkkSyncStatus> {
+    const res = await apiClient.put<ApiSuccessResponse<IkkSyncStatus>>(
+      "/ikk/sync-config",
+      payload,
+    );
     return res.data.data;
   },
 

@@ -13,11 +13,11 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { IkkImportResult, IkkRegion, Material, Unit } from "@rab/shared-types";
+import type { IkkImportResult, IkkRegion, IkkSyncStatus, Material, Unit } from "@rab/shared-types";
 import { catalogApi } from "@/services/api/catalogApi";
 import { ikkApi } from "@/services/api/ikkApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
-import { formatCurrency } from "@/utils/formatters";
+import { formatCurrency, formatDateTime } from "@/utils/formatters";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { FormField } from "@/components/shared/FormField";
@@ -78,10 +78,12 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
 
   // BPS WebAPI Sync Modal
   const [syncOpen, setSyncOpen] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<IkkSyncStatus | null>(null);
   const [bpsApiKey, setBpsApiKey] = useState("");
   const [bpsDomain, setBpsDomain] = useState("0000");
   const [bpsVarId, setBpsVarId] = useState("");
   const [bpsYear, setBpsYear] = useState("2025");
+  const [bpsAutoSync, setBpsAutoSync] = useState(true);
   const [syncingBps, setSyncingBps] = useState(false);
 
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
@@ -90,12 +92,19 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
     setLoading(true);
     setError(null);
     try {
-      const [regionList, materialsRes] = await Promise.all([
+      const [regionList, materialsRes, statusRes] = await Promise.all([
         ikkApi.list(),
         catalogApi.listMaterials({ page: 1, limit: 100, isActive: "true" }),
+        ikkApi.getSyncStatus().catch(() => null),
       ]);
       setRegions(regionList);
       setMaterials(materialsRes.items);
+      if (statusRes) {
+        setSyncStatus(statusRes);
+        setBpsDomain(statusRes.domain || "0000");
+        setBpsVarId(statusRes.varId ? String(statusRes.varId) : "");
+        setBpsAutoSync(statusRes.hasApiKey ? statusRes.autoSyncEnabled : true);
+      }
 
       if (regionList.length > 0) {
         const defaultBase =
@@ -272,9 +281,10 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
 
   const handleSyncBps = async (e: React.FormEvent) => {
     e.preventDefault();
-    const varIdNum = Number(bpsVarId);
-    if (!Number.isInteger(varIdNum) || varIdNum <= 0) {
-      toast.error("Masukkan ID Variabel Tabel BPS yang valid (angka positif)");
+    const rawVarId = bpsVarId.trim();
+    const varIdNum = rawVarId ? Number(rawVarId) : undefined;
+    if (rawVarId && (!Number.isInteger(varIdNum) || (varIdNum ?? 0) <= 0)) {
+      toast.error("ID Variabel BPS harus berupa angka positif (atau kosongkan untuk deteksi otomatis)");
       return;
     }
     setSyncingBps(true);
@@ -283,16 +293,50 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
         apiKey: bpsApiKey.trim() || undefined,
         domain: bpsDomain.trim() || "0000",
         varId: varIdNum,
-        year: Number(bpsYear) || 2025,
+        year: bpsYear.trim() ? Number(bpsYear) : undefined,
         referenceCity: "Kota Surabaya",
+        autoSyncEnabled: bpsAutoSync,
+        saveConfig: true,
       });
       toast.success(
-        `Sinkronisasi BPS selesai: ${res.createdCount} baru, ${res.updatedCount} diperbarui`,
+        `Sinkronisasi BPS selesai (var ${res.varId ?? "-"}): ${res.createdCount} baru, ${res.updatedCount} diperbarui`,
       );
+      setBpsApiKey("");
       setSyncOpen(false);
       await loadData();
     } catch (err) {
       toast.error(extractApiErrorMessage(err, "Gagal menyinkronkan data dari WebAPI BPS"));
+    } finally {
+      setSyncingBps(false);
+    }
+  };
+
+  const handleSaveSyncConfigOnly = async () => {
+    const rawVarId = bpsVarId.trim();
+    const varIdNum = rawVarId ? Number(rawVarId) : undefined;
+    if (rawVarId && (!Number.isInteger(varIdNum) || (varIdNum ?? 0) <= 0)) {
+      toast.error("ID Variabel BPS harus berupa angka positif");
+      return;
+    }
+    setSyncingBps(true);
+    try {
+      const updated = await ikkApi.updateSyncConfig({
+        apiKey: bpsApiKey.trim() || undefined,
+        autoSyncEnabled: bpsAutoSync,
+        domain: bpsDomain.trim() || "0000",
+        varId: varIdNum,
+        referenceCity: "Kota Surabaya",
+      });
+      setSyncStatus(updated);
+      setBpsApiKey("");
+      toast.success(
+        updated.autoSyncEnabled
+          ? "Auto-sync harian WebAPI BPS (1x/24 jam) diaktifkan"
+          : "Pengaturan WebAPI BPS disimpan (auto-sync nonaktif)",
+      );
+      setSyncOpen(false);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, "Gagal menyimpan pengaturan WebAPI BPS"));
     } finally {
       setSyncingBps(false);
     }
@@ -519,6 +563,40 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
         </CardHeader>
 
         <CardContent className="pt-4 space-y-4">
+          {syncStatus && (
+            <div className="rounded-xl border border-slate-200/80 dark:border-border bg-slate-50/75 dark:bg-muted/25 px-3.5 py-2.5 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={syncStatus.autoSyncEnabled && syncStatus.hasApiKey ? "default" : "outline"}>
+                  {syncStatus.autoSyncEnabled && syncStatus.hasApiKey
+                    ? "Auto-Sync Harian Aktif (1x / 24 jam)"
+                    : "Sinkronisasi Otomatis Nonaktif"}
+                </Badge>
+                {syncStatus.hasApiKey && (
+                  <span className="text-muted-foreground">
+                    API Key: <strong className="font-mono text-foreground">{syncStatus.maskedApiKey}</strong>
+                  </span>
+                )}
+                {syncStatus.varId && (
+                  <span className="text-muted-foreground">
+                    • Var ID: <strong className="font-mono text-foreground">{syncStatus.varId}</strong>
+                  </span>
+                )}
+              </div>
+              <div className="text-muted-foreground">
+                {syncStatus.lastSyncedAt ? (
+                  <span>
+                    Terakhir sinkron:{" "}
+                    <strong className="text-foreground">
+                      {formatDateTime(syncStatus.lastSyncedAt)}
+                    </strong>
+                  </span>
+                ) : (
+                  <span>Belum pernah sinkron WebAPI BPS</span>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="relative">
               <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -782,17 +860,25 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
       <Modal
         open={syncOpen}
         onClose={() => setSyncOpen(false)}
-        title="Sinkronisasi WebAPI Resmi BPS"
-        description="Tarik data tabel dinamis IKK langsung dari portal webapi.bps.go.id menggunakan API Key Anda."
+        title="Sinkronisasi & Auto-Sync Harian WebAPI BPS"
+        description="Simpan API Key BPS Anda untuk deteksi otomatis ID Variabel IKK dan pembaruan berkala 1x sehari (aman jauh di bawah batas 10.000 request/hari)."
         maxWidthClassName="max-w-lg"
         footer={
           <ModalFooter className="px-0 py-0 border-0 bg-transparent">
             <Button type="button" variant="outline" onClick={() => setSyncOpen(false)}>
               Batal
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={syncingBps}
+              onClick={() => void handleSaveSyncConfigOnly()}
+            >
+              Simpan Pengaturan
+            </Button>
             <Button type="submit" form="ikk-bps-sync-form" disabled={syncingBps}>
               <RefreshCw className={`h-4 w-4 ${syncingBps ? "animate-spin" : ""}`} />
-              {syncingBps ? "Menyinkronkan..." : "Tarik Data BPS"}
+              {syncingBps ? "Menyinkronkan..." : "Simpan & Sinkron Sekarang"}
             </Button>
           </ModalFooter>
         }
@@ -801,11 +887,15 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
           <SectionCard
             badge="API"
             title="Parameter WebAPI BPS"
-            subtitle="Daftar akun gratis di webapi.bps.go.id untuk memperoleh API Key"
+            subtitle="Daftar gratis di webapi.bps.go.id untuk memperoleh API Key"
           >
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <FormField
-                label="API Key BPS (opsional jika BPS_WEB_API_KEY diset di server)"
+                label={
+                  syncStatus?.hasApiKey
+                    ? `API Key BPS Baru (tersimpan: ${syncStatus.maskedApiKey}, kosongkan untuk pakai yang tersimpan)`
+                    : "API Key BPS"
+                }
                 htmlFor="bps-key-input"
               >
                 <Input
@@ -813,7 +903,11 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
                   type="password"
                   value={bpsApiKey}
                   onChange={(e) => setBpsApiKey(e.target.value)}
-                  placeholder="Masukkan API Key dari webapi.bps.go.id"
+                  placeholder={
+                    syncStatus?.hasApiKey
+                      ? "Biarkan kosong untuk memakai API Key tersimpan"
+                      : "Tempel API Key dari webapi.bps.go.id"
+                  }
                 />
               </FormField>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -826,14 +920,17 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
                     required
                   />
                 </FormField>
-                <FormField label="ID Variabel IKK" htmlFor="bps-var-input" required>
+                <FormField
+                  label="ID Variabel IKK (Opsional)"
+                  htmlFor="bps-var-input"
+                  hint="Kosongkan agar dideteksi otomatis"
+                >
                   <Input
                     id="bps-var-input"
                     type="number"
                     value={bpsVarId}
                     onChange={(e) => setBpsVarId(e.target.value)}
-                    placeholder="Contoh: 2224"
-                    required
+                    placeholder="Otomatis"
                   />
                 </FormField>
                 <FormField label="Tahun" htmlFor="bps-year-input">
@@ -845,6 +942,30 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
                   />
                 </FormField>
               </div>
+
+              <label className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 dark:border-border bg-slate-50/75 dark:bg-muted/25 p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bpsAutoSync}
+                  onChange={(e) => setBpsAutoSync(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary"
+                />
+                <div className="text-xs space-y-0.5">
+                  <p className="font-semibold text-foreground">
+                    Aktifkan Auto-Sync Harian (1x setiap 24 jam)
+                  </p>
+                  <p className="text-muted-foreground">
+                    Sistem otomatis memeriksa pembaruan data IKK dari WebAPI BPS maksimal 1 kali per
+                    hari saat menu IKK dibuka (sisa waktu menggunakan cache Firestore).
+                  </p>
+                </div>
+              </label>
+
+              {syncStatus?.lastSyncError && (
+                <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
+                  Log sinkronisasi terakhir: {syncStatus.lastSyncError}
+                </div>
+              )}
             </div>
           </SectionCard>
         </form>

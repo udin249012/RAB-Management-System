@@ -4,21 +4,51 @@ import type {
   IkkBpsSyncResult,
   IkkImportResult,
   IkkRegion,
+  IkkSyncStatus,
 } from "@rab/shared-types";
 import type {
+  IkkBpsConfigInput,
   IkkBpsSyncInput,
   IkkRegionCreateInput,
   IkkRegionUpdateInput,
 } from "@rab/shared-validation";
 import { ikkRegionCreateSchema } from "@rab/shared-validation";
+import { FIRESTORE_COLLECTIONS } from "../../config/collections.js";
 import { loadEnvironment } from "../../config/environment.js";
+import { getFirestoreDb } from "../../config/firebase.js";
 import { activityLogService } from "../../services/activityLog.service.js";
 import { AppError } from "../../utils/AppError.js";
 import { IKK_VERIFIED_STARTER_REGIONS } from "./ikk.defaults.js";
 import { ikkRepository } from "./ikk.repository.js";
 
+const DAILY_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const BPS_FETCH_TIMEOUT_MS = 8000;
+
+interface IkkSyncMetaDoc {
+  savedApiKey?: string;
+  autoSyncEnabled?: boolean;
+  domain?: string;
+  varId?: number;
+  varLabel?: string;
+  referenceCity?: string;
+  referenceYear?: number;
+  lastSyncedAt?: string;
+  lastSyncSummary?: string;
+  lastSyncError?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
 function normalizeRegionKey(provinceName: string, regionName: string): string {
   return `${provinceName.trim().toLowerCase()}::${regionName.trim().toLowerCase()}`;
+}
+
+function maskApiKey(key?: string): string | undefined {
+  if (!key) return undefined;
+  const trimmed = key.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length <= 4) return "••••";
+  return `••••${trimmed.slice(-4)}`;
 }
 
 function getExcelCellText(cell: ExcelJS.Cell): string {
@@ -61,6 +91,99 @@ function parseExcelDecimal(cell: ExcelJS.Cell): number {
 }
 
 export class IkkService {
+  private inFlightDailySync: Promise<void> | null = null;
+
+  private async getSyncMeta(): Promise<IkkSyncMetaDoc> {
+    try {
+      const doc = await getFirestoreDb()
+        .collection(FIRESTORE_COLLECTIONS.COMPANY_SETTINGS)
+        .doc("ikk_sync_meta")
+        .get();
+      if (!doc.exists) return {};
+      return (doc.data() ?? {}) as IkkSyncMetaDoc;
+    } catch {
+      return {};
+    }
+  }
+
+  private async saveSyncMeta(patch: Partial<IkkSyncMetaDoc>): Promise<void> {
+    try {
+      const docRef = getFirestoreDb()
+        .collection(FIRESTORE_COLLECTIONS.COMPANY_SETTINGS)
+        .doc("ikk_sync_meta");
+      const current = await this.getSyncMeta();
+      await docRef.set({
+        ...current,
+        ...patch,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch {
+      // Ignore if test store does not initialize company_settings
+    }
+  }
+
+  private resolveEffectiveApiKey(
+    overrideKey: string | undefined,
+    meta: IkkSyncMetaDoc,
+  ): { apiKey?: string; source: IkkSyncStatus["apiKeySource"] } {
+    const envKey = loadEnvironment().BPS_WEB_API_KEY?.trim();
+    if (overrideKey?.trim()) {
+      return { apiKey: overrideKey.trim(), source: "SAVED" };
+    }
+    if (meta.savedApiKey?.trim()) {
+      return { apiKey: meta.savedApiKey.trim(), source: "SAVED" };
+    }
+    if (envKey) {
+      return { apiKey: envKey, source: "ENV" };
+    }
+    return { apiKey: undefined, source: "NONE" };
+  }
+
+  private async discoverIkkVariable(
+    apiKey: string,
+    domain: string,
+  ): Promise<{ varId: number; label: string }> {
+    const keywords = ["Kemahalan", "IKK"];
+
+    for (const kw of keywords) {
+      const url = `https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/${encodeURIComponent(domain)}/keyword/${encodeURIComponent(kw)}/key/${encodeURIComponent(apiKey)}/`;
+      const response = await fetch(url, { signal: AbortSignal.timeout(BPS_FETCH_TIMEOUT_MS) });
+      if (!response.ok) continue;
+
+      const json = (await response.json()) as {
+        status?: string;
+        data?: [unknown, Array<{ var_id?: number | string; title?: string }>] | unknown[];
+      };
+
+      const rows =
+        Array.isArray(json.data) && Array.isArray(json.data[1])
+          ? (json.data[1] as Array<{ var_id?: number | string; title?: string }>)
+          : [];
+
+      const candidates = rows
+        .map((item) => ({
+          varId: Number(item.var_id),
+          title: (item.title ?? "").replace(/<[^>]+>/g, "").trim(),
+        }))
+        .filter((item) => Number.isInteger(item.varId) && item.varId > 0 && item.title.length > 0);
+
+      if (candidates.length === 0) continue;
+
+      const best =
+        candidates.find((c) => c.title.toLowerCase().includes("indeks kemahalan konstruksi")) ??
+        candidates.find((c) => c.title.toLowerCase().includes("ikk")) ??
+        candidates[0]!;
+
+      return { varId: best.varId, label: best.title };
+    }
+
+    throw new AppError(
+      "ID Variabel IKK tidak ditemukan otomatis dari WebAPI BPS. Masukkan ID Variabel IKK secara manual.",
+      404,
+      "BPS_VARIABLE_NOT_FOUND",
+    );
+  }
+
   async ensureStarterRegions(actorUid = "system-ikk-seed"): Promise<void> {
     const existing = await ikkRepository.findAll();
     if (existing.length > 0) return;
@@ -81,9 +204,94 @@ export class IkkService {
     }
   }
 
+  private async maybeRunDailyAutoSync(): Promise<void> {
+    const meta = await this.getSyncMeta();
+    const { apiKey } = this.resolveEffectiveApiKey(undefined, meta);
+    if (!meta.autoSyncEnabled || !apiKey) return;
+
+    const lastTime = meta.lastSyncedAt ? Date.parse(meta.lastSyncedAt) : 0;
+    if (Number.isFinite(lastTime) && lastTime > 0 && Date.now() - lastTime < DAILY_SYNC_INTERVAL_MS) {
+      return;
+    }
+
+    if (!this.inFlightDailySync) {
+      this.inFlightDailySync = (async () => {
+        try {
+          await this.syncFromBpsWebApi(
+            {
+              apiKey,
+              domain: meta.domain || "0000",
+              varId: meta.varId,
+              referenceCity: meta.referenceCity || "Kota Surabaya",
+              autoSyncEnabled: true,
+              saveConfig: false,
+            },
+            { uid: "system-daily-sync", email: "system@rabsys" } as AdminUser,
+          );
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Gagal sinkronisasi harian BPS";
+          await this.saveSyncMeta({ lastSyncError: message });
+        } finally {
+          this.inFlightDailySync = null;
+        }
+      })();
+    }
+
+    await this.inFlightDailySync;
+  }
+
   async listRegions(): Promise<IkkRegion[]> {
     await this.ensureStarterRegions();
+    await this.maybeRunDailyAutoSync();
     return ikkRepository.findAll();
+  }
+
+  async getSyncStatus(): Promise<IkkSyncStatus> {
+    const meta = await this.getSyncMeta();
+    const { apiKey, source } = this.resolveEffectiveApiKey(undefined, meta);
+    const nextSyncAt =
+      meta.autoSyncEnabled && meta.lastSyncedAt
+        ? new Date(Date.parse(meta.lastSyncedAt) + DAILY_SYNC_INTERVAL_MS).toISOString()
+        : undefined;
+
+    return {
+      hasApiKey: Boolean(apiKey),
+      apiKeySource: source,
+      maskedApiKey: maskApiKey(apiKey),
+      autoSyncEnabled: Boolean(meta.autoSyncEnabled),
+      syncIntervalHours: 24,
+      domain: meta.domain || "0000",
+      varId: meta.varId,
+      varLabel: meta.varLabel,
+      referenceYear: meta.referenceYear,
+      lastSyncedAt: meta.lastSyncedAt,
+      nextSyncAt,
+      lastSyncSummary: meta.lastSyncSummary,
+      lastSyncError: meta.lastSyncError,
+    };
+  }
+
+  async updateSyncConfig(input: IkkBpsConfigInput, actor: AdminUser): Promise<IkkSyncStatus> {
+    const meta = await this.getSyncMeta();
+    const nextPatch: Partial<IkkSyncMetaDoc> = {
+      autoSyncEnabled: input.autoSyncEnabled,
+      domain: input.domain,
+      referenceCity: input.referenceCity,
+      updatedBy: actor.uid,
+    };
+    if (input.varId !== undefined) {
+      nextPatch.varId = input.varId;
+    }
+    if (input.clearSavedKey) {
+      nextPatch.savedApiKey = "";
+    } else if (input.apiKey?.trim()) {
+      nextPatch.savedApiKey = input.apiKey.trim();
+    } else if (meta.savedApiKey) {
+      nextPatch.savedApiKey = meta.savedApiKey;
+    }
+
+    await this.saveSyncMeta(nextPatch);
+    return this.getSyncStatus();
   }
 
   async createRegion(input: IkkRegionCreateInput, actor: AdminUser): Promise<IkkRegion> {
@@ -208,9 +416,13 @@ export class IkkService {
     const guideSheet = workbook.addWorksheet("Panduan Import IKK");
     guideSheet.columns = [{ header: "Panduan Import Data IKK BPS", width: 78 }];
     guideSheet.getRow(1).font = { bold: true, color: { argb: "FF0F2B5C" } };
-    guideSheet.addRow(["1. Isi kolom Provinsi, Kabupaten / Kota, dan Skor IKK sesuai tabel publikasi resmi BPS."]);
+    guideSheet.addRow([
+      "1. Isi kolom Provinsi, Kabupaten / Kota, dan Skor IKK sesuai tabel publikasi resmi BPS.",
+    ]);
     guideSheet.addRow(["2. Skor IKK mendukung pemisah titik (130.65) maupun koma (130,65)."]);
-    guideSheet.addRow(["3. Jika nama Provinsi + Kabupaten/Kota sudah ada di sistem, skor akan diperbarui otomatis."]);
+    guideSheet.addRow([
+      "3. Jika nama Provinsi + Kabupaten/Kota sudah ada di sistem, skor akan diperbarui otomatis.",
+    ]);
     guideSheet.addRow(["4. Simpan berkas sebagai .xlsx sebelum diunggah ke sistem."]);
 
     const buffer = await workbook.xlsx.writeBuffer();
@@ -301,11 +513,11 @@ export class IkkService {
 
   /**
    * Sinkronisasi langsung dengan WebAPI resmi BPS (webapi.bps.go.id).
-   * Membutuhkan API Key BPS yang valid pada env BPS_WEB_API_KEY atau input user.
+   * Mendukung deteksi otomatis ID Variabel IKK serta penyimpanan konfigurasi auto-sync harian.
    */
   async syncFromBpsWebApi(input: IkkBpsSyncInput, actor: AdminUser): Promise<IkkBpsSyncResult> {
-    const env = loadEnvironment();
-    const apiKey = input.apiKey?.trim() || env.BPS_WEB_API_KEY?.trim();
+    const meta = await this.getSyncMeta();
+    const { apiKey } = this.resolveEffectiveApiKey(input.apiKey, meta);
     if (!apiKey) {
       throw new AppError(
         "API Key WebAPI BPS belum dikonfigurasi. Daftar gratis di https://webapi.bps.go.id lalu masukkan API Key atau set variabel BPS_WEB_API_KEY.",
@@ -314,10 +526,20 @@ export class IkkService {
       );
     }
 
-    const baseUrl = `https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/${encodeURIComponent(input.domain)}/var/${input.varId}/key/${encodeURIComponent(apiKey)}/`;
+    const domain = input.domain || meta.domain || "0000";
+    let varId = input.varId ?? meta.varId;
+    let varLabel = meta.varLabel;
+
+    if (!varId) {
+      const discovered = await this.discoverIkkVariable(apiKey, domain);
+      varId = discovered.varId;
+      varLabel = discovered.label;
+    }
+
+    const baseUrl = `https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/${encodeURIComponent(domain)}/var/${varId}/key/${encodeURIComponent(apiKey)}/`;
     const maskedUrl = baseUrl.replace(encodeURIComponent(apiKey), "***");
 
-    const response = await fetch(baseUrl);
+    const response = await fetch(baseUrl, { signal: AbortSignal.timeout(BPS_FETCH_TIMEOUT_MS) });
     if (!response.ok) {
       throw new AppError(
         `Gagal menghubungi WebAPI BPS (HTTP ${response.status}). Periksa API Key dan ID Variabel BPS Anda.`,
@@ -328,7 +550,7 @@ export class IkkService {
 
     const payload = (await response.json()) as {
       status?: string;
-      "data-availability"?: string;
+      var?: Array<{ val?: number; label?: string }>;
       vervar?: Array<{ val: number; label: string }>;
       tahun?: Array<{ val: number; label: string }>;
       turvar?: Array<{ val: number; label: string }>;
@@ -341,6 +563,10 @@ export class IkkService {
         502,
         "BPS_INVALID_PAYLOAD",
       );
+    }
+
+    if (!varLabel && Array.isArray(payload.var) && payload.var[0]?.label) {
+      varLabel = payload.var[0].label.replace(/<[^>]+>/g, "").trim();
     }
 
     const years = Array.isArray(payload.tahun) ? payload.tahun : [];
@@ -364,12 +590,12 @@ export class IkkService {
 
       const keyCandidates = targetYearObj
         ? [
-            `${regionItem.val}${input.varId}${turvarCode}${targetYearObj.val}0`,
-            `${regionItem.val}${input.varId}${turvarCode}${targetYearObj.val}`,
+            `${regionItem.val}${varId}${turvarCode}${targetYearObj.val}0`,
+            `${regionItem.val}${varId}${turvarCode}${targetYearObj.val}`,
           ]
         : [];
       const fallbackKey = Object.keys(payload.datacontent).find((k) =>
-        k.startsWith(`${regionItem.val}${input.varId}`),
+        k.startsWith(`${regionItem.val}${varId}`),
       );
 
       let score: number | undefined;
@@ -379,7 +605,11 @@ export class IkkService {
           break;
         }
       }
-      if (score === undefined && fallbackKey && typeof payload.datacontent[fallbackKey] === "number") {
+      if (
+        score === undefined &&
+        fallbackKey &&
+        typeof payload.datacontent[fallbackKey] === "number"
+      ) {
         score = payload.datacontent[fallbackKey];
       }
 
@@ -416,13 +646,34 @@ export class IkkService {
       }
     }
 
+    const nowIso = new Date().toISOString();
+    const summaryText = `${createdCount} baru, ${updatedCount} diperbarui (tahun ${targetYear})`;
+    await this.saveSyncMeta({
+      ...(input.saveConfig !== false && input.apiKey?.trim()
+        ? { savedApiKey: input.apiKey.trim() }
+        : {}),
+      autoSyncEnabled:
+        input.autoSyncEnabled !== undefined
+          ? input.autoSyncEnabled
+          : Boolean(meta.autoSyncEnabled || input.saveConfig),
+      domain,
+      varId,
+      varLabel,
+      referenceCity: input.referenceCity,
+      referenceYear: targetYear,
+      lastSyncedAt: nowIso,
+      lastSyncSummary: summaryText,
+      lastSyncError: "",
+      updatedBy: actor.uid,
+    });
+
     await activityLogService.record({
       actorUid: actor.uid,
       actorEmail: actor.email,
       action: "IKK_BPS_SYNCED",
       entityType: "ikk_regions",
       entityId: "bps-webapi",
-      summary: `Sinkronisasi WebAPI BPS (var ${input.varId}): ${createdCount} baru, ${updatedCount} diperbarui`,
+      summary: `Sinkronisasi WebAPI BPS (var ${varId}): ${summaryText}`,
     });
 
     return {
@@ -430,6 +681,8 @@ export class IkkService {
       createdCount,
       updatedCount,
       referenceYear: targetYear,
+      varId,
+      varLabel,
       endpointUrl: maskedUrl,
     };
   }

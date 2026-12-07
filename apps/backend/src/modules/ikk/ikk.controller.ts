@@ -101,3 +101,29 @@ export async function syncIkkBpsController(
     next(error);
   }
 }
+
+export async function getIkkSyncStatusController(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const status = await ikkService.getSyncStatus();
+    sendSuccess(res, status);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateIkkSyncConfigController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const status = await ikkService.updateSyncConfig(req.body, req.adminUser!);
+    sendSuccess(res, status, 200, undefined, "Pengaturan auto-sync BPS berhasil disimpan");
+  } catch (error) {
+    next(error);
+  }
+}
