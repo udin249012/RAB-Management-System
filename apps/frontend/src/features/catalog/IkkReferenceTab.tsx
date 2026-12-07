@@ -82,7 +82,7 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
   const [bpsApiKey, setBpsApiKey] = useState("");
   const [bpsDomain, setBpsDomain] = useState("0000");
   const [bpsVarId, setBpsVarId] = useState("");
-  const [bpsYear, setBpsYear] = useState("2025");
+  const [bpsYear, setBpsYear] = useState("");
   const [bpsAutoSync, setBpsAutoSync] = useState(true);
   const [syncingBps, setSyncingBps] = useState(false);
 
@@ -934,12 +934,17 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
                     placeholder="Otomatis"
                   />
                 </FormField>
-                <FormField label="Tahun" htmlFor="bps-year-input">
+                <FormField
+                  label="Tahun (Opsional)"
+                  htmlFor="bps-year-input"
+                  hint="Kosongkan = tahun terbaru BPS"
+                >
                   <Input
                     id="bps-year-input"
                     type="number"
                     value={bpsYear}
                     onChange={(e) => setBpsYear(e.target.value)}
+                    placeholder="Terbaru"
                   />
                 </FormField>
               </div>
