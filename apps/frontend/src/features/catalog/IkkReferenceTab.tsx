@@ -862,9 +862,9 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
         onClose={() => setSyncOpen(false)}
         title="Sinkronisasi & Auto-Sync Harian WebAPI BPS"
         description="Simpan API Key BPS Anda untuk deteksi otomatis ID Variabel IKK dan pembaruan berkala 1x sehari (aman jauh di bawah batas 10.000 request/hari)."
-        maxWidthClassName="max-w-lg"
+        maxWidthClassName="max-w-xl"
         footer={
-          <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+          <ModalFooter className="px-0 py-0 border-0 bg-transparent flex-wrap justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => setSyncOpen(false)}>
               Batal
             </Button>
@@ -878,7 +878,7 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
             </Button>
             <Button type="submit" form="ikk-bps-sync-form" disabled={syncingBps}>
               <RefreshCw className={`h-4 w-4 ${syncingBps ? "animate-spin" : ""}`} />
-              {syncingBps ? "Menyinkronkan..." : "Simpan & Sinkron Sekarang"}
+              {syncingBps ? "Menyinkronkan..." : "Simpan & Sinkronkan"}
             </Button>
           </ModalFooter>
         }
