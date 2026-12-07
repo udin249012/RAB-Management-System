@@ -27,7 +27,6 @@ const environmentSchema = z.object({
   FIREBASE_AUTH_EMULATOR_HOST: z.string().default("127.0.0.1:9099"),
   FIREBASE_STORAGE_EMULATOR_HOST: z.string().default("127.0.0.1:9199"),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
-  BPS_WEB_API_KEY: z.string().optional(),
 });
 
 export type AppEnvironment = z.infer<typeof environmentSchema>;

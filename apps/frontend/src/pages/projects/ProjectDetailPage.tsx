@@ -2,7 +2,6 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
-  ArrowRightLeft,
   Calendar,
   CheckCircle2,
   Coins,
@@ -25,7 +24,6 @@ import {
   RabItemMode,
   RabStatus,
   StorageProvider,
-  type IkkRegion,
   type Material,
   type MaterialCategory,
   type ProjectDetail,
@@ -38,7 +36,6 @@ import { projectsApi } from "@/services/api/projectsApi";
 import { filesApi } from "@/services/api/filesApi";
 import { rabApi } from "@/services/api/rabApi";
 import { catalogApi } from "@/services/api/catalogApi";
-import { ikkApi } from "@/services/api/ikkApi";
 import { reportsApi } from "@/services/api/reportsApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
@@ -106,13 +103,6 @@ export function ProjectDetailPage() {
   const [editPriceInput, setEditPriceInput] = useState<string>("");
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Regional IKK Simulation
-  const [ikkRegions, setIkkRegions] = useState<IkkRegion[]>([]);
-  const [simBaseIkkId, setSimBaseIkkId] = useState("");
-  const [simTargetIkkId, setSimTargetIkkId] = useState("");
-  const [applyIkkConfirmOpen, setApplyIkkConfirmOpen] = useState(false);
-  const [applyingIkk, setApplyingIkk] = useState(false);
-
   // Modal: Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<RabItem | null>(null);
   const [deletingItem, setDeletingItem] = useState(false);
@@ -170,56 +160,23 @@ export function ProjectDetailPage() {
     [groupByDivision, filteredProjectItems],
   );
 
-  const simBaseIkk = useMemo(
-    () => ikkRegions.find((r) => r.id === simBaseIkkId) ?? ikkRegions[0],
-    [ikkRegions, simBaseIkkId],
-  );
-  const simTargetIkk = useMemo(
-    () => ikkRegions.find((r) => r.id === simTargetIkkId) ?? ikkRegions[0],
-    [ikkRegions, simTargetIkkId],
-  );
-  const simMultiplier = useMemo(() => {
-    if (!simBaseIkk || !simTargetIkk || simBaseIkk.ikkScore <= 0) return 1;
-    return simTargetIkk.ikkScore / simBaseIkk.ikkScore;
-  }, [simBaseIkk, simTargetIkk]);
-  const simProjectedTotal = useMemo(
-    () => Math.round(grandTotalCost * simMultiplier),
-    [grandTotalCost, simMultiplier],
-  );
-
   const fetchDetail = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     setError(null);
     try {
-      const [projectDetail, rabListRes, matsRes, unitsRes, catsRes, ikkList] = await Promise.all([
+      const [projectDetail, rabListRes, matsRes, unitsRes, catsRes] = await Promise.all([
         projectsApi.getById(id),
         rabApi.list({ projectId: id, limit: 100 }),
         catalogApi.listMaterials({ limit: 100 }),
         catalogApi.listUnits(),
         catalogApi.listMaterialCategories(),
-        ikkApi.list().catch(() => [] as IkkRegion[]),
       ]);
 
       setProject(projectDetail);
       setMaterials(matsRes.items);
       setUnits(unitsRes);
       setCategories(catsRes);
-      setIkkRegions(ikkList);
-      if (ikkList.length > 0) {
-        const base = ikkList.find((r) => r.ikkScore === 100) ?? ikkList[0]!;
-        const locLower = projectDetail.location.toLowerCase();
-        const locationMatched = ikkList.find(
-          (r) =>
-            locLower.includes(r.regionName.toLowerCase().replace(/^kota |^kab\. /i, "")) ||
-            locLower.includes(r.provinceName.toLowerCase()),
-        );
-        const target = locationMatched ?? base;
-        setSimBaseIkkId((prev) => (prev && ikkList.some((r) => r.id === prev) ? prev : base.id));
-        setSimTargetIkkId((prev) =>
-          prev && ikkList.some((r) => r.id === prev) ? prev : target.id,
-        );
-      }
 
       if (rabListRes.items.length > 0) {
         const activeDocs = rabListRes.items.filter(
@@ -568,36 +525,6 @@ export function ProjectDetailPage() {
       toast.error(extractApiErrorMessage(err, "Gagal memperbarui item anggaran"));
     } finally {
       setSavingEdit(false);
-    }
-  };
-
-  const handleApplyIkkFactor = async () => {
-    if (!rabDoc || !simTargetIkk || simMultiplier === 1) return;
-    setApplyingIkk(true);
-    try {
-      const scaledItems = rabDoc.items.map((it, idx) => ({
-        sectionName: it.sectionName,
-        order: idx + 1,
-        mode: it.mode,
-        workItemId: it.workItemId,
-        ahspId: it.ahspId,
-        name: it.name,
-        volume: it.volume,
-        unitSnapshot: it.unitSnapshot,
-        unitPriceSnapshot:
-          it.mode === RabItemMode.MANUAL
-            ? Math.max(1, Math.round(it.unitPriceSnapshot * simMultiplier))
-            : it.unitPriceSnapshot,
-      }));
-      await persistProjectItems(scaledItems);
-      toast.success(
-        `Harga satuan item disesuaikan dengan IKK ${simTargetIkk.regionName} (${simMultiplier.toFixed(4)}x)`,
-      );
-      setApplyIkkConfirmOpen(false);
-    } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal menerapkan faktor IKK ke RAB"));
-    } finally {
-      setApplyingIkk(false);
     }
   };
 
@@ -1009,80 +936,6 @@ export function ProjectDetailPage() {
                         </div>
                       );
                     })}
-                  </div>
-                </div>
-              )}
-
-              {/* Regional IKK Projection Card */}
-              {ikkRegions.length > 0 && projectItems.length > 0 && (
-                <div className="rounded-xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/25 p-4 space-y-3">
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-0.5">
-                      <p className="text-xs font-semibold text-[#0f2b5c] dark:text-blue-200 flex items-center gap-1.5">
-                        <ArrowRightLeft className="h-3.5 w-3.5" />
-                        Simulasi Penyesuaian Indeks Kemahalan Konstruksi (IKK) Wilayah
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        Bandingkan estimasi RAB saat ini dengan faktor IKK lokasi proyek lain (tidak
-                        mengubah nominal tersimpan kecuali Anda menekan tombol Terapkan).
-                      </p>
-                    </div>
-                    <Link
-                      to="/catalog?tab=ikk"
-                      className="text-xs font-medium text-primary hover:underline shrink-0"
-                    >
-                      Kelola Referensi IKK →
-                    </Link>
-                  </div>
-
-                  <div className="grid gap-3 md:grid-cols-3 items-end">
-                    <FormField label="Wilayah Basis Katalog" htmlFor="rab-ikk-base">
-                      <Select
-                        id="rab-ikk-base"
-                        value={simBaseIkk?.id ?? ""}
-                        onChange={(e) => setSimBaseIkkId(e.target.value)}
-                      >
-                        {ikkRegions.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.regionName} ({r.ikkScore.toFixed(2)})
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-
-                    <FormField label="Lokasi Proyek Tujuan" htmlFor="rab-ikk-target">
-                      <Select
-                        id="rab-ikk-target"
-                        value={simTargetIkk?.id ?? ""}
-                        onChange={(e) => setSimTargetIkkId(e.target.value)}
-                      >
-                        {ikkRegions.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.provinceName} — {r.regionName} ({r.ikkScore.toFixed(2)})
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-
-                    <div className="rounded-lg border bg-background px-3 py-2 flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[11px] text-muted-foreground">
-                          Proyeksi ({simMultiplier.toFixed(4)}x)
-                        </p>
-                        <p className="text-sm font-bold text-primary font-mono truncate">
-                          {formatCurrency(simProjectedTotal)}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={simMultiplier === 1 || applyingIkk}
-                        onClick={() => setApplyIkkConfirmOpen(true)}
-                      >
-                        Terapkan
-                      </Button>
-                    </div>
                   </div>
                 </div>
               )}
@@ -1623,20 +1476,6 @@ export function ProjectDetailPage() {
         title="Hapus Item dari RAB"
         description={`Apakah Anda yakin ingin menghapus item "${deleteTarget?.name ?? ""}" dari RAB ini?`}
         confirmLabel="Hapus Item"
-      />
-
-      <ConfirmDialog
-        open={applyIkkConfirmOpen}
-        onClose={() => setApplyIkkConfirmOpen(false)}
-        onConfirm={handleApplyIkkFactor}
-        loading={applyingIkk}
-        title="Terapkan Faktor IKK Wilayah"
-        description={
-          simTargetIkk
-            ? `Seluruh harga satuan item manual pada RAB ini akan disesuaikan dengan faktor pengali ${simMultiplier.toFixed(4)}x (${simTargetIkk.regionName}). Total RAB baru diperkirakan sekitar ${formatCurrency(simProjectedTotal)}. Lanjutkan?`
-            : ""
-        }
-        confirmLabel="Terapkan Penyesuaian"
       />
 
       <datalist id="rab-division-presets">

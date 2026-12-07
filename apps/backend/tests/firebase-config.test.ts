@@ -22,11 +22,10 @@ describe("Firebase & Storage foundation config", () => {
     expect(normalizePrivateKey(undefined)).toBeUndefined();
   });
 
-  it("defines all 17 required Firestore collections", () => {
+  it("defines all 16 required Firestore collections", () => {
     const collections = Object.values(FIRESTORE_COLLECTIONS);
-    expect(collections).toHaveLength(17);
+    expect(collections).toHaveLength(16);
     expect(collections).toContain("admins");
-    expect(collections).toContain("ikk_regions");
     expect(collections).toContain("rab_documents");
     expect(collections).toContain("rab_items");
     expect(collections).toContain("budget_realizations");
