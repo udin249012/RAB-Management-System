@@ -6,3 +6,4 @@ export * from "./rab.js";
 export * from "./monitoring.js";
 export * from "./reports.js";
 export * from "./settings.js";
+export * from "./ikk.js";

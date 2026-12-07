@@ -22,6 +22,7 @@ import { monitoringRouter, realizationsRouter } from "./modules/monitoring/monit
 import { reportsRouter } from "./modules/reports/reports.routes.js";
 import { settingsRouter } from "./modules/settings/settings.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
+import { ikkRouter } from "./modules/ikk/ikk.routes.js";
 
 export function createApp(): Express {
   const env = loadEnvironment();
@@ -95,6 +96,7 @@ export function createApp(): Express {
   app.use("/api/v1/reports", reportsRouter);
   app.use("/api/v1/settings", settingsRouter);
   app.use("/api/v1/users", usersRouter);
+  app.use("/api/v1/ikk", ikkRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

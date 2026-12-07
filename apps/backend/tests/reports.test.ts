@@ -250,7 +250,15 @@ describe("Reports & Export PDF/Excel API", () => {
     expect(singleRabBuffer.subarray(0, 4).toString()).toBe("%PDF");
     expect(singleRabBuffer.byteLength).toBeGreaterThan(2000);
     const pdfStreamText = extractPdfTextTokens(singleRabBuffer).replace(/\s+/g, " ");
+    const pdfCompact = Array.from(
+      pdfStreamText.matchAll(/\[([^\]]+)\]\s*TJ/g),
+      (m) => m[1]!.replace(/\s+-?\d+(?=\s|$)/g, ""),
+    )
+      .join(" ")
+      .replace(/\s+/g, "");
+    expect(pdfCompact).toContain("DIVISI1:PERKERASAN");
     expect(pdfStreamText).toContain("Aspal Hotmix");
+    expect(pdfCompact).toContain("SubtotalPerkerasan");
     expect(pdfStreamText).toContain("127.650.000");
 
     const singleRabExcel = await request(app)
@@ -267,8 +275,16 @@ describe("Reports & Export PDF/Excel API", () => {
     const sheet = wb.worksheets[0];
     expect(sheet).toBeDefined();
     expect(sheet?.getCell("A3").value).toBe("RENCANA ANGGARAN BIAYA (RAB)");
-    expect(sheet?.getCell("C9").value).toBe("Aspal Hotmix");
-    expect(sheet?.getCell("F9").numFmt).toBe('"Rp "#,##0');
-    expect(sheet?.getCell("G9").value).toEqual({ formula: "D9*F9", result: 100000000 });
+    expect(sheet?.getCell("A9").value).toBe("DIVISI 1: PERKERASAN (1 item)");
+    expect(sheet?.getCell("C10").value).toBe("Aspal Hotmix");
+    expect(sheet?.getCell("F10").numFmt).toBe('"Rp "#,##0');
+    expect(sheet?.getCell("G10").value).toEqual({ formula: "D10*F10", result: 100000000 });
+    expect(sheet?.getCell("C11").value).toBe("Subtotal Perkerasan");
+    expect(sheet?.getCell("G11").value).toEqual({ formula: "SUM(G10:G10)", result: 100000000 });
+
+    const recapSheet = wb.getWorksheet("Rekapitulasi Divisi");
+    expect(recapSheet).toBeDefined();
+    expect(recapSheet?.getCell("B4").value).toBe("Perkerasan");
+    expect(recapSheet?.getCell("D4").value).toBe(100000000);
   });
 });

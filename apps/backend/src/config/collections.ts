@@ -7,6 +7,7 @@ export const FIRESTORE_COLLECTIONS = {
   WORK_ITEMS: "work_items",
   UNITS: "units",
   REGIONAL_PRICES: "regional_prices",
+  IKK_REGIONS: "ikk_regions",
   AHSP: "ahsp",
   AHSP_COMPONENTS: "ahsp_components",
   RAB_DOCUMENTS: "rab_documents",

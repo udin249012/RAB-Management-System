@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
+  ArrowRightLeft,
   Calendar,
   CheckCircle2,
   Coins,
   Download,
   FileSpreadsheet,
   FileText,
+  Layers,
   MapPin,
   Package,
   Pencil,
@@ -23,6 +25,7 @@ import {
   RabItemMode,
   RabStatus,
   StorageProvider,
+  type IkkRegion,
   type Material,
   type MaterialCategory,
   type ProjectDetail,
@@ -35,6 +38,7 @@ import { projectsApi } from "@/services/api/projectsApi";
 import { filesApi } from "@/services/api/filesApi";
 import { rabApi } from "@/services/api/rabApi";
 import { catalogApi } from "@/services/api/catalogApi";
+import { ikkApi } from "@/services/api/ikkApi";
 import { reportsApi } from "@/services/api/reportsApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
@@ -54,6 +58,16 @@ import { Modal, ModalFooter } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { PROJECT_STATUS_LABELS, PROJECT_STATUS_VARIANTS } from "@/features/projects/labels";
 
+const RAB_DIVISION_PRESETS = [
+  "I. Pekerjaan Persiapan & Umum",
+  "II. Pekerjaan Sipil & Struktur",
+  "III. Material & Bahan Konstruksi",
+  "IV. Mekanikal, Elektrikal & Jaringan IT",
+  "V. Peralatan, Furnitur & Perlengkapan",
+  "VI. Tenaga Kerja & Jasa Pemasangan",
+  "VII. Sewa Alat & Operasional",
+];
+
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [project, setProject] = useState<ProjectDetail | null>(null);
@@ -71,6 +85,7 @@ export function ProjectDetailPage() {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [materialSearch, setMaterialSearch] = useState("");
   const [selectedMaterialId, setSelectedMaterialId] = useState("");
+  const [addDivisionInput, setAddDivisionInput] = useState("");
   const [volumeInput, setVolumeInput] = useState<number | string>(1);
   const [notesInput, setNotesInput] = useState("");
   const [savingItem, setSavingItem] = useState(false);
@@ -78,17 +93,25 @@ export function ProjectDetailPage() {
   // Modal: Add Manual Cost / Custom Item
   const [manualModalOpen, setManualModalOpen] = useState(false);
   const [manualName, setManualName] = useState("");
-  const [manualCategory, setManualCategory] = useState("Biaya Operasional & Jasa");
+  const [manualCategory, setManualCategory] = useState("VII. Sewa Alat & Operasional");
   const [manualUnit, setManualUnit] = useState("Paket");
   const [manualPrice, setManualPrice] = useState<string>("");
   const [manualVolume, setManualVolume] = useState<number | string>(1);
   const [savingManual, setSavingManual] = useState(false);
 
-  // Modal: Edit Material Volume & Price
+  // Modal: Edit Material Volume, Price & Division
   const [editTarget, setEditTarget] = useState<RabItem | null>(null);
+  const [editDivisionInput, setEditDivisionInput] = useState("");
   const [editVolumeInput, setEditVolumeInput] = useState<number | string>(1);
   const [editPriceInput, setEditPriceInput] = useState<string>("");
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Regional IKK Simulation
+  const [ikkRegions, setIkkRegions] = useState<IkkRegion[]>([]);
+  const [simBaseIkkId, setSimBaseIkkId] = useState("");
+  const [simTargetIkkId, setSimTargetIkkId] = useState("");
+  const [applyIkkConfirmOpen, setApplyIkkConfirmOpen] = useState(false);
+  const [applyingIkk, setApplyingIkk] = useState(false);
 
   // Modal: Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<RabItem | null>(null);
@@ -118,23 +141,85 @@ export function ProjectDetailPage() {
     );
   }, [projectItems, tableSearch]);
 
+  const groupByDivision = useCallback((items: RabItem[]) => {
+    const groups = new Map<string, { divisionName: string; items: RabItem[]; subtotal: number }>();
+    for (const item of items) {
+      const key = (item.sectionName || "Umum & Lainnya").trim() || "Umum & Lainnya";
+      const existing = groups.get(key);
+      if (existing) {
+        existing.items.push(item);
+        existing.subtotal += item.subtotal || 0;
+      } else {
+        groups.set(key, {
+          divisionName: key,
+          items: [item],
+          subtotal: item.subtotal || 0,
+        });
+      }
+    }
+    return Array.from(groups.values());
+  }, []);
+
+  const divisionSummary = useMemo(
+    () => groupByDivision(projectItems),
+    [groupByDivision, projectItems],
+  );
+
+  const groupedFilteredItems = useMemo(
+    () => groupByDivision(filteredProjectItems),
+    [groupByDivision, filteredProjectItems],
+  );
+
+  const simBaseIkk = useMemo(
+    () => ikkRegions.find((r) => r.id === simBaseIkkId) ?? ikkRegions[0],
+    [ikkRegions, simBaseIkkId],
+  );
+  const simTargetIkk = useMemo(
+    () => ikkRegions.find((r) => r.id === simTargetIkkId) ?? ikkRegions[0],
+    [ikkRegions, simTargetIkkId],
+  );
+  const simMultiplier = useMemo(() => {
+    if (!simBaseIkk || !simTargetIkk || simBaseIkk.ikkScore <= 0) return 1;
+    return simTargetIkk.ikkScore / simBaseIkk.ikkScore;
+  }, [simBaseIkk, simTargetIkk]);
+  const simProjectedTotal = useMemo(
+    () => Math.round(grandTotalCost * simMultiplier),
+    [grandTotalCost, simMultiplier],
+  );
+
   const fetchDetail = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     setError(null);
     try {
-      const [projectDetail, rabListRes, matsRes, unitsRes, catsRes] = await Promise.all([
+      const [projectDetail, rabListRes, matsRes, unitsRes, catsRes, ikkList] = await Promise.all([
         projectsApi.getById(id),
         rabApi.list({ projectId: id, limit: 100 }),
         catalogApi.listMaterials({ limit: 100 }),
         catalogApi.listUnits(),
         catalogApi.listMaterialCategories(),
+        ikkApi.list().catch(() => [] as IkkRegion[]),
       ]);
 
       setProject(projectDetail);
       setMaterials(matsRes.items);
       setUnits(unitsRes);
       setCategories(catsRes);
+      setIkkRegions(ikkList);
+      if (ikkList.length > 0) {
+        const base = ikkList.find((r) => r.ikkScore === 100) ?? ikkList[0]!;
+        const locLower = projectDetail.location.toLowerCase();
+        const locationMatched = ikkList.find(
+          (r) =>
+            locLower.includes(r.regionName.toLowerCase().replace(/^kota |^kab\. /i, "")) ||
+            locLower.includes(r.provinceName.toLowerCase()),
+        );
+        const target = locationMatched ?? base;
+        setSimBaseIkkId((prev) => (prev && ikkList.some((r) => r.id === prev) ? prev : base.id));
+        setSimTargetIkkId((prev) =>
+          prev && ikkList.some((r) => r.id === prev) ? prev : target.id,
+        );
+      }
 
       if (rabListRes.items.length > 0) {
         const activeDocs = rabListRes.items.filter(
@@ -364,7 +449,7 @@ export function ProjectDetailPage() {
       await persistProjectItems([
         ...existingItems,
         {
-          sectionName: selectedCategoryName,
+          sectionName: addDivisionInput.trim() || selectedCategoryName,
           order: existingItems.length + 1,
           mode: RabItemMode.MANUAL,
           name: itemTitle,
@@ -377,6 +462,7 @@ export function ProjectDetailPage() {
       toast.success(`"${selectedMaterial.name}" ditambahkan & total anggaran diperbarui`);
       setAddModalOpen(false);
       setSelectedMaterialId("");
+      setAddDivisionInput("");
       setVolumeInput(1);
       setNotesInput("");
     } catch (err) {
@@ -435,14 +521,15 @@ export function ProjectDetailPage() {
     }
   };
 
-  // Open Edit Volume / Price Modal
+  // Open Edit Volume / Price / Division Modal
   const openEditModal = (item: RabItem) => {
     setEditTarget(item);
+    setEditDivisionInput(item.sectionName || "Umum & Lainnya");
     setEditVolumeInput(item.volume);
     setEditPriceInput(String(item.unitPriceSnapshot));
   };
 
-  // Save Edited Volume & Price
+  // Save Edited Volume, Price & Division
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rabDoc || !editTarget) return;
@@ -461,7 +548,8 @@ export function ProjectDetailPage() {
     setSavingEdit(true);
     try {
       const updatedItems = rabDoc.items.map((it, idx) => ({
-        sectionName: it.sectionName,
+        sectionName:
+          it.id === editTarget.id ? editDivisionInput.trim() || it.sectionName : it.sectionName,
         order: idx + 1,
         mode: it.mode,
         workItemId: it.workItemId,
@@ -480,6 +568,36 @@ export function ProjectDetailPage() {
       toast.error(extractApiErrorMessage(err, "Gagal memperbarui item anggaran"));
     } finally {
       setSavingEdit(false);
+    }
+  };
+
+  const handleApplyIkkFactor = async () => {
+    if (!rabDoc || !simTargetIkk || simMultiplier === 1) return;
+    setApplyingIkk(true);
+    try {
+      const scaledItems = rabDoc.items.map((it, idx) => ({
+        sectionName: it.sectionName,
+        order: idx + 1,
+        mode: it.mode,
+        workItemId: it.workItemId,
+        ahspId: it.ahspId,
+        name: it.name,
+        volume: it.volume,
+        unitSnapshot: it.unitSnapshot,
+        unitPriceSnapshot:
+          it.mode === RabItemMode.MANUAL
+            ? Math.max(1, Math.round(it.unitPriceSnapshot * simMultiplier))
+            : it.unitPriceSnapshot,
+      }));
+      await persistProjectItems(scaledItems);
+      toast.success(
+        `Harga satuan item disesuaikan dengan IKK ${simTargetIkk.regionName} (${simMultiplier.toFixed(4)}x)`,
+      );
+      setApplyIkkConfirmOpen(false);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, "Gagal menerapkan faktor IKK ke RAB"));
+    } finally {
+      setApplyingIkk(false);
     }
   };
 
@@ -619,12 +737,13 @@ export function ProjectDetailPage() {
               <Wallet className="h-4 w-4 text-primary" />
               <span>Input Biaya Manual</span>
             </Button>
-            <Button
+              <Button
               type="button"
               size="sm"
               onClick={() => {
                 setAddModalOpen(true);
                 setSelectedMaterialId(materials[0]?.id ?? "");
+                setAddDivisionInput("");
                 setVolumeInput(1);
                 setNotesInput("");
               }}
@@ -745,59 +864,92 @@ export function ProjectDetailPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/40 bg-background">
-                    {filteredProjectItems.length === 0 ? (
+                    {groupedFilteredItems.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="py-8 text-center text-xs text-muted-foreground">
                           Tidak ada item yang cocok dengan pencarian "{tableSearch}".
                         </td>
                       </tr>
                     ) : (
-                      filteredProjectItems.map((item, index) => (
-                        <tr key={item.id} className="hover:bg-muted/30 transition-colors">
-                          <td className="py-3 px-4 text-muted-foreground text-xs">{index + 1}</td>
-                          <td className="py-3 px-4 font-medium">
-                            <div>
-                              <span>{item.name}</span>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 text-xs">
-                            <Badge variant="outline">{item.sectionName}</Badge>
-                          </td>
-                          <td className="py-3 px-4 text-center text-xs font-mono">
-                            {item.unitSnapshot}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono text-xs">
-                            {formatCurrency(item.unitPriceSnapshot)}
-                          </td>
-                          <td className="py-3 px-4 text-right font-semibold">
-                            {item.volume.toLocaleString("id-ID")}
-                          </td>
-                          <td className="py-3 px-4 text-right font-bold text-primary">
-                            {formatCurrency(item.subtotal)}
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Ubah kuantitas ${item.name}`}
-                                onClick={() => openEditModal(item)}
-                              >
-                                <Pencil className="h-4 w-4 text-muted-foreground hover:text-foreground" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Hapus ${item.name}`}
-                                onClick={() => setDeleteTarget(item)}
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                              </Button>
-                            </div>
-                          </td>
-                        </tr>
+                      groupedFilteredItems.map((group, groupIdx) => (
+                        <Fragment key={group.divisionName}>
+                          <tr className="bg-blue-50/75 dark:bg-blue-950/35 border-y border-blue-200/70 dark:border-blue-900/60">
+                            <td colSpan={6} className="py-2.5 px-4">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Layers className="h-3.5 w-3.5 text-primary" />
+                                <span className="text-xs font-bold uppercase tracking-wide text-[#0f2b5c] dark:text-blue-200">
+                                  Divisi {groupIdx + 1}: {group.divisionName}
+                                </span>
+                                <Badge variant="outline" className="text-[10px] bg-white/80 dark:bg-background/60">
+                                  {group.items.length} item
+                                </Badge>
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-4 text-right font-mono text-xs font-bold text-[#0f2b5c] dark:text-blue-200">
+                              {formatCurrency(group.subtotal)}
+                            </td>
+                            <td />
+                          </tr>
+                          {group.items.map((item, idx) => (
+                            <tr key={item.id} className="hover:bg-muted/30 transition-colors">
+                              <td className="py-3 px-4 text-muted-foreground text-xs">{idx + 1}</td>
+                              <td className="py-3 px-4 font-medium">
+                                <div>
+                                  <span>{item.name}</span>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-xs">
+                                <Badge variant="outline">{item.sectionName}</Badge>
+                              </td>
+                              <td className="py-3 px-4 text-center text-xs font-mono">
+                                {item.unitSnapshot}
+                              </td>
+                              <td className="py-3 px-4 text-right font-mono text-xs">
+                                {formatCurrency(item.unitPriceSnapshot)}
+                              </td>
+                              <td className="py-3 px-4 text-right font-semibold">
+                                {item.volume.toLocaleString("id-ID")}
+                              </td>
+                              <td className="py-3 px-4 text-right font-bold text-primary">
+                                {formatCurrency(item.subtotal)}
+                              </td>
+                              <td className="py-3 px-4 text-center">
+                                <div className="flex items-center justify-center gap-1">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Ubah kuantitas ${item.name}`}
+                                    onClick={() => openEditModal(item)}
+                                  >
+                                    <Pencil className="h-4 w-4 text-muted-foreground hover:text-foreground" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Hapus ${item.name}`}
+                                    onClick={() => setDeleteTarget(item)}
+                                  >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                          <tr className="bg-slate-50/90 dark:bg-muted/20">
+                            <td
+                              colSpan={6}
+                              className="py-2 px-4 text-right text-xs font-semibold text-muted-foreground"
+                            >
+                              Subtotal {group.divisionName}:
+                            </td>
+                            <td className="py-2 px-4 text-right text-xs font-bold font-mono text-primary">
+                              {formatCurrency(group.subtotal)}
+                            </td>
+                            <td />
+                          </tr>
+                        </Fragment>
                       ))
                     )}
                   </tbody>
@@ -814,6 +966,126 @@ export function ProjectDetailPage() {
                   </tfoot>
                 </table>
               </div>
+
+              {/* Division Breakdown Summary */}
+              {divisionSummary.length > 0 && (
+                <div className="rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/20 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Rekapitulasi Anggaran per Divisi / Kelompok
+                    </h4>
+                    <span className="text-xs text-muted-foreground">
+                      {divisionSummary.length} kelompok
+                    </span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {divisionSummary.map((div) => {
+                      const pct = grandTotalCost > 0 ? (div.subtotal / grandTotalCost) * 100 : 0;
+                      return (
+                        <div
+                          key={div.divisionName}
+                          className="rounded-lg border bg-background p-3 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold truncate" title={div.divisionName}>
+                              {div.divisionName}
+                            </span>
+                            <span className="font-mono text-muted-foreground shrink-0">
+                              {pct.toFixed(1)}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-muted overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-primary transition-all"
+                              style={{ width: `${Math.min(100, Math.max(2, pct))}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                            <span>{div.items.length} item</span>
+                            <span className="font-mono font-semibold text-foreground">
+                              {formatCurrency(div.subtotal)}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Regional IKK Projection Card */}
+              {ikkRegions.length > 0 && projectItems.length > 0 && (
+                <div className="rounded-xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/25 p-4 space-y-3">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-0.5">
+                      <p className="text-xs font-semibold text-[#0f2b5c] dark:text-blue-200 flex items-center gap-1.5">
+                        <ArrowRightLeft className="h-3.5 w-3.5" />
+                        Simulasi Penyesuaian Indeks Kemahalan Konstruksi (IKK) Wilayah
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Bandingkan estimasi RAB saat ini dengan faktor IKK lokasi proyek lain (tidak
+                        mengubah nominal tersimpan kecuali Anda menekan tombol Terapkan).
+                      </p>
+                    </div>
+                    <Link
+                      to="/catalog?tab=ikk"
+                      className="text-xs font-medium text-primary hover:underline shrink-0"
+                    >
+                      Kelola Referensi IKK →
+                    </Link>
+                  </div>
+
+                  <div className="grid gap-3 md:grid-cols-3 items-end">
+                    <FormField label="Wilayah Basis Katalog" htmlFor="rab-ikk-base">
+                      <Select
+                        id="rab-ikk-base"
+                        value={simBaseIkk?.id ?? ""}
+                        onChange={(e) => setSimBaseIkkId(e.target.value)}
+                      >
+                        {ikkRegions.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.regionName} ({r.ikkScore.toFixed(2)})
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+
+                    <FormField label="Lokasi Proyek Tujuan" htmlFor="rab-ikk-target">
+                      <Select
+                        id="rab-ikk-target"
+                        value={simTargetIkk?.id ?? ""}
+                        onChange={(e) => setSimTargetIkkId(e.target.value)}
+                      >
+                        {ikkRegions.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.provinceName} — {r.regionName} ({r.ikkScore.toFixed(2)})
+                          </option>
+                        ))}
+                      </Select>
+                    </FormField>
+
+                    <div className="rounded-lg border bg-background px-3 py-2 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-muted-foreground">
+                          Proyeksi ({simMultiplier.toFixed(4)}x)
+                        </p>
+                        <p className="text-sm font-bold text-primary font-mono truncate">
+                          {formatCurrency(simProjectedTotal)}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={simMultiplier === 1 || applyingIkk}
+                        onClick={() => setApplyIkkConfirmOpen(true)}
+                      >
+                        Terapkan
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -1057,6 +1329,21 @@ export function ProjectDetailPage() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
+                label="Divisi / Kelompok Pekerjaan (Opsional)"
+                htmlFor="mat-div"
+                hint={`Kosongkan untuk memakai kategori "${selectedCategoryName}"`}
+                className="sm:col-span-2"
+              >
+                <Input
+                  id="mat-div"
+                  list="rab-division-presets"
+                  placeholder={`Default: ${selectedCategoryName}`}
+                  value={addDivisionInput}
+                  onChange={(e) => setAddDivisionInput(e.target.value)}
+                />
+              </FormField>
+
+              <FormField
                 label={`Volume / Jumlah Kebutuhan (${selectedUnitSymbol || "Satuan"})`}
                 htmlFor="mat-vol"
                 required
@@ -1150,10 +1437,11 @@ export function ProjectDetailPage() {
                 />
               </FormField>
 
-              <FormField label="Kelompok / Kategori" htmlFor="manual-cat">
+              <FormField label="Divisi / Kelompok Pekerjaan" htmlFor="manual-cat">
                 <Input
                   id="manual-cat"
-                  placeholder="Mis. Jasa Rekanan / Operasional"
+                  list="rab-division-presets"
+                  placeholder="Mis. VII. Sewa Alat & Operasional"
                   value={manualCategory}
                   onChange={(e) => setManualCategory(e.target.value)}
                 />
@@ -1257,6 +1545,16 @@ export function ProjectDetailPage() {
             subtitle="Perbarui jumlah kebutuhan atau nominal harga satuan item"
           >
             <div className="space-y-4">
+              <FormField label="Divisi / Kelompok Pekerjaan" htmlFor="edit-division" required>
+                <Input
+                  id="edit-division"
+                  list="rab-division-presets"
+                  value={editDivisionInput}
+                  onChange={(e) => setEditDivisionInput(e.target.value)}
+                  required
+                />
+              </FormField>
+
               <FormField
                 label={`Volume Kebutuhan (${editTarget?.unitSnapshot ?? "Satuan"})`}
                 htmlFor="edit-vol"
@@ -1326,6 +1624,26 @@ export function ProjectDetailPage() {
         description={`Apakah Anda yakin ingin menghapus item "${deleteTarget?.name ?? ""}" dari RAB ini?`}
         confirmLabel="Hapus Item"
       />
+
+      <ConfirmDialog
+        open={applyIkkConfirmOpen}
+        onClose={() => setApplyIkkConfirmOpen(false)}
+        onConfirm={handleApplyIkkFactor}
+        loading={applyingIkk}
+        title="Terapkan Faktor IKK Wilayah"
+        description={
+          simTargetIkk
+            ? `Seluruh harga satuan item manual pada RAB ini akan disesuaikan dengan faktor pengali ${simMultiplier.toFixed(4)}x (${simTargetIkk.regionName}). Total RAB baru diperkirakan sekitar ${formatCurrency(simProjectedTotal)}. Lanjutkan?`
+            : ""
+        }
+        confirmLabel="Terapkan Penyesuaian"
+      />
+
+      <datalist id="rab-division-presets">
+        {RAB_DIVISION_PRESETS.map((divName) => (
+          <option key={divName} value={divName} />
+        ))}
+      </datalist>
     </div>
   );
 }

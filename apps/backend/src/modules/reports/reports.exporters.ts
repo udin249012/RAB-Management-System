@@ -1,6 +1,31 @@
 import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
-import type { RabDetail, ReportColumn, ReportDataset } from "@rab/shared-types";
+import type { RabDetail, RabItem, ReportColumn, ReportDataset } from "@rab/shared-types";
+
+interface RabDivisionGroup {
+  divisionName: string;
+  items: RabItem[];
+  subtotal: number;
+}
+
+function groupRabItemsByDivision(items: RabItem[]): RabDivisionGroup[] {
+  const groups = new Map<string, RabDivisionGroup>();
+  for (const item of items) {
+    const key = (item.sectionName || "Umum & Lainnya").trim() || "Umum & Lainnya";
+    const existing = groups.get(key);
+    if (existing) {
+      existing.items.push(item);
+      existing.subtotal += item.subtotal || 0;
+    } else {
+      groups.set(key, {
+        divisionName: key,
+        items: [item],
+        subtotal: item.subtotal || 0,
+      });
+    }
+  }
+  return Array.from(groups.values());
+}
 
 function formatCurrencyText(amount: number, currency = "IDR"): string {
   return new Intl.NumberFormat("id-ID", {
@@ -580,6 +605,8 @@ export async function generateSingleRabPdfBuffer(detail: RabDetail): Promise<Buf
   drawTableHeader(cursorY);
   cursorY += headerHeight;
 
+  const divisionGroups = groupRabItemsByDivision(detail.items);
+
   if (detail.items.length === 0) {
     doc
       .fontSize(9)
@@ -588,54 +615,113 @@ export async function generateSingleRabPdfBuffer(detail: RabDetail): Promise<Buf
       .text("Belum ada item barang atau biaya pada RAB ini.", margin, cursorY + 12);
     cursorY += 32;
   } else {
-    detail.items.forEach((item, idx) => {
-      const values = [
-        String(idx + 1),
-        item.sectionName || "-",
-        item.name,
-        formatNumberText(item.volume),
-        item.unitSnapshot || "-",
-        formatCurrencyText(item.unitPriceSnapshot, currency),
-        formatCurrencyText(item.subtotal, currency),
-      ];
-
-      doc.fontSize(8.2).font("Helvetica");
-      const catHeight = doc.heightOfString(values[1] ?? "-", { width: cols[1]!.width - 10 });
-      const nameHeight = doc.heightOfString(values[2] ?? "-", { width: cols[2]!.width - 10 });
-      const rowHeight = Math.max(24, Math.ceil(Math.max(catHeight, nameHeight)) + 12);
-
-      if (cursorY + rowHeight > doc.page.height - margin - 40) {
+    divisionGroups.forEach((group, groupIdx) => {
+      const groupHeaderHeight = 22;
+      if (cursorY + groupHeaderHeight + 24 > doc.page.height - margin - 40) {
         doc.addPage();
         cursorY = margin;
         drawTableHeader(cursorY);
         cursorY += headerHeight;
       }
 
-      if (idx % 2 === 1) {
-        doc.rect(margin, cursorY, pageWidth, rowHeight).fill("#f8fafc");
-      }
+      doc.rect(margin, cursorY, pageWidth, groupHeaderHeight).fill("#eff6ff");
+      doc
+        .fontSize(8.5)
+        .font("Helvetica-Bold")
+        .fillColor("#0f2b5c")
+        .text(
+          `DIVISI ${groupIdx + 1}: ${group.divisionName.toUpperCase()} (${group.items.length} item)`,
+          margin + 8,
+          cursorY + 6,
+          { width: pageWidth - 150, ellipsis: true, lineBreak: false },
+        )
+        .text(formatCurrencyText(group.subtotal, currency), margin + pageWidth - 140, cursorY + 6, {
+          width: 132,
+          align: "right",
+          lineBreak: false,
+        });
+      doc
+        .moveTo(margin, cursorY + groupHeaderHeight)
+        .lineTo(margin + pageWidth, cursorY + groupHeaderHeight)
+        .strokeColor("#bfdbfe")
+        .lineWidth(0.75)
+        .stroke();
+      cursorY += groupHeaderHeight;
 
-      values.forEach((val, colIdx) => {
-        const col = cols[colIdx]!;
-        const isTotalCol = colIdx === cols.length - 1;
+      group.items.forEach((item, idx) => {
+        const values = [
+          String(idx + 1),
+          item.sectionName || "-",
+          item.name,
+          formatNumberText(item.volume),
+          item.unitSnapshot || "-",
+          formatCurrencyText(item.unitPriceSnapshot, currency),
+          formatCurrencyText(item.subtotal, currency),
+        ];
+
+        doc.fontSize(8.2).font("Helvetica");
+        const catHeight = doc.heightOfString(values[1] ?? "-", { width: cols[1]!.width - 10 });
+        const nameHeight = doc.heightOfString(values[2] ?? "-", { width: cols[2]!.width - 10 });
+        const rowHeight = Math.max(24, Math.ceil(Math.max(catHeight, nameHeight)) + 12);
+
+        if (cursorY + rowHeight > doc.page.height - margin - 40) {
+          doc.addPage();
+          cursorY = margin;
+          drawTableHeader(cursorY);
+          cursorY += headerHeight;
+        }
+
+        if (idx % 2 === 1) {
+          doc.rect(margin, cursorY, pageWidth, rowHeight).fill("#f8fafc");
+        }
+
+        values.forEach((val, colIdx) => {
+          const col = cols[colIdx]!;
+          const isTotalCol = colIdx === cols.length - 1;
+          doc
+            .fontSize(8.2)
+            .font(isTotalCol ? "Helvetica-Bold" : "Helvetica")
+            .fillColor(isTotalCol ? "#0f2b5c" : "#0f172a")
+            .text(val, (colStarts[colIdx] ?? margin) + 5, cursorY + 6, {
+              width: col.width - 10,
+              align: col.align,
+            });
+        });
+
         doc
-          .fontSize(8.2)
-          .font(isTotalCol ? "Helvetica-Bold" : "Helvetica")
-          .fillColor(isTotalCol ? "#0f2b5c" : "#0f172a")
-          .text(val, (colStarts[colIdx] ?? margin) + 5, cursorY + 6, {
-            width: col.width - 10,
-            align: col.align,
-          });
+          .moveTo(margin, cursorY + rowHeight)
+          .lineTo(margin + pageWidth, cursorY + rowHeight)
+          .strokeColor("#e2e8f0")
+          .lineWidth(0.5)
+          .stroke();
+
+        cursorY += rowHeight;
       });
 
+      const subBarHeight = 20;
+      if (cursorY + subBarHeight > doc.page.height - margin - 40) {
+        doc.addPage();
+        cursorY = margin;
+        drawTableHeader(cursorY);
+        cursorY += headerHeight;
+      }
+      doc.rect(margin, cursorY, pageWidth, subBarHeight).fill("#f1f5f9");
       doc
-        .moveTo(margin, cursorY + rowHeight)
-        .lineTo(margin + pageWidth, cursorY + rowHeight)
-        .strokeColor("#e2e8f0")
-        .lineWidth(0.5)
-        .stroke();
-
-      cursorY += rowHeight;
+        .fontSize(8)
+        .font("Helvetica-Bold")
+        .fillColor("#334155")
+        .text(`Subtotal ${group.divisionName}`, margin + 8, cursorY + 5, {
+          width: pageWidth - 150,
+          align: "right",
+          lineBreak: false,
+        })
+        .fillColor("#0f2b5c")
+        .text(formatCurrencyText(group.subtotal, currency), margin + pageWidth - 140, cursorY + 5, {
+          width: 132,
+          align: "right",
+          lineBreak: false,
+        });
+      cursorY += subBarHeight;
     });
   }
 
@@ -852,8 +938,16 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
     cell.border = THIN_BORDER;
   });
 
-  // Data Rows (starting at row 9)
+  // Data Rows grouped by Division (starting at row 9)
   const firstDataRow = 9;
+  const divisionGroups = groupRabItemsByDivision(detail.items);
+  const divisionSubtotalRows: Array<{
+    divisionName: string;
+    itemCount: number;
+    subtotalRowNumber: number;
+    subtotal: number;
+  }> = [];
+
   if (detail.items.length === 0) {
     const emptyRow = sheet.addRow(["Belum ada item barang atau biaya pada RAB ini."]);
     sheet.mergeCells(`A${firstDataRow}:G${firstDataRow}`);
@@ -861,59 +955,112 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
     emptyRow.getCell(1).font = { name: "Calibri", italic: true, size: 10, color: { argb: "FF64748B" } };
     emptyRow.getCell(1).alignment = { vertical: "middle", horizontal: "center" };
   } else {
-    detail.items.forEach((item, idx) => {
-      const rNum = firstDataRow + idx;
-      const dataRow = sheet.addRow([
-        idx + 1,
-        item.sectionName || "-",
-        item.name,
-        item.volume,
-        item.unitSnapshot || "-",
-        item.unitPriceSnapshot,
-        { formula: `D${rNum}*F${rNum}`, result: item.subtotal },
+    divisionGroups.forEach((group, groupIdx) => {
+      const divHeader = sheet.addRow([
+        `DIVISI ${groupIdx + 1}: ${group.divisionName.toUpperCase()} (${group.items.length} item)`,
       ]);
-
-      const lineEstimate = Math.max(
-        Math.ceil((item.name?.length ?? 0) / 38),
-        Math.ceil((item.sectionName?.length ?? 0) / 20),
-        1,
-      );
-      dataRow.height = Math.max(22, lineEstimate * 16 + 6);
-
-      const isOdd = idx % 2 === 1;
-      dataRow.eachCell((cell, colNumber) => {
-        const isTotalCol = colNumber === 7;
-        cell.font = {
-          name: "Calibri",
-          bold: isTotalCol,
-          size: 10,
-          color: { argb: isTotalCol ? "FF0F2B5C" : "FF0F172A" },
-        };
-        cell.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: isOdd ? "FFF8FAFC" : "FFFFFFFF" },
-        };
+      sheet.mergeCells(`A${divHeader.number}:G${divHeader.number}`);
+      divHeader.height = 22;
+      for (let c = 1; c <= 7; c += 1) {
+        const cell = divHeader.getCell(c);
+        cell.font = { name: "Calibri", bold: true, size: 10, color: { argb: "FF0F2B5C" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
         cell.border = THIN_BORDER;
-        cell.alignment = {
-          vertical: "middle",
-          horizontal: headerAligns[colNumber - 1] ?? "left",
-          wrapText: colNumber === 2 || colNumber === 3,
-        };
+      }
+      divHeader.getCell(1).alignment = { vertical: "middle", horizontal: "left", indent: 1 };
+
+      let groupFirstItemRow = 0;
+      let groupLastItemRow = 0;
+
+      group.items.forEach((item, idx) => {
+        const dataRow = sheet.addRow([
+          idx + 1,
+          item.sectionName || "-",
+          item.name,
+          item.volume,
+          item.unitSnapshot || "-",
+          item.unitPriceSnapshot,
+          { formula: `D${sheet.rowCount + 1}*F${sheet.rowCount + 1}`, result: item.subtotal },
+        ]);
+        const rNum = dataRow.number;
+        dataRow.getCell(7).value = { formula: `D${rNum}*F${rNum}`, result: item.subtotal };
+
+        if (groupFirstItemRow === 0) groupFirstItemRow = rNum;
+        groupLastItemRow = rNum;
+
+        const lineEstimate = Math.max(
+          Math.ceil((item.name?.length ?? 0) / 38),
+          Math.ceil((item.sectionName?.length ?? 0) / 20),
+          1,
+        );
+        dataRow.height = Math.max(22, lineEstimate * 16 + 6);
+
+        const isOdd = idx % 2 === 1;
+        dataRow.eachCell((cell, colNumber) => {
+          const isTotalCol = colNumber === 7;
+          cell.font = {
+            name: "Calibri",
+            bold: isTotalCol,
+            size: 10,
+            color: { argb: isTotalCol ? "FF0F2B5C" : "FF0F172A" },
+          };
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: isOdd ? "FFF8FAFC" : "FFFFFFFF" },
+          };
+          cell.border = THIN_BORDER;
+          cell.alignment = {
+            vertical: "middle",
+            horizontal: headerAligns[colNumber - 1] ?? "left",
+            wrapText: colNumber === 2 || colNumber === 3,
+          };
+        });
+        dataRow.getCell(4).numFmt = "#,##0.##";
+        dataRow.getCell(6).numFmt = currencyFmt;
+        dataRow.getCell(7).numFmt = currencyFmt;
       });
-      dataRow.getCell(4).numFmt = "#,##0.##";
-      dataRow.getCell(6).numFmt = currencyFmt;
-      dataRow.getCell(7).numFmt = currencyFmt;
+
+      const subRow = sheet.addRow([
+        "",
+        "",
+        `Subtotal ${group.divisionName}`,
+        "",
+        "",
+        "",
+        { formula: `SUM(G${groupFirstItemRow}:G${groupLastItemRow})`, result: group.subtotal },
+      ]);
+      sheet.mergeCells(`C${subRow.number}:F${subRow.number}`);
+      subRow.height = 21;
+      for (let c = 1; c <= 7; c += 1) {
+        const cell = subRow.getCell(c);
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } };
+        cell.border = THIN_BORDER;
+      }
+      subRow.getCell(3).font = { name: "Calibri", bold: true, size: 9.5, color: { argb: "FF334155" } };
+      subRow.getCell(3).alignment = { vertical: "middle", horizontal: "right" };
+      subRow.getCell(7).font = { name: "Calibri", bold: true, size: 10, color: { argb: "FF0F2B5C" } };
+      subRow.getCell(7).alignment = { vertical: "middle", horizontal: "right" };
+      subRow.getCell(7).numFmt = currencyFmt;
+
+      divisionSubtotalRows.push({
+        divisionName: group.divisionName,
+        itemCount: group.items.length,
+        subtotalRowNumber: subRow.number,
+        subtotal: group.subtotal,
+      });
     });
   }
 
-  const lastDataRow = Math.max(firstDataRow, firstDataRow + detail.items.length - 1);
   sheet.addRow([]).height = 8;
 
   // Summary Block (Right-aligned across E..G)
-  const subtotalFormula =
-    detail.items.length > 0
-      ? { formula: `SUM(G${firstDataRow}:G${lastDataRow})`, result: detail.subtotal }
+  const subtotalFormula: number | ExcelJS.CellFormulaValue =
+    divisionSubtotalRows.length > 0
+      ? {
+          formula: `SUM(${divisionSubtotalRows.map((d) => `G${d.subtotalRowNumber}`).join(",")})`,
+          result: detail.subtotal,
+        }
       : detail.subtotal;
 
   const summaryRows: Array<{
@@ -970,6 +1117,59 @@ export async function generateSingleRabExcelBuffer(detail: RabDetail): Promise<B
     labelCell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
     valCell.alignment = { vertical: "middle", horizontal: "right" };
     valCell.numFmt = currencyFmt;
+  }
+
+  // Sheet 2: Rekapitulasi Anggaran per Divisi
+  if (divisionSubtotalRows.length > 0) {
+    const recapSheet = workbook.addWorksheet("Rekapitulasi Divisi", {
+      views: [{ state: "frozen", ySplit: 3, showGridLines: true }],
+    });
+    recapSheet.columns = [
+      { key: "no", width: 8 },
+      { key: "division", width: 38 },
+      { key: "itemCount", width: 14 },
+      { key: "subtotal", width: 22 },
+      { key: "share", width: 16 },
+    ];
+    const titleRow = recapSheet.addRow([`REKAPITULASI ANGGARAN PER DIVISI — ${rabLabel}`]);
+    recapSheet.mergeCells("A1:E1");
+    titleRow.height = 24;
+    titleRow.getCell(1).font = { name: "Calibri", bold: true, size: 12, color: { argb: "FF0F2B5C" } };
+    recapSheet.addRow([]).height = 8;
+
+    const recapHeader = recapSheet.addRow(["No", "Divisi / Kelompok Pekerjaan", "Jumlah Item", "Subtotal Biaya", "Porsi (%)"]);
+    recapHeader.height = 24;
+    recapHeader.eachCell((cell, colNumber) => {
+      cell.font = { name: "Calibri", bold: true, size: 10, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2B5C" } };
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: colNumber === 1 || colNumber === 3 ? "center" : colNumber >= 4 ? "right" : "left",
+      };
+      cell.border = THIN_BORDER;
+    });
+
+    const totalBase = detail.subtotal > 0 ? detail.subtotal : 1;
+    divisionSubtotalRows.forEach((div, idx) => {
+      const r = recapSheet.addRow([
+        idx + 1,
+        div.divisionName,
+        div.itemCount,
+        div.subtotal,
+        div.subtotal / totalBase,
+      ]);
+      r.height = 21;
+      r.eachCell((cell, colNumber) => {
+        cell.font = { name: "Calibri", size: 10, color: { argb: "FF0F172A" } };
+        cell.border = THIN_BORDER;
+        cell.alignment = {
+          vertical: "middle",
+          horizontal: colNumber === 1 || colNumber === 3 ? "center" : colNumber >= 4 ? "right" : "left",
+        };
+      });
+      r.getCell(4).numFmt = currencyFmt;
+      r.getCell(5).numFmt = "0.0%";
+    });
   }
 
   const arrayBuffer = await workbook.xlsx.writeBuffer();

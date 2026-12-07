@@ -367,3 +367,29 @@ export interface ReportDataset {
   rows: Array<Record<string, string | number>>;
   summaryTotals: ReportSummaryTotal[];
 }
+
+export type IkkSource = "BPS_VERIFIED" | "MANUAL_IMPORT" | "BPS_WEBAPI";
+
+export interface IkkRegion extends BaseAuditFields {
+  provinceName: string;
+  regionName: string;
+  ikkScore: number;
+  referenceCity: string;
+  referenceYear: number;
+  source: IkkSource;
+}
+
+export interface IkkImportResult {
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  errors: Array<{ row: number; message: string }>;
+}
+
+export interface IkkBpsSyncResult {
+  syncedCount: number;
+  updatedCount: number;
+  createdCount: number;
+  referenceYear: number;
+  endpointUrl: string;
+}
