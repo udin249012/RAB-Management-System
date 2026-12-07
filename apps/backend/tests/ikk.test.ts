@@ -180,6 +180,18 @@ describe("IKK Regional Index API", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
+      if (url.includes("model=th")) {
+        return new Response(
+          JSON.stringify({
+            status: "OK",
+            data: [
+              { page: 1, total: 1 },
+              [{ th_id: 125, th: "2025" }],
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
       return new Response(
         JSON.stringify({
           status: "OK",

@@ -242,6 +242,49 @@ export class IkkService {
     );
   }
 
+  private async resolveBpsPeriodTh(
+    apiKey: string,
+    domain: string,
+    varId: number,
+    requestedYear?: number,
+  ): Promise<number> {
+    try {
+      const json = await this.fetchBpsJson<{ data?: unknown[] }>({
+        model: "th",
+        lang: "ind",
+        domain,
+        var: String(varId),
+        key: apiKey,
+      });
+      const dataArr = Array.isArray(json.data) ? json.data : [];
+      const rowArrays = dataArr.filter((entry): entry is Array<Record<string, unknown>> =>
+        Array.isArray(entry),
+      );
+      const rows = rowArrays[rowArrays.length - 1] ?? [];
+      const periods = rows
+        .map((r) => ({
+          thId: Number(r.th_id ?? r.val),
+          yearNum: Number(String(r.th ?? r.label ?? "").replace(/\D+/g, "")),
+        }))
+        .filter((p) => Number.isInteger(p.thId) && p.thId > 0);
+
+      if (periods.length > 0) {
+        if (requestedYear) {
+          const exact = periods.find((p) => p.yearNum === requestedYear);
+          if (exact) return exact.thId;
+        }
+        periods.sort((a, b) => b.yearNum - a.yearNum || b.thId - a.thId);
+        return periods[0]!.thId;
+      }
+    } catch (err) {
+      if (err instanceof AppError && err.code === "BPS_INVALID_API_KEY") {
+        throw err;
+      }
+    }
+    const fallbackYear = requestedYear ?? new Date().getFullYear();
+    return Math.max(120, fallbackYear - 1900);
+  }
+
   async ensureStarterRegions(actorUid = "system-ikk-seed"): Promise<void> {
     const existing = await ikkRepository.findAll();
     if (existing.length > 0) return;
@@ -594,11 +637,14 @@ export class IkkService {
       varLabel = discovered.label;
     }
 
+    const periodTh = await this.resolveBpsPeriodTh(apiKey, domain, varId, input.year);
+
     const safeParams = new URLSearchParams({
       model: "data",
       lang: "ind",
       domain,
       var: String(varId),
+      th: String(periodTh),
       key: "***",
     });
     const maskedUrl = `https://webapi.bps.go.id/v1/api/list?${safeParams.toString()}`;
@@ -615,6 +661,7 @@ export class IkkService {
       lang: "ind",
       domain,
       var: String(varId),
+      th: String(periodTh),
       key: apiKey,
     });
 
@@ -678,7 +725,10 @@ export class IkkService {
         continue;
       }
 
-      const matched = existingByRegion.get(rawLabel.toLowerCase());
+      const rawLower = rawLabel.toLowerCase();
+      const matched =
+        existingByRegion.get(rawLower) ??
+        existingByRegion.get(`rata-rata provinsi ${rawLower}`);
       if (matched) {
         await ikkRepository.update(
           matched.id,
