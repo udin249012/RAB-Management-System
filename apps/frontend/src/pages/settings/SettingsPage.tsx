@@ -45,6 +45,7 @@ export function SettingsPage() {
 
   // Admin & Archives state
   const [displayName, setDisplayName] = useState(currentAdmin?.displayName ?? "");
+  const [username, setUsername] = useState(currentAdmin?.username ?? "");
   const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [archives, setArchives] = useState<FileMetadata[]>([]);
 
@@ -73,6 +74,7 @@ export function SettingsPage() {
       setArchives(archiveList);
       if (currentAdmin) {
         setDisplayName(currentAdmin.displayName);
+        setUsername(currentAdmin.username ?? "");
       }
     } catch (err) {
       setError(extractApiErrorMessage(err, "Gagal memuat pengaturan sistem"));
@@ -149,7 +151,10 @@ export function SettingsPage() {
     e.preventDefault();
     setSavingProfile(true);
     try {
-      const updated = await settingsApi.updateMyProfile({ displayName: displayName.trim() });
+      const updated = await settingsApi.updateMyProfile({
+        displayName: displayName.trim(),
+        username: username.trim().toLowerCase() || undefined,
+      });
       setAuthenticated(updated);
       toast.success("Profil administrator diperbarui");
       await loadAll();
@@ -335,19 +340,33 @@ export function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-5">
             <form onSubmit={handleSaveProfile} className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="adm-name">Nama Tampilan Administrator</Label>
-                <div className="flex gap-2">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="adm-name">Nama Tampilan Administrator</Label>
                   <Input
                     id="adm-name"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
                   />
-                  <Button type="submit" size="sm" disabled={savingProfile}>
-                    {savingProfile ? "Menyimpan..." : "Simpan"}
-                  </Button>
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="adm-username">Username Login</Label>
+                  <Input
+                    id="adm-username"
+                    placeholder="admin"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] text-muted-foreground">
+                  Username dapat digunakan untuk masuk pada halaman login selain alamat email.
+                </p>
+                <Button type="submit" size="sm" disabled={savingProfile}>
+                  {savingProfile ? "Menyimpan..." : "Simpan Profil"}
+                </Button>
               </div>
             </form>
 
@@ -374,7 +393,12 @@ export function SettingsPage() {
                     <div className="flex items-center gap-2">
                       <ShieldCheck className="h-4 w-4 text-primary" />
                       <div>
-                        <p className="font-medium">{adm.displayName}</p>
+                        <p className="font-medium">
+                          {adm.displayName}{" "}
+                          {adm.username && (
+                            <span className="font-normal text-primary">(@{adm.username})</span>
+                          )}
+                        </p>
                         <p className="text-muted-foreground">{adm.email}</p>
                       </div>
                     </div>

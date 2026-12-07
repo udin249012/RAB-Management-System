@@ -15,8 +15,15 @@ describe("shared-validation common schemas", () => {
 
   it("validates admin login input", () => {
     expect(
-      loginFormSchema.safeParse({ email: "admin@company.com", password: "secret123" }).success,
+      loginFormSchema.safeParse({ identifier: "admin@company.com", password: "secret123" })
+        .success,
     ).toBe(true);
-    expect(loginFormSchema.safeParse({ email: "invalid", password: "123" }).success).toBe(false);
+    expect(
+      loginFormSchema.safeParse({ identifier: "admin", password: "secret123" }).success,
+    ).toBe(true);
+    expect(loginFormSchema.safeParse({ identifier: "a", password: "123" }).success).toBe(false);
+    expect(loginFormSchema.safeParse({ identifier: "bad email@", password: "secret123" }).success).toBe(
+      false,
+    );
   });
 });

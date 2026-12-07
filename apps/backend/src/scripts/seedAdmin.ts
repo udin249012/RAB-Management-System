@@ -16,6 +16,11 @@ async function main(): Promise<void> {
   const email = process.env.SEED_ADMIN_EMAIL?.trim();
   const password = process.env.SEED_ADMIN_PASSWORD;
   const displayName = process.env.SEED_ADMIN_NAME?.trim() || "System Administrator";
+  const defaultUsername = email
+    ?.split("@")[0]
+    ?.toLowerCase()
+    .replace(/[^a-z0-9._-]/g, "");
+  const username = (process.env.SEED_ADMIN_USERNAME?.trim().toLowerCase() || defaultUsername || "admin");
 
   if (!email || !password || password.length < 8) {
     throw new Error(
@@ -47,6 +52,7 @@ async function main(): Promise<void> {
       id: userRecord.uid,
       uid: userRecord.uid,
       email,
+      username,
       displayName,
       role: AdminRole.ADMIN,
       isActive: true,

@@ -35,5 +35,13 @@ describe("settings validation schemas", () => {
 
     expect(adminProfileUpdateSchema.safeParse({ displayName: "A" }).success).toBe(false);
     expect(adminProfileUpdateSchema.safeParse({ displayName: "Budi Admin" }).success).toBe(true);
+    expect(
+      adminProfileUpdateSchema.safeParse({ displayName: "Budi Admin", username: "Budi.Admin" })
+        .success,
+    ).toBe(true);
+    expect(
+      adminProfileUpdateSchema.safeParse({ displayName: "Budi Admin", username: "bad user!" })
+        .success,
+    ).toBe(false);
   });
 });

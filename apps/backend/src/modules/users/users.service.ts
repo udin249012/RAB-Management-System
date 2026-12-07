@@ -13,9 +13,23 @@ export class UsersService {
   }
 
   async updateOwnProfile(adminUser: AdminUser, input: AdminProfileUpdateInput): Promise<AdminUser> {
+    if (input.username) {
+      const taken = await authRepository.existsByField("username", input.username, adminUser.uid);
+      if (taken) {
+        throw new AppError(
+          `Username "${input.username}" sudah digunakan administrator lain`,
+          409,
+          "CONFLICT",
+        );
+      }
+    }
+
     const updated = await authRepository.update(
       adminUser.uid,
-      { displayName: input.displayName },
+      {
+        displayName: input.displayName,
+        ...(input.username ? { username: input.username } : {}),
+      },
       adminUser.uid,
     );
     if (!updated) {
@@ -28,7 +42,7 @@ export class UsersService {
       action: "ADMIN_PROFILE_UPDATED",
       entityType: "admins",
       entityId: adminUser.uid,
-      summary: `Admin ${adminUser.email} memperbarui nama tampilan menjadi ${input.displayName}`,
+      summary: `Admin ${adminUser.email} memperbarui profil (${input.displayName}${input.username ? `, @${input.username}` : ""})`,
     });
 
     return updated;

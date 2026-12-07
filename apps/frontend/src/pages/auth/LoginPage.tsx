@@ -14,10 +14,10 @@ import {
   Eye,
   EyeOff,
   Lock,
-  Mail,
   Moon,
   ShieldCheck,
   Sun,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 import { loginFormSchema, type LoginFormInput } from "@rab/shared-validation";
@@ -25,6 +25,8 @@ import { useTheme } from "@/app/providers/ThemeProvider";
 import { ForgotPasswordModal } from "@/features/authentication/ForgotPasswordModal";
 import { LoginVisualPanel } from "@/features/authentication/LoginVisualPanel";
 import { useAuthStore } from "@/features/authentication/authStore";
+import { extractApiErrorMessage } from "@/services/api/axiosClient";
+import { resolveEmailByUsernameApi } from "@/services/api/authApi";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/services/firebase";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { Button } from "@/components/ui/button";
@@ -50,7 +52,7 @@ export function LoginPage() {
   } = useForm<LoginFormInput>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: {
-      email: "",
+      identifier: "",
       password: "",
     },
   });
@@ -63,18 +65,27 @@ export function LoginPage() {
 
     setSubmitting(true);
     try {
+      const trimmedIdentifier = values.identifier.trim();
+      const loginEmail = trimmedIdentifier.includes("@")
+        ? trimmedIdentifier
+        : await resolveEmailByUsernameApi(trimmedIdentifier);
+
       const auth = getFirebaseClientAuth();
       await setPersistence(
         auth,
         rememberSession ? browserLocalPersistence : browserSessionPersistence,
       );
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      await signInWithEmailAndPassword(auth, loginEmail, values.password);
     } catch (error) {
-      const message =
-        error instanceof Error && error.message.includes("invalid-credential")
-          ? "Email atau password administrator tidak sesuai."
-          : "Gagal login ke Firebase Authentication. Periksa kredensial dan koneksi Anda.";
-      toast.error(message);
+      if (error instanceof Error && error.message.includes("invalid-credential")) {
+        toast.error("Email, username, atau password administrator tidak sesuai.");
+      } else {
+        const apiMessage = extractApiErrorMessage(error, "");
+        toast.error(
+          apiMessage ||
+            "Gagal login ke Firebase Authentication. Periksa kredensial dan koneksi Anda.",
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -196,22 +207,25 @@ export function LoginPage() {
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
               <div className="space-y-1">
-                <Label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Email Administrator
+                <Label
+                  htmlFor="identifier"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  Email atau Username
                 </Label>
                 <div className="relative">
-                  <Mail className="h-4 w-4 text-muted-foreground absolute left-3.5 top-2.5" />
+                  <User className="h-4 w-4 text-muted-foreground absolute left-3.5 top-2.5" />
                   <Input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="admin@perusahaan.co.id"
+                    id="identifier"
+                    type="text"
+                    autoComplete="username"
+                    placeholder="admin atau admin@perusahaan.co.id"
                     className="h-[38px] pl-10 rounded-xl border-slate-200 dark:border-input bg-slate-50/50 dark:bg-background/60 focus:bg-white dark:focus:bg-background text-sm transition-colors"
-                    {...register("email")}
+                    {...register("identifier")}
                   />
                 </div>
-                {errors.email && (
-                  <p className="text-xs text-destructive">{errors.email.message}</p>
+                {errors.identifier && (
+                  <p className="text-xs text-destructive">{errors.identifier.message}</p>
                 )}
               </div>
 
@@ -335,7 +349,9 @@ export function LoginPage() {
       {/* Forgot Password Modal */}
       <ForgotPasswordModal
         open={forgotOpen}
-        initialEmail={getValues("email")}
+        initialEmail={
+          getValues("identifier").includes("@") ? getValues("identifier").trim() : ""
+        }
         onClose={() => setForgotOpen(false)}
       />
     </div>

@@ -26,10 +26,38 @@ export const percentageSchema = z.coerce
 export const projectStatusSchema = z.nativeEnum(ProjectStatus);
 export const rabStatusSchema = z.nativeEnum(RabStatus);
 
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Username minimal 3 karakter")
+  .max(40, "Username maksimal 40 karakter")
+  .regex(
+    /^[a-z0-9._-]+$/,
+    "Username hanya boleh huruf, angka, titik, garis bawah (_), atau strip (-)",
+  );
+
+export const usernameLookupSchema = z.object({
+  username: usernameSchema,
+});
+
+export const loginIdentifierSchema = z
+  .string()
+  .trim()
+  .min(3, "Masukkan email atau username yang valid")
+  .refine(
+    (val) =>
+      val.includes("@")
+        ? z.string().email().safeParse(val).success
+        : /^[a-zA-Z0-9._-]{3,40}$/.test(val),
+    "Masukkan email atau username yang valid",
+  );
+
 export const loginFormSchema = z.object({
-  email: z.string().trim().email("Format email tidak valid"),
+  identifier: loginIdentifierSchema,
   password: z.string().min(6, "Password minimal 6 karakter"),
 });
 
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
+export type UsernameLookupInput = z.infer<typeof usernameLookupSchema>;
 export type LoginFormInput = z.infer<typeof loginFormSchema>;

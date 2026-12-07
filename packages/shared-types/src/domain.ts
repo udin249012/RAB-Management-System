@@ -21,6 +21,7 @@ export interface BaseAuditFields {
 export interface AdminUser extends BaseAuditFields {
   uid: string;
   email: string;
+  username?: string;
   displayName: string;
   role: AdminRole;
   isActive: boolean;

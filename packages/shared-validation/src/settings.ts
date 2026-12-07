@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { percentageSchema } from "./common.js";
+import { percentageSchema, usernameSchema } from "./common.js";
 
 export const companySettingsUpdateSchema = z.object({
   companyName: z.string().trim().min(1, "Nama perusahaan wajib diisi").max(200),
@@ -15,8 +15,14 @@ export const companySettingsUpdateSchema = z.object({
   defaultProfitPercent: percentageSchema.default(0),
 });
 
+const optionalUsernameSchema = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+  usernameSchema.optional(),
+);
+
 export const adminProfileUpdateSchema = z.object({
   displayName: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
+  username: optionalUsernameSchema,
 });
 
 export type CompanySettingsUpdateInput = z.infer<typeof companySettingsUpdateSchema>;

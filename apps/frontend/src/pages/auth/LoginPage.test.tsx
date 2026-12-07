@@ -17,9 +17,9 @@ describe("LoginPage", () => {
       screen.getByText("Masuk untuk mengelola perencanaan anggaran proyek perusahaan."),
     ).toBeInTheDocument();
 
-    const emailInput = screen.getByLabelText("Email Administrator") as HTMLInputElement;
+    const identifierInput = screen.getByLabelText("Email atau Username") as HTMLInputElement;
     const passInput = screen.getByLabelText("Password") as HTMLInputElement;
-    expect(emailInput.value).toBe("");
+    expect(identifierInput.value).toBe("");
     expect(passInput.value).toBe("");
 
     fireEvent.click(screen.getByRole("button", { name: "Tampilkan password" }));
@@ -28,7 +28,7 @@ describe("LoginPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Format email tidak valid")).toBeInTheDocument();
+      expect(screen.getByText("Masukkan email atau username yang valid")).toBeInTheDocument();
       expect(screen.getByText("Password minimal 6 karakter")).toBeInTheDocument();
     });
 

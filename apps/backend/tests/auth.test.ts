@@ -14,6 +14,17 @@ vi.mock("../src/config/firebase.js", () => ({
     collection: (name: string) => {
       if (name === "admins") {
         return {
+          where: (field: string, _op: string, value: unknown) => ({
+            limit: (n: number) => ({
+              get: async () => {
+                const matched = Array.from(mockAdminsStore.entries())
+                  .filter(([, doc]) => doc[field] === value)
+                  .slice(0, n)
+                  .map(([id, doc]) => ({ id, data: () => doc }));
+                return { empty: matched.length === 0, docs: matched };
+              },
+            }),
+          }),
           doc: (id: string) => ({
             id,
             get: async () => {
@@ -160,5 +171,52 @@ describe("Authentication & Admin Authorization API", () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.admin.email).toBe("admin@company.co.id");
+  });
+
+  it("resolves active admin email from username and rejects unknown/inactive usernames", async () => {
+    mockAdminsStore.set("admin-1", {
+      id: "admin-1",
+      uid: "admin-1",
+      email: "admin@company.co.id",
+      username: "admin",
+      displayName: "Primary Admin",
+      role: AdminRole.ADMIN,
+      isActive: true,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      createdBy: "system",
+      updatedBy: "system",
+    });
+    mockAdminsStore.set("admin-off", {
+      id: "admin-off",
+      uid: "admin-off",
+      email: "off@company.co.id",
+      username: "offadmin",
+      displayName: "Off Admin",
+      role: AdminRole.ADMIN,
+      isActive: false,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      createdBy: "system",
+      updatedBy: "system",
+    });
+
+    const okRes = await request(app)
+      .post("/api/v1/auth/username-lookup")
+      .send({ username: "Admin" });
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.data.email).toBe("admin@company.co.id");
+
+    const inactiveRes = await request(app)
+      .post("/api/v1/auth/username-lookup")
+      .send({ username: "offadmin" });
+    expect(inactiveRes.status).toBe(401);
+    expect(inactiveRes.body.error.code).toBe("INVALID_CREDENTIALS");
+
+    const missingRes = await request(app)
+      .post("/api/v1/auth/username-lookup")
+      .send({ username: "tidakada" });
+    expect(missingRes.status).toBe(401);
+    expect(missingRes.body.error.code).toBe("INVALID_CREDENTIALS");
   });
 });

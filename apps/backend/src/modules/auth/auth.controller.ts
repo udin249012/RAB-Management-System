@@ -3,6 +3,19 @@ import { sendSuccess } from "../../utils/apiResponse.js";
 import { AppError } from "../../utils/AppError.js";
 import { authService } from "./auth.service.js";
 
+export async function resolveUsernameController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await authService.resolveLoginEmailByUsername(req.body.username as string);
+    sendSuccess(res, result);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function verifySessionController(
   req: Request,
   res: Response,

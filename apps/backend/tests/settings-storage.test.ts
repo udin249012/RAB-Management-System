@@ -170,16 +170,37 @@ describe("Settings, Users & Vercel Blob Storage Integration", () => {
     expect(updateSettings.body.data.companyName).toBe("PT Nusantara Konstruksi");
     expect(updateSettings.body.data.logoUrl).toBe("https://storage.googleapis.com/demo/logo.png");
 
+    stores.admins.set("admin-2", {
+      id: "admin-2",
+      uid: "admin-2",
+      email: "other@company.co.id",
+      username: "budi.rab",
+      displayName: "Admin Kedua",
+      role: AdminRole.ADMIN,
+      isActive: true,
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      createdBy: "system",
+      updatedBy: "system",
+    });
+
+    const conflictRes = await request(app)
+      .patch("/api/v1/users/me")
+      .set(authHeader)
+      .send({ displayName: "Direktur Anggaran", username: "budi.rab" });
+    expect(conflictRes.status).toBe(409);
+
     const profileRes = await request(app)
       .patch("/api/v1/users/me")
       .set(authHeader)
-      .send({ displayName: "Direktur Anggaran" });
+      .send({ displayName: "Direktur Anggaran", username: "AdminUtama" });
     expect(profileRes.status).toBe(200);
     expect(profileRes.body.data.displayName).toBe("Direktur Anggaran");
+    expect(profileRes.body.data.username).toBe("adminutama");
 
     const adminsRes = await request(app).get("/api/v1/users/admins").set(authHeader);
     expect(adminsRes.status).toBe(200);
-    expect(adminsRes.body.data).toHaveLength(1);
+    expect(adminsRes.body.data).toHaveLength(2);
   });
 
   it("archives exported PDF to Vercel Blob when BLOB_READ_WRITE_TOKEN is configured and lists/deletes archive", async () => {
