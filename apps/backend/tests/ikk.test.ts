@@ -157,7 +157,7 @@ describe("IKK Regional Index API", () => {
       const res = await request(app)
         .post("/api/v1/ikk/sync-bps")
         .set(authHeader)
-        .send({ domain: "0000", varId: 2224 });
+        .send({ domain: "0000", varId: 2515 });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe("BPS_API_KEY_REQUIRED");
     } finally {
@@ -173,8 +173,11 @@ describe("IKK Regional Index API", () => {
           JSON.stringify({
             status: "OK",
             data: [
-              { page: 1, total: 1 },
-              [{ var_id: 2224, title: "Indeks Kemahalan Konstruksi (IKK) Kabupaten/Kota" }],
+              { page: 1, total: 2 },
+              [
+                { var_id: 128, title: "Indeks Kemahalan Konstruksi" },
+                { var_id: 2515, title: "Indeks Kemahalan Konstruksi Kabupaten/Kota" },
+              ],
             ],
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
@@ -186,7 +189,7 @@ describe("IKK Regional Index API", () => {
             status: "OK",
             data: [
               { page: 1, total: 1 },
-              [{ th_id: 125, th: "2025" }],
+              [{ th_id: 126, th: "2026" }],
             ],
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
@@ -195,16 +198,16 @@ describe("IKK Regional Index API", () => {
       return new Response(
         JSON.stringify({
           status: "OK",
-          var: [{ val: 2224, label: "Indeks Kemahalan Konstruksi (IKK) Kabupaten/Kota" }],
+          var: [{ val: 2515, label: "Indeks Kemahalan Konstruksi Kabupaten/Kota" }],
           vervar: [
             { val: 3173, label: "Kota Jakarta Pusat" },
             { val: 9471, label: "Kota Jayapura" },
           ],
-          tahun: [{ val: 125, label: "2025" }],
-          turvar: [{ val: 0, label: "Tidak Ada" }],
+          tahun: [{ val: 126, label: "2026" }],
+          turvar: [{ val: 0, label: "Tidak ada" }],
           datacontent: {
-            "3173222401250": 131.2,
-            "9471222401250": 148.75,
+            "3173251501260": 131.2,
+            "9471251501260": 148.75,
           },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
@@ -223,7 +226,7 @@ describe("IKK Regional Index API", () => {
         });
 
       expect(syncRes.status).toBe(200);
-      expect(syncRes.body.data.varId).toBe(2224);
+      expect(syncRes.body.data.varId).toBe(2515);
       expect(syncRes.body.data.syncedCount).toBe(2);
 
       const statusRes = await request(app).get("/api/v1/ikk/sync-status").set(authHeader);
@@ -231,7 +234,7 @@ describe("IKK Regional Index API", () => {
       expect(statusRes.body.data.hasApiKey).toBe(true);
       expect(statusRes.body.data.maskedApiKey).toBe("••••9876");
       expect(statusRes.body.data.autoSyncEnabled).toBe(true);
-      expect(statusRes.body.data.varId).toBe(2224);
+      expect(statusRes.body.data.varId).toBe(2515);
 
       // Simulate stale lastSyncedAt (> 24 hours ago) to trigger lazy daily auto-sync on GET /ikk
       const currentMeta = stores.company_settings.get("ikk_sync_meta");

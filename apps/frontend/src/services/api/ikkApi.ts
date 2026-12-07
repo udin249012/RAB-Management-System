@@ -57,7 +57,10 @@ export const ikkApi = {
     const res = await apiClient.post<ApiSuccessResponse<IkkImportResult>>(
       "/ikk/import",
       formData,
-      { headers: { "Content-Type": "multipart/form-data" } },
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 60000,
+      },
     );
     return res.data.data;
   },
@@ -66,6 +69,7 @@ export const ikkApi = {
     const res = await apiClient.post<ApiSuccessResponse<IkkBpsSyncResult>>(
       "/ikk/sync-bps",
       payload,
+      { timeout: 60000 },
     );
     return res.data.data;
   },

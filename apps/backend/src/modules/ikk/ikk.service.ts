@@ -18,11 +18,11 @@ import { loadEnvironment } from "../../config/environment.js";
 import { getFirestoreDb } from "../../config/firebase.js";
 import { activityLogService } from "../../services/activityLog.service.js";
 import { AppError } from "../../utils/AppError.js";
-import { IKK_VERIFIED_STARTER_REGIONS } from "./ikk.defaults.js";
+import { BPS_PROVINCE_PREFIX_MAP, IKK_VERIFIED_STARTER_REGIONS } from "./ikk.defaults.js";
 import { ikkRepository } from "./ikk.repository.js";
 
 const DAILY_SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000;
-const BPS_FETCH_TIMEOUT_MS = 8000;
+const BPS_FETCH_TIMEOUT_MS = 12000;
 
 interface IkkSyncMetaDoc {
   savedApiKey?: string;
@@ -228,6 +228,11 @@ export class IkkService {
       if (candidates.length === 0) continue;
 
       const best =
+        candidates.find(
+          (c) =>
+            c.title.toLowerCase().includes("indeks kemahalan konstruksi") &&
+            c.title.toLowerCase().includes("kabupaten/kota"),
+        ) ??
         candidates.find((c) => c.title.toLowerCase().includes("indeks kemahalan konstruksi")) ??
         candidates.find((c) => c.title.toLowerCase().includes("ikk")) ??
         candidates[0]!;
@@ -689,6 +694,14 @@ export class IkkService {
       existing.map((r) => [r.regionName.trim().toLowerCase(), r]),
     );
 
+    const db = getFirestoreDb();
+    const supportsBatch = typeof (db as { batch?: unknown }).batch === "function";
+    const batchOps: Array<
+      | { kind: "update"; id: string; data: Record<string, unknown> }
+      | { kind: "create"; id: string; data: Record<string, unknown> }
+    > = [];
+    const nowIso = new Date().toISOString();
+
     let updatedCount = 0;
     let createdCount = 0;
 
@@ -725,39 +738,92 @@ export class IkkService {
         continue;
       }
 
+      const regionCodeStr = String(regionItem.val);
+      const provPrefix = regionCodeStr.slice(0, 2);
+      const resolvedProvince = BPS_PROVINCE_PREFIX_MAP[provPrefix] ?? rawLabel;
+      const isProvinceRow = regionCodeStr.endsWith("00");
+      const displayRegionName = isProvinceRow
+        ? `Rata-Rata Provinsi ${resolvedProvince}`
+        : rawLabel;
+
       const rawLower = rawLabel.toLowerCase();
       const matched =
+        existingByRegion.get(displayRegionName.toLowerCase()) ??
         existingByRegion.get(rawLower) ??
-        existingByRegion.get(`rata-rata provinsi ${rawLower}`);
+        existingByRegion.get(`kab. ${rawLower}`) ??
+        existingByRegion.get(`rata-rata provinsi ${rawLower}`) ??
+        (rawLower === "kota surabaya"
+          ? existingByRegion.get("kota surabaya (acuan nasional)")
+          : undefined);
+
+      const cleanScore = Number(score.toFixed(2));
       if (matched) {
-        await ikkRepository.update(
-          matched.id,
-          {
-            ikkScore: Number(score.toFixed(2)),
-            referenceCity: input.referenceCity,
-            referenceYear: targetYear,
-            source: "BPS_WEBAPI",
-          },
-          actor.uid,
-        );
+        const updatePayload = {
+          provinceName: resolvedProvince,
+          ikkScore: cleanScore,
+          referenceCity: input.referenceCity,
+          referenceYear: targetYear,
+          source: "BPS_WEBAPI" as const,
+          updatedAt: nowIso,
+          updatedBy: actor.uid,
+        };
+        if (supportsBatch) {
+          batchOps.push({ kind: "update", id: matched.id, data: updatePayload });
+        } else {
+          await ikkRepository.update(matched.id, updatePayload, actor.uid);
+        }
         updatedCount += 1;
       } else {
-        await ikkRepository.create(
-          {
-            provinceName: rawLabel,
-            regionName: rawLabel,
-            ikkScore: Number(score.toFixed(2)),
-            referenceCity: input.referenceCity,
-            referenceYear: targetYear,
-            source: "BPS_WEBAPI",
-          },
-          actor.uid,
-        );
+        const docId = `ikk-bps-${regionCodeStr}`;
+        const createPayload = {
+          id: docId,
+          provinceName: resolvedProvince,
+          regionName: displayRegionName,
+          ikkScore: cleanScore,
+          referenceCity: input.referenceCity,
+          referenceYear: targetYear,
+          source: "BPS_WEBAPI",
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          createdBy: actor.uid,
+          updatedBy: actor.uid,
+        };
+        if (supportsBatch) {
+          batchOps.push({ kind: "create", id: docId, data: createPayload });
+        } else {
+          await ikkRepository.create(
+            {
+              provinceName: resolvedProvince,
+              regionName: displayRegionName,
+              ikkScore: cleanScore,
+              referenceCity: input.referenceCity,
+              referenceYear: targetYear,
+              source: "BPS_WEBAPI",
+            },
+            actor.uid,
+            docId,
+          );
+        }
         createdCount += 1;
       }
     }
 
-    const nowIso = new Date().toISOString();
+    if (supportsBatch && batchOps.length > 0) {
+      const colRef = db.collection(FIRESTORE_COLLECTIONS.IKK_REGIONS);
+      for (let i = 0; i < batchOps.length; i += 400) {
+        const chunk = batchOps.slice(i, i + 400);
+        const batch = db.batch();
+        for (const op of chunk) {
+          const docRef = colRef.doc(op.id);
+          if (op.kind === "update") {
+            batch.update(docRef, op.data);
+          } else {
+            batch.set(docRef, op.data);
+          }
+        }
+        await batch.commit();
+      }
+    }
     const summaryText = `${createdCount} baru, ${updatedCount} diperbarui (tahun ${targetYear})`;
     await this.saveSyncMeta({
       ...(input.saveConfig !== false && input.apiKey?.trim()
