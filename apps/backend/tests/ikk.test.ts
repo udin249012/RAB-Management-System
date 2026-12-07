@@ -168,7 +168,7 @@ describe("IKK Regional Index API", () => {
   it("auto-discovers IKK varId, saves sync config, and performs lazy daily auto-sync", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
-      if (url.includes("/model/var/")) {
+      if (url.includes("model=var")) {
         return new Response(
           JSON.stringify({
             status: "OK",

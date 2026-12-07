@@ -139,31 +139,89 @@ export class IkkService {
     return { apiKey: undefined, source: "NONE" };
   }
 
+  private async fetchBpsJson<T>(params: Record<string, string>): Promise<T> {
+    const query = new URLSearchParams(params);
+    const url = `https://webapi.bps.go.id/v1/api/list?${query.toString()}`;
+    const response = await fetch(url, {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "RAB-Management-System/1.0",
+      },
+      signal: AbortSignal.timeout(BPS_FETCH_TIMEOUT_MS),
+    });
+
+    const rawText = await response.text();
+    let parsed: Record<string, unknown> | null = null;
+    try {
+      parsed = JSON.parse(rawText) as Record<string, unknown>;
+    } catch {
+      parsed = null;
+    }
+
+    const bpsMessage = typeof parsed?.message === "string" ? parsed.message : undefined;
+    const isInvalidKey =
+      response.status === 401 ||
+      parsed?.code === "KEY_MISSING" ||
+      (bpsMessage ? bpsMessage.toLowerCase().includes("invalid api key") : false);
+
+    if (isInvalidKey) {
+      throw new AppError(
+        "API Key ditolak oleh WebAPI BPS (Invalid API KEY). Pastikan Anda menyalin kolom API Key (bukan Private Key) dari profil developer webapi.bps.go.id.",
+        401,
+        "BPS_INVALID_API_KEY",
+      );
+    }
+
+    if (!response.ok || parsed?.status === "Error") {
+      const detail = bpsMessage ? `: ${bpsMessage}` : "";
+      throw new AppError(
+        `Gagal menghubungi WebAPI BPS (HTTP ${response.status}${detail}). Periksa API Key, Domain, dan ID Variabel BPS Anda.`,
+        502,
+        "BPS_UPSTREAM_ERROR",
+      );
+    }
+
+    if (!parsed) {
+      throw new AppError(
+        "Respons WebAPI BPS tidak berformat JSON yang valid.",
+        502,
+        "BPS_INVALID_PAYLOAD",
+      );
+    }
+
+    return parsed as T;
+  }
+
   private async discoverIkkVariable(
     apiKey: string,
     domain: string,
   ): Promise<{ varId: number; label: string }> {
-    const keywords = ["Kemahalan", "IKK"];
+    const keywords = ["Kemahalan", "IKK", "Konstruksi"];
 
     for (const kw of keywords) {
-      const url = `https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/${encodeURIComponent(domain)}/keyword/${encodeURIComponent(kw)}/key/${encodeURIComponent(apiKey)}/`;
-      const response = await fetch(url, { signal: AbortSignal.timeout(BPS_FETCH_TIMEOUT_MS) });
-      if (!response.ok) continue;
-
-      const json = (await response.json()) as {
+      const json = await this.fetchBpsJson<{
         status?: string;
-        data?: [unknown, Array<{ var_id?: number | string; title?: string }>] | unknown[];
-      };
+        data?: unknown[];
+      }>({
+        model: "var",
+        lang: "ind",
+        domain,
+        keyword: kw,
+        key: apiKey,
+      });
 
-      const rows =
-        Array.isArray(json.data) && Array.isArray(json.data[1])
-          ? (json.data[1] as Array<{ var_id?: number | string; title?: string }>)
-          : [];
+      const dataArr = Array.isArray(json.data) ? json.data : [];
+      const rowArrays = dataArr.filter((entry): entry is Array<Record<string, unknown>> =>
+        Array.isArray(entry),
+      );
+      const rows = rowArrays[rowArrays.length - 1] ?? [];
 
       const candidates = rows
         .map((item) => ({
-          varId: Number(item.var_id),
-          title: (item.title ?? "").replace(/<[^>]+>/g, "").trim(),
+          varId: Number(item.var_id ?? item.val),
+          title: String(item.title ?? item.label ?? "")
+            .replace(/<[^>]+>/g, "")
+            .trim(),
         }))
         .filter((item) => Number.isInteger(item.varId) && item.varId > 0 && item.title.length > 0);
 
@@ -536,26 +594,29 @@ export class IkkService {
       varLabel = discovered.label;
     }
 
-    const baseUrl = `https://webapi.bps.go.id/v1/api/list/model/data/lang/ind/domain/${encodeURIComponent(domain)}/var/${varId}/key/${encodeURIComponent(apiKey)}/`;
-    const maskedUrl = baseUrl.replace(encodeURIComponent(apiKey), "***");
+    const safeParams = new URLSearchParams({
+      model: "data",
+      lang: "ind",
+      domain,
+      var: String(varId),
+      key: "***",
+    });
+    const maskedUrl = `https://webapi.bps.go.id/v1/api/list?${safeParams.toString()}`;
 
-    const response = await fetch(baseUrl, { signal: AbortSignal.timeout(BPS_FETCH_TIMEOUT_MS) });
-    if (!response.ok) {
-      throw new AppError(
-        `Gagal menghubungi WebAPI BPS (HTTP ${response.status}). Periksa API Key dan ID Variabel BPS Anda.`,
-        502,
-        "BPS_UPSTREAM_ERROR",
-      );
-    }
-
-    const payload = (await response.json()) as {
+    const payload = await this.fetchBpsJson<{
       status?: string;
       var?: Array<{ val?: number; label?: string }>;
       vervar?: Array<{ val: number; label: string }>;
       tahun?: Array<{ val: number; label: string }>;
       turvar?: Array<{ val: number; label: string }>;
       datacontent?: Record<string, number>;
-    };
+    }>({
+      model: "data",
+      lang: "ind",
+      domain,
+      var: String(varId),
+      key: apiKey,
+    });
 
     if (payload.status !== "OK" || !Array.isArray(payload.vervar) || !payload.datacontent) {
       throw new AppError(

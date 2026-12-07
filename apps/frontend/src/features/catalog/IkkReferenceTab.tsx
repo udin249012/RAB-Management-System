@@ -897,6 +897,7 @@ export function IkkReferenceTab({ units }: IkkReferenceTabProps) {
                     : "API Key BPS"
                 }
                 htmlFor="bps-key-input"
+                hint="Salin kolom API Key (bukan Private Key) dari menu Profile → Applications di webapi.bps.go.id."
               >
                 <Input
                   id="bps-key-input"
