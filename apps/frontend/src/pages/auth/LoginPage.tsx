@@ -144,9 +144,18 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-            <span>Portal Autentikasi Administrator</span>
+          <div className="hidden lg:flex items-center gap-3 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <a
+              href="/"
+              className="inline-flex items-center gap-1 text-primary hover:underline font-semibold"
+            >
+              ← Beranda
+            </a>
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span>Portal Autentikasi Administrator</span>
+            </span>
           </div>
 
           <Button

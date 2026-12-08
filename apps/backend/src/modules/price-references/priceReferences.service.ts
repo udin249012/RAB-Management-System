@@ -6,16 +6,20 @@ import {
   WorkCategoryType,
   type AdminUser,
   type BangunJakartaCatalogItem,
+  type BangunJakartaHsbItem,
   type BangunJakartaHspCategory,
   type BangunJakartaHspComponent,
   type BangunJakartaHspDetail,
   type BangunJakartaHspItem,
   type CopyBangunJakartaHspResult,
   type CopyReferenceMaterialsResult,
+  type JabodetabekPublicOverview,
+  type JabodetabekWageBenchmark,
   type PaginationMeta,
   type RegionalPriceEntry,
   type RegionalPriceImportResult,
   type RegionalPriceItemGroup,
+  type RegionalSshRegionSummary,
 } from "@rab/shared-types";
 import type {
   BangunJakartaCatalogQuery,
@@ -43,6 +47,100 @@ import { regionalPriceRepository } from "./priceReferences.repository.js";
 
 const BANGUN_JAKARTA_BASE_URL = "https://dcktrp.jakarta.go.id/bangunjakarta/portal/api";
 const CATEGORY_CACHE_TTL_MS = 10 * 60 * 1000;
+const PUBLIC_HSB_CACHE_TTL_MS = 60 * 60 * 1000;
+
+const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
+  {
+    regionName: "Kota Bekasi",
+    shortLabel: "Kota Bekasi",
+    province: "Jawa Barat",
+    wageType: "UMK",
+    monthlyWage: 5999443,
+    dailyWageEstimate: Math.round(5999443 / 25),
+    sshRegulation: "Perwali Bekasi No. 28 Tahun 2025",
+  },
+  {
+    regionName: "Kab. Bekasi",
+    shortLabel: "Kab. Bekasi",
+    province: "Jawa Barat",
+    wageType: "UMK",
+    monthlyWage: 5938885,
+    dailyWageEstimate: Math.round(5938885 / 25),
+    sshRegulation: "Kepgub Jabar 900/Kep.319-BPKAD/2025",
+  },
+  {
+    regionName: "DKI Jakarta",
+    shortLabel: "DKI Jakarta",
+    province: "DKI Jakarta",
+    wageType: "UMP",
+    monthlyWage: 5729876,
+    dailyWageEstimate: Math.round(5729876 / 25),
+    sshRegulation: "Pergub DKI No. 17 Tahun 2025 & Bangun Jakarta",
+  },
+  {
+    regionName: "Kota Depok",
+    shortLabel: "Kota Depok",
+    province: "Jawa Barat",
+    wageType: "UMK",
+    monthlyWage: 5522662,
+    dailyWageEstimate: Math.round(5522662 / 25),
+    sshRegulation: "Perwali Depok No. 19 Tahun 2025",
+  },
+  {
+    regionName: "Kota Bogor",
+    shortLabel: "Kota Bogor",
+    province: "Jawa Barat",
+    wageType: "UMK",
+    monthlyWage: 5437203,
+    dailyWageEstimate: Math.round(5437203 / 25),
+    sshRegulation: "SHS Kota Bogor TA 2026 (PPID/JDIH)",
+  },
+  {
+    regionName: "Kota Tangerang",
+    shortLabel: "Kota Tangerang",
+    province: "Banten",
+    wageType: "UMK",
+    monthlyWage: 5399406,
+    dailyWageEstimate: Math.round(5399406 / 25),
+    sshRegulation: "Perwali Tangerang No. 9 Tahun 2025",
+  },
+  {
+    regionName: "Kota Tangerang Selatan",
+    shortLabel: "Tangsel",
+    province: "Banten",
+    wageType: "UMK",
+    monthlyWage: 5247870,
+    dailyWageEstimate: Math.round(5247870 / 25),
+    sshRegulation: "Perwali Tangsel No. 23 Tahun 2025",
+  },
+  {
+    regionName: "Kab. Tangerang",
+    shortLabel: "Kab. Tangerang",
+    province: "Banten",
+    wageType: "UMK",
+    monthlyWage: 5210377,
+    dailyWageEstimate: Math.round(5210377 / 25),
+    sshRegulation: "SSH Kab. Tangerang TA 2026",
+  },
+  {
+    regionName: "Kab. Bogor",
+    shortLabel: "Kab. Bogor",
+    province: "Jawa Barat",
+    wageType: "UMK",
+    monthlyWage: 5161769,
+    dailyWageEstimate: Math.round(5161769 / 25),
+    sshRegulation: "Perbup Bogor No. 17 Tahun 2025",
+  },
+];
+
+interface BjRawHsbItem {
+  id: number;
+  nama?: string;
+  tahun?: string | number | null;
+  luas_bangunan?: string | number | null;
+  total_harga_satuan?: string | number | null;
+  total_harga?: string | number | null;
+}
 
 interface BjPaginatedEnvelope<T> {
   success?: boolean;
@@ -187,6 +285,67 @@ function normalizeRegionalKey(regionName: string, code: string, name: string): s
 
 export class PriceReferencesService {
   private cachedCategories: { fetchedAt: number; items: BangunJakartaHspCategory[] } | null = null;
+  private cachedHsb: { fetchedAt: number; items: BangunJakartaHsbItem[] } | null = null;
+
+  async getPublicJabodetabekOverview(): Promise<JabodetabekPublicOverview> {
+    let dkiHsb: BangunJakartaHsbItem[] = [];
+    if (this.cachedHsb && Date.now() - this.cachedHsb.fetchedAt < PUBLIC_HSB_CACHE_TTL_MS) {
+      dkiHsb = this.cachedHsb.items;
+    } else {
+      try {
+        const payload = await this.fetchBangunJakartaJson<BjPaginatedEnvelope<BjRawHsbItem>>(
+          "hsb",
+          { page: 1, limit: 15 },
+        );
+        dkiHsb = (payload.data?.data ?? [])
+          .map((row) => ({
+            id: row.id,
+            name: (row.nama ?? "").trim() || `Bangunan #${row.id}`,
+            year: String(row.tahun ?? "2026").trim() || "2026",
+            areaM2: parseNumeric(row.luas_bangunan, 0),
+            pricePerM2: parseNumeric(row.total_harga_satuan, 0),
+            totalPrice: parseNumeric(row.total_harga, 0),
+          }))
+          .filter((item) => item.pricePerM2 > 0);
+        this.cachedHsb = { fetchedAt: Date.now(), items: dkiHsb };
+      } catch {
+        dkiHsb = this.cachedHsb?.items ?? [];
+      }
+    }
+
+    let regionalSshSummary: RegionalSshRegionSummary[] = [];
+    try {
+      const allRegional = await regionalPriceRepository.findAll();
+      const grouped = new Map<string, { itemCount: number; latestYear: number }>();
+      for (const entry of allRegional) {
+        const key = entry.regionName.trim();
+        if (!key) continue;
+        const curr = grouped.get(key);
+        if (curr) {
+          curr.itemCount += 1;
+          curr.latestYear = Math.max(curr.latestYear, entry.year);
+        } else {
+          grouped.set(key, { itemCount: 1, latestYear: entry.year });
+        }
+      }
+      regionalSshSummary = Array.from(grouped.entries())
+        .map(([regionName, info]) => ({
+          regionName,
+          itemCount: info.itemCount,
+          latestYear: info.latestYear,
+        }))
+        .sort((a, b) => b.itemCount - a.itemCount);
+    } catch {
+      regionalSshSummary = [];
+    }
+
+    return {
+      umk2026: JABODETABEK_UMK_2026,
+      dkiHsb,
+      regionalSshSummary,
+      updatedAt: new Date().toISOString(),
+    };
+  }
 
   private async fetchBangunJakartaJson<T>(
     path: string,

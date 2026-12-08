@@ -334,4 +334,33 @@ describe("Price References API (Bangun Jakarta & Regional SSH)", () => {
     expect(importRes.body.data.createdCount).toBe(1);
     expect(stores.regional_prices.size).toBe(2);
   });
+
+  it("exposes public Jabodetabek overview without auth header", async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            data: [
+              {
+                id: 951,
+                nama: "Rumah Negara Tipe A",
+                tahun: "2026",
+                luas_bangunan: "280.42",
+                total_harga_satuan: "7050406.61",
+                total_harga: "1977075021.59",
+              },
+            ],
+          },
+        }),
+        { status: 200 },
+      ),
+    ) as typeof fetch;
+
+    const res = await request(app).get("/api/v1/price-references/public-overview");
+    expect(res.status).toBe(200);
+    expect(res.body.data.umk2026).toHaveLength(9);
+    expect(res.body.data.umk2026[0].regionName).toBe("Kota Bekasi");
+    expect(res.body.data.dkiHsb[0].name).toBe("Rumah Negara Tipe A");
+  });
 });

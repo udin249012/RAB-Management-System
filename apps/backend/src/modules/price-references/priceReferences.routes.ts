@@ -20,6 +20,7 @@ import {
   deleteRegionalPriceController,
   downloadRegionalTemplateController,
   getBangunJakartaHspDetailController,
+  getPublicJabodetabekOverviewController,
   importRegionalExcelController,
   listBangunJakartaCatalogController,
   listBangunJakartaHspCategoriesController,
@@ -41,6 +42,9 @@ const regionalExcelUpload = multer({
 });
 
 export const priceReferencesRouter: Router = Router();
+
+// Public Jabodetabek reference benchmarks for landing page (no internal RAB data exposed)
+priceReferencesRouter.get("/public-overview", getPublicJabodetabekOverviewController);
 
 priceReferencesRouter.use(authMiddleware, adminMiddleware);
 

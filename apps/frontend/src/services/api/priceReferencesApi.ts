@@ -7,6 +7,7 @@ import type {
   BangunJakartaHspItem,
   CopyBangunJakartaHspResult,
   CopyReferenceMaterialsResult,
+  JabodetabekPublicOverview,
   PaginationMeta,
   RegionalPriceEntry,
   RegionalPriceImportResult,
@@ -20,6 +21,13 @@ import type {
 import { apiClient } from "./axiosClient";
 
 export const priceReferencesApi = {
+  async getPublicOverview(): Promise<JabodetabekPublicOverview> {
+    const res = await apiClient.get<ApiSuccessResponse<JabodetabekPublicOverview>>(
+      "/price-references/public-overview",
+    );
+    return res.data.data;
+  },
+
   async listBangunJakartaCatalog(params: {
     sourceMode: BangunJakartaCatalogSourceMode;
     page?: number;

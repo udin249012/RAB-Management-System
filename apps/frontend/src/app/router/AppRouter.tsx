@@ -6,6 +6,7 @@ import { PublicOnlyRoute } from "@/app/router/PublicOnlyRoute";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { LoginPage } from "@/pages/auth/LoginPage";
 
+const LandingPage = lazy(() => import("@/pages/landing/LandingPage"));
 const DashboardPage = lazy(() => import("@/pages/dashboard/DashboardPage"));
 const ProjectsPage = lazy(() => import("@/pages/projects/ProjectsPage"));
 const ProjectDetailPage = lazy(() => import("@/pages/projects/ProjectDetailPage"));
@@ -20,13 +21,21 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route
+          path="/"
+          element={
+            <LazyPage>
+              <LandingPage />
+            </LazyPage>
+          }
+        />
+
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
         </Route>
 
         <Route element={<ProtectedRoute />}>
           <Route element={<AdminLayout />}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route
               path="/dashboard"
               element={
@@ -75,7 +84,7 @@ export function AppRouter() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

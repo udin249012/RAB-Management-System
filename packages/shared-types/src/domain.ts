@@ -457,3 +457,35 @@ export interface CopyBangunJakartaHspResult {
   laborItemsCreated: number;
   alreadyExisted: boolean;
 }
+
+export interface JabodetabekWageBenchmark {
+  regionName: string;
+  shortLabel: string;
+  province: "DKI Jakarta" | "Jawa Barat" | "Banten";
+  wageType: "UMP" | "UMK";
+  monthlyWage: number;
+  dailyWageEstimate: number;
+  sshRegulation: string;
+}
+
+export interface BangunJakartaHsbItem {
+  id: number;
+  name: string;
+  year: string;
+  areaM2: number;
+  pricePerM2: number;
+  totalPrice: number;
+}
+
+export interface RegionalSshRegionSummary {
+  regionName: string;
+  itemCount: number;
+  latestYear: number;
+}
+
+export interface JabodetabekPublicOverview {
+  umk2026: JabodetabekWageBenchmark[];
+  dkiHsb: BangunJakartaHsbItem[];
+  regionalSshSummary: RegionalSshRegionSummary[];
+  updatedAt: string;
+}

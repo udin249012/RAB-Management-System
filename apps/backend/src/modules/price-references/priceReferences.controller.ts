@@ -3,6 +3,19 @@ import { sendSuccess } from "../../utils/apiResponse.js";
 import { AppError } from "../../utils/AppError.js";
 import { priceReferencesService } from "./priceReferences.service.js";
 
+export async function getPublicJabodetabekOverviewController(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const overview = await priceReferencesService.getPublicJabodetabekOverview();
+    sendSuccess(res, overview);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function listBangunJakartaCatalogController(
   req: Request,
   res: Response,
