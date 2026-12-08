@@ -133,6 +133,90 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
   },
 ];
 
+// Official Bangun Jakarta (DCKTRP DKI) 2026 HSB snapshot used only if upstream times out
+const FALLBACK_DKI_HSB_2026: BangunJakartaHsbItem[] = [
+  {
+    id: 973,
+    name: "Pagar Depan Gedung Negara",
+    year: "2026",
+    areaM2: 18,
+    pricePerM2: 3762555.56,
+    totalPrice: 67725981.9,
+  },
+  {
+    id: 972,
+    name: "Pagar Belakang Rumah Negara",
+    year: "2026",
+    areaM2: 36,
+    pricePerM2: 2488031.55,
+    totalPrice: 89569135.83,
+  },
+  {
+    id: 971,
+    name: "Pagar Belakang Gedung Negara",
+    year: "2026",
+    areaM2: 36,
+    pricePerM2: 2499621.22,
+    totalPrice: 89986364.07,
+  },
+  {
+    id: 951,
+    name: "Rumah Negara Tipe A",
+    year: "2026",
+    areaM2: 280.42,
+    pricePerM2: 7050406.61,
+    totalPrice: 1977075021.59,
+  },
+  {
+    id: 931,
+    name: "Rumah Negara Tipe B",
+    year: "2026",
+    areaM2: 127.28,
+    pricePerM2: 6787303.58,
+    totalPrice: 863887536.33,
+  },
+  {
+    id: 913,
+    name: "Rumah Negara Tipe C/D/E",
+    year: "2026",
+    areaM2: 75.91,
+    pricePerM2: 6170001.7,
+    totalPrice: 468364829.21,
+  },
+  {
+    id: 571,
+    name: "Gedung Negara Tidak Sederhana",
+    year: "2026",
+    areaM2: 1188.82,
+    pricePerM2: 7241587.46,
+    totalPrice: 8608943746.59,
+  },
+  {
+    id: 551,
+    name: "Gedung Negara Sederhana",
+    year: "2026",
+    areaM2: 340.45,
+    pricePerM2: 6682341.02,
+    totalPrice: 2275002757.54,
+  },
+  {
+    id: 431,
+    name: "Rumah Tinggal 2 Lantai Model A",
+    year: "2026",
+    areaM2: 99,
+    pricePerM2: 9764186.33,
+    totalPrice: 966654446.81,
+  },
+  {
+    id: 351,
+    name: "Rumah Tinggal 1 Lantai Model A",
+    year: "2026",
+    areaM2: 101.59,
+    pricePerM2: 9335431.55,
+    totalPrice: 948386490.76,
+  },
+];
+
 interface BjRawHsbItem {
   id: number;
   nama?: string;
@@ -299,88 +383,66 @@ export class PriceReferencesService {
 
     if (
       this.cachedPublicBangunJakarta &&
+      this.cachedPublicBangunJakarta.dkiHsb.length > 0 &&
       Date.now() - this.cachedPublicBangunJakarta.fetchedAt < PUBLIC_HSB_CACHE_TTL_MS
     ) {
       ({ dkiHsb, sampleMaterials, sampleHsp } = this.cachedPublicBangunJakarta);
     } else {
-      const materialKeywords = ["semen", "besi", "pasir", "cat", "keramik", "bata", "pipa", "kabel"];
-      const hspDivisionIds = [1, 2, 3, 4, 6, 10];
-
-      const [hsbRes, matBatchRes, hspBatchRes] = await Promise.all([
+      const [hsbRes, matRes, hspRes] = await Promise.all([
         this.fetchBangunJakartaJson<BjPaginatedEnvelope<BjRawHsbItem>>("hsb", {
           page: 1,
           limit: 15,
         })
           .then((val) => ({ ok: true as const, value: val }))
           .catch(() => ({ ok: false as const })),
-        Promise.allSettled(
-          materialKeywords.map((kw) =>
-            this.listBangunJakartaCatalog({
-              sourceMode: "survey",
-              page: 1,
-              limit: 4,
-              search: kw,
-            }),
-          ),
-        ),
-        Promise.allSettled(
-          hspDivisionIds.map((divId) =>
-            this.listBangunJakartaHsp({
-              page: 1,
-              limit: 4,
-              parentPekerjaanId: divId,
-            }),
-          ),
-        ),
+        this.listBangunJakartaCatalog({
+          sourceMode: "survey",
+          page: 1,
+          limit: 8,
+        })
+          .then((val) => ({ ok: true as const, value: val }))
+          .catch(() => ({ ok: false as const })),
+        this.listBangunJakartaHsp({
+          page: 1,
+          limit: 8,
+        })
+          .then((val) => ({ ok: true as const, value: val }))
+          .catch(() => ({ ok: false as const })),
       ]);
 
       if (hsbRes.ok) {
         dkiHsb = (hsbRes.value.data?.data ?? [])
           .map((row) => ({
             id: row.id,
-            name: (row.nama ?? "").trim() || `Bangunan #${row.id}`,
+            name: (row.nama ?? "").replace(/\s+/g, " ").trim() || `Bangunan #${row.id}`,
             year: String(row.tahun ?? "2026").trim() || "2026",
             areaM2: parseNumeric(row.luas_bangunan, 0),
             pricePerM2: parseNumeric(row.total_harga_satuan, 0),
             totalPrice: parseNumeric(row.total_harga, 0),
           }))
           .filter((item) => item.pricePerM2 > 0);
+      }
+
+      sampleMaterials = matRes.ok
+        ? matRes.value.items
+        : (this.cachedPublicBangunJakarta?.sampleMaterials ?? []);
+      sampleHsp = hspRes.ok
+        ? hspRes.value.items
+        : (this.cachedPublicBangunJakarta?.sampleHsp ?? []);
+
+      if (dkiHsb.length > 0) {
+        this.cachedPublicBangunJakarta = {
+          fetchedAt: Date.now(),
+          dkiHsb,
+          sampleMaterials,
+          sampleHsp,
+        };
       } else {
-        dkiHsb = this.cachedPublicBangunJakarta?.dkiHsb ?? [];
+        dkiHsb =
+          this.cachedPublicBangunJakarta && this.cachedPublicBangunJakarta.dkiHsb.length > 0
+            ? this.cachedPublicBangunJakarta.dkiHsb
+            : FALLBACK_DKI_HSB_2026;
       }
-
-      const seenMatIds = new Set<number>();
-      for (const result of matBatchRes) {
-        if (result.status !== "fulfilled") continue;
-        for (const item of result.value.items) {
-          if (seenMatIds.has(item.id)) continue;
-          seenMatIds.add(item.id);
-          sampleMaterials.push(item);
-        }
-      }
-      if (sampleMaterials.length === 0) {
-        sampleMaterials = this.cachedPublicBangunJakarta?.sampleMaterials ?? [];
-      }
-
-      const seenHspIds = new Set<number>();
-      for (const result of hspBatchRes) {
-        if (result.status !== "fulfilled") continue;
-        for (const item of result.value.items) {
-          if (seenHspIds.has(item.id)) continue;
-          seenHspIds.add(item.id);
-          sampleHsp.push(item);
-        }
-      }
-      if (sampleHsp.length === 0) {
-        sampleHsp = this.cachedPublicBangunJakarta?.sampleHsp ?? [];
-      }
-
-      this.cachedPublicBangunJakarta = {
-        fetchedAt: Date.now(),
-        dkiHsb,
-        sampleMaterials,
-        sampleHsp,
-      };
     }
 
     let regionalSshSummary: RegionalSshRegionSummary[] = [];

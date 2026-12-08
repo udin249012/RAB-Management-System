@@ -651,11 +651,11 @@ export function LandingPage() {
                   <div className="p-5 space-y-4 min-h-[268px]">
                     {heroPreviewTab === "rab" && (
                       <div className="space-y-3.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-foreground">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-foreground min-w-0">
                             Komposisi Referensi Publik Bangun Jakarta 2026
                           </span>
-                          <span className="font-mono tabular-nums font-bold text-primary">
+                          <span className="font-mono tabular-nums font-bold text-primary shrink-0 whitespace-nowrap">
                             {totalBangunJakartaItems.toLocaleString("id-ID")} item
                           </span>
                         </div>
@@ -990,12 +990,12 @@ export function LandingPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-muted/60 p-1">
+                    <div className="grid grid-cols-3 gap-1 sm:gap-1.5 rounded-lg bg-muted/60 p-1">
                       <Button
                         type="button"
                         size="sm"
                         variant={explorerTab === "charts" ? "default" : "ghost"}
-                        className="h-8 text-[11px] sm:text-xs whitespace-nowrap"
+                        className="h-8 px-1.5 sm:px-3 gap-1 sm:gap-1.5 text-[11px] sm:text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("charts")}
                       >
                         <BarChart3 className="h-3.5 w-3.5 shrink-0" />
@@ -1005,7 +1005,7 @@ export function LandingPage() {
                         type="button"
                         size="sm"
                         variant={explorerTab === "prices" ? "default" : "ghost"}
-                        className="h-8 text-[11px] sm:text-xs whitespace-nowrap"
+                        className="h-8 px-1.5 sm:px-3 gap-1 sm:gap-1.5 text-[11px] sm:text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("prices")}
                       >
                         <Layers className="h-3.5 w-3.5 shrink-0" />
@@ -1015,7 +1015,7 @@ export function LandingPage() {
                         type="button"
                         size="sm"
                         variant={explorerTab === "estimator" ? "default" : "ghost"}
-                        className="h-8 text-[11px] sm:text-xs whitespace-nowrap"
+                        className="h-8 px-1.5 sm:px-3 gap-1 sm:gap-1.5 text-[11px] sm:text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("estimator")}
                       >
                         <Calculator className="h-3.5 w-3.5 shrink-0" />
