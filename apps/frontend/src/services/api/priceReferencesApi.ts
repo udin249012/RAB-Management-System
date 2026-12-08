@@ -28,6 +28,32 @@ export const priceReferencesApi = {
     return res.data.data;
   },
 
+  async listPublicCatalog(params: {
+    sourceMode: BangunJakartaCatalogSourceMode;
+    page?: number;
+    limit?: number;
+    search?: string;
+  }): Promise<{ items: BangunJakartaCatalogItem[]; meta?: PaginationMeta }> {
+    const res = await apiClient.get<ApiSuccessResponse<BangunJakartaCatalogItem[]>>(
+      "/price-references/public-catalog",
+      { params },
+    );
+    return { items: res.data.data, meta: res.data.meta };
+  },
+
+  async listPublicHsp(params: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    parentPekerjaanId?: number;
+  }): Promise<{ items: BangunJakartaHspItem[]; meta?: PaginationMeta }> {
+    const res = await apiClient.get<ApiSuccessResponse<BangunJakartaHspItem[]>>(
+      "/price-references/public-hsp",
+      { params },
+    );
+    return { items: res.data.data, meta: res.data.meta };
+  },
+
   async listBangunJakartaCatalog(params: {
     sourceMode: BangunJakartaCatalogSourceMode;
     page?: number;

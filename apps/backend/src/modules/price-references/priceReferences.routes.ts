@@ -43,8 +43,18 @@ const regionalExcelUpload = multer({
 
 export const priceReferencesRouter: Router = Router();
 
-// Public Jabodetabek reference benchmarks for landing page (no internal RAB data exposed)
+// Public Jabodetabek reference benchmarks & Bangun Jakarta read-only search (no internal RAB data exposed)
 priceReferencesRouter.get("/public-overview", getPublicJabodetabekOverviewController);
+priceReferencesRouter.get(
+  "/public-catalog",
+  validateQuery(bangunJakartaCatalogQuerySchema),
+  listBangunJakartaCatalogController,
+);
+priceReferencesRouter.get(
+  "/public-hsp",
+  validateQuery(bangunJakartaHspQuerySchema),
+  listBangunJakartaHspController,
+);
 
 priceReferencesRouter.use(authMiddleware, adminMiddleware);
 

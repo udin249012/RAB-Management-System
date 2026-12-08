@@ -409,5 +409,15 @@ describe("Price References API (Bangun Jakarta & Regional SSH)", () => {
     expect(res.body.data.dkiHsb[0].name).toBe("Rumah Negara Tipe A");
     expect(res.body.data.sampleMaterials[0].name).toBe("Pipa HDPE DN 48");
     expect(res.body.data.sampleHsp[0].name).toBe("3.9.5.5 Pemasangan Plint Granit");
+
+    const pubCatRes = await request(app).get(
+      "/api/v1/price-references/public-catalog?sourceMode=survey&search=pipa",
+    );
+    expect(pubCatRes.status).toBe(200);
+    expect(pubCatRes.body.data[0].name).toBe("Pipa HDPE DN 48");
+
+    const pubHspRes = await request(app).get("/api/v1/price-references/public-hsp?search=plint");
+    expect(pubHspRes.status).toBe(200);
+    expect(pubHspRes.body.data[0].name).toBe("3.9.5.5 Pemasangan Plint Granit");
   });
 });

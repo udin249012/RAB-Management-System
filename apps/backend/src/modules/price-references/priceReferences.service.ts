@@ -303,23 +303,38 @@ export class PriceReferencesService {
     ) {
       ({ dkiHsb, sampleMaterials, sampleHsp } = this.cachedPublicBangunJakarta);
     } else {
-      const [hsbRes, matRes, hspRes] = await Promise.allSettled([
+      const materialKeywords = ["semen", "besi", "pasir", "cat", "keramik", "bata", "pipa", "kabel"];
+      const hspDivisionIds = [1, 2, 3, 4, 6, 10];
+
+      const [hsbRes, matBatchRes, hspBatchRes] = await Promise.all([
         this.fetchBangunJakartaJson<BjPaginatedEnvelope<BjRawHsbItem>>("hsb", {
           page: 1,
           limit: 15,
-        }),
-        this.listBangunJakartaCatalog({
-          sourceMode: "survey",
-          page: 1,
-          limit: 8,
-        }),
-        this.listBangunJakartaHsp({
-          page: 1,
-          limit: 8,
-        }),
+        })
+          .then((val) => ({ ok: true as const, value: val }))
+          .catch(() => ({ ok: false as const })),
+        Promise.allSettled(
+          materialKeywords.map((kw) =>
+            this.listBangunJakartaCatalog({
+              sourceMode: "survey",
+              page: 1,
+              limit: 4,
+              search: kw,
+            }),
+          ),
+        ),
+        Promise.allSettled(
+          hspDivisionIds.map((divId) =>
+            this.listBangunJakartaHsp({
+              page: 1,
+              limit: 4,
+              parentPekerjaanId: divId,
+            }),
+          ),
+        ),
       ]);
 
-      if (hsbRes.status === "fulfilled") {
+      if (hsbRes.ok) {
         dkiHsb = (hsbRes.value.data?.data ?? [])
           .map((row) => ({
             id: row.id,
@@ -334,15 +349,31 @@ export class PriceReferencesService {
         dkiHsb = this.cachedPublicBangunJakarta?.dkiHsb ?? [];
       }
 
-      sampleMaterials =
-        matRes.status === "fulfilled"
-          ? matRes.value.items
-          : (this.cachedPublicBangunJakarta?.sampleMaterials ?? []);
+      const seenMatIds = new Set<number>();
+      for (const result of matBatchRes) {
+        if (result.status !== "fulfilled") continue;
+        for (const item of result.value.items) {
+          if (seenMatIds.has(item.id)) continue;
+          seenMatIds.add(item.id);
+          sampleMaterials.push(item);
+        }
+      }
+      if (sampleMaterials.length === 0) {
+        sampleMaterials = this.cachedPublicBangunJakarta?.sampleMaterials ?? [];
+      }
 
-      sampleHsp =
-        hspRes.status === "fulfilled"
-          ? hspRes.value.items
-          : (this.cachedPublicBangunJakarta?.sampleHsp ?? []);
+      const seenHspIds = new Set<number>();
+      for (const result of hspBatchRes) {
+        if (result.status !== "fulfilled") continue;
+        for (const item of result.value.items) {
+          if (seenHspIds.has(item.id)) continue;
+          seenHspIds.add(item.id);
+          sampleHsp.push(item);
+        }
+      }
+      if (sampleHsp.length === 0) {
+        sampleHsp = this.cachedPublicBangunJakarta?.sampleHsp ?? [];
+      }
 
       this.cachedPublicBangunJakarta = {
         fetchedAt: Date.now(),
