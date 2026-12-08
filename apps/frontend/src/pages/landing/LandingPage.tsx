@@ -316,6 +316,9 @@ export function LandingPage() {
   useEffect(() => {
     let rafId = 0;
 
+    const getHeaderHeight = () =>
+      document.querySelector("header")?.getBoundingClientRect().height ?? 64;
+
     const updateActiveSection = () => {
       rafId = 0;
       const scrollBottom = window.scrollY + window.innerHeight;
@@ -325,7 +328,8 @@ export function LandingPage() {
         return;
       }
 
-      const triggerY = Math.max(120, window.innerHeight * 0.35);
+      const headerHeight = getHeaderHeight();
+      const triggerY = Math.max(headerHeight + 36, window.innerHeight * 0.25);
       let current: LandingSectionId = "beranda";
       for (const sec of LANDING_SECTIONS) {
         const el = document.getElementById(sec.id);
@@ -355,7 +359,10 @@ export function LandingPage() {
   const scrollToSection = (sectionId: LandingSectionId) => {
     setActiveSection(sectionId);
     const el = document.getElementById(sectionId);
-    el?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    if (!el) return;
+    const headerHeight = document.querySelector("header")?.getBoundingClientRect().height ?? 64;
+    const targetTop = Math.max(0, window.scrollY + el.getBoundingClientRect().top - headerHeight);
+    window.scrollTo?.({ top: targetTop, behavior: "smooth" });
   };
 
   useEffect(() => {
