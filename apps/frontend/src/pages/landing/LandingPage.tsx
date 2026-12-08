@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Database,
+  ExternalLink,
   FileSpreadsheet,
   FolderKanban,
   Layers,
@@ -34,6 +35,7 @@ import type {
   BangunJakartaHspItem,
   JabodetabekWageBenchmark,
   PaginationMeta,
+  RegionalPriceEntry,
   RegionalSshRegionSummary,
 } from "@rab/shared-types";
 import { useAuthStore } from "@/features/authentication/authStore";
@@ -82,6 +84,55 @@ function buildPageNumbers(current: number, total: number): Array<number | "...">
   return pages;
 }
 
+const REGION_OFFICIAL_SOURCES: Record<
+  string,
+  { label: string; portal: string; url?: string; isDirectApi?: boolean }
+> = {
+  "DKI Jakarta": {
+    label: "API Publik Bangun Jakarta (DCKTRP Provinsi DKI Jakarta) — TA 2026",
+    portal: "dcktrp.jakarta.go.id/bangunjakarta",
+    url: "https://dcktrp.jakarta.go.id/bangunjakarta/",
+    isDirectApi: true,
+  },
+  "Kota Bekasi": {
+    label: "Perwali Kota Bekasi No. 28 Tahun 2025 (SSH TA 2026)",
+    portal: "JDIH BPK RI (peraturan.bpk.go.id)",
+    url: "https://peraturan.bpk.go.id/Details/351303/perwali-kota-bekasi-no-28-tahun-2025",
+  },
+  "Kota Depok": {
+    label: "Perwali Kota Depok No. 19 Tahun 2025 (SSH Barang TA 2026)",
+    portal: "JDIH BPK RI (peraturan.bpk.go.id)",
+    url: "https://peraturan.bpk.go.id/Details/333784/perwali-kota-depok-no-19-tahun-2025",
+  },
+  "Kab. Bogor": {
+    label: "Perbup Kab. Bogor No. 17 Tahun 2025 (SSH TA 2026)",
+    portal: "JDIH BPK RI (peraturan.bpk.go.id)",
+    url: "https://peraturan.bpk.go.id/Details/325798/perbup-kab-bogor-no-17-tahun-2025",
+  },
+  "Kota Tangerang": {
+    label: "Perwali Kota Tangerang No. 8 Tahun 2025 (SSH Barang/Jasa TA 2025)",
+    portal: "JDIH BPK RI (peraturan.bpk.go.id)",
+    url: "https://peraturan.bpk.go.id/Details/321059/perwali-kota-tangerang-no-8-tahun-2025",
+  },
+  "Kab. Tangerang": {
+    label: "Perbup Kab. Tangerang No. 68 Tahun 2025 (SSH Barang TA 2026)",
+    portal: "JDIH BPK RI (peraturan.bpk.go.id)",
+    url: "https://peraturan.bpk.go.id/Details/346860/perbup-kab-tangerang-no-68-tahun-2025",
+  },
+  "Kab. Bekasi": {
+    label: "Lampiran SSH konstruksi publik belum tersedia di JDIH BPK RI",
+    portal: "Upload Excel SSH resmi via Katalog → Harga Acuan",
+  },
+  "Kota Bogor": {
+    label: "Lampiran SSH konstruksi publik belum tersedia di JDIH BPK RI",
+    portal: "Upload Excel SSH resmi via Katalog → Harga Acuan",
+  },
+  "Kota Tangerang Selatan": {
+    label: "Lampiran SSH konstruksi publik belum tersedia di JDIH BPK RI",
+    portal: "Upload Excel SSH resmi via Katalog → Harga Acuan",
+  },
+};
+
 const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
   {
     regionName: "Kota Bekasi",
@@ -90,7 +141,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5999443,
     dailyWageEstimate: 239978,
-    sshRegulation: "Perwali Bekasi No. 28 Tahun 2025",
+    sshRegulation: "Perwali Bekasi No. 28 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kab. Bekasi",
@@ -99,7 +150,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5938885,
     dailyWageEstimate: 237555,
-    sshRegulation: "Kepgub Jabar 900/Kep.319-BPKAD/2025",
+    sshRegulation: "SK UMK Jabar 2026 (SSH via Upload Excel)",
   },
   {
     regionName: "DKI Jakarta",
@@ -108,7 +159,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMP",
     monthlyWage: 5729876,
     dailyWageEstimate: 229195,
-    sshRegulation: "Pergub DKI No. 17 Tahun 2025 & Bangun Jakarta",
+    sshRegulation: "API Live Bangun Jakarta (DCKTRP DKI 2026)",
   },
   {
     regionName: "Kota Depok",
@@ -117,7 +168,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5522662,
     dailyWageEstimate: 220906,
-    sshRegulation: "Perwali Depok No. 19 Tahun 2025",
+    sshRegulation: "Perwali Depok No. 19 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kota Bogor",
@@ -126,7 +177,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5437203,
     dailyWageEstimate: 217488,
-    sshRegulation: "SHS Kota Bogor TA 2026 (PPID/JDIH)",
+    sshRegulation: "SK UMK Jabar 2026 (SSH via Upload Excel)",
   },
   {
     regionName: "Kota Tangerang",
@@ -135,7 +186,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5399406,
     dailyWageEstimate: 215976,
-    sshRegulation: "Perwali Tangerang No. 9 Tahun 2025",
+    sshRegulation: "Perwali Tangerang No. 8 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kota Tangerang Selatan",
@@ -144,7 +195,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5247870,
     dailyWageEstimate: 209915,
-    sshRegulation: "Perwali Tangsel No. 23 Tahun 2025",
+    sshRegulation: "SK UMK Banten 2026 (SSH via Upload Excel)",
   },
   {
     regionName: "Kab. Tangerang",
@@ -153,7 +204,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5210377,
     dailyWageEstimate: 208415,
-    sshRegulation: "SSH Kab. Tangerang TA 2026",
+    sshRegulation: "Perbup Tangerang No. 68 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kab. Bogor",
@@ -162,7 +213,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5161769,
     dailyWageEstimate: 206471,
-    sshRegulation: "Perbup Bogor No. 17 Tahun 2025",
+    sshRegulation: "Perbup Bogor No. 17 Tahun 2025 (JDIH BPK RI)",
   },
 ];
 
@@ -304,6 +355,7 @@ export function LandingPage() {
   const [pricePage, setPricePage] = useState(1);
   const [liveCatalogItems, setLiveCatalogItems] = useState<BangunJakartaCatalogItem[]>([]);
   const [liveHspItems, setLiveHspItems] = useState<BangunJakartaHspItem[]>([]);
+  const [liveRegionalItems, setLiveRegionalItems] = useState<RegionalPriceEntry[]>([]);
   const [catalogTotalCount, setCatalogTotalCount] = useState<number>(0);
   const [hspTotalCount, setHspTotalCount] = useState<number>(0);
   const [equipmentTotalCount, setEquipmentTotalCount] = useState<number>(0);
@@ -437,14 +489,22 @@ export function LandingPage() {
     [umkData],
   );
 
-  const wageRatio = useMemo(() => {
-    if (!selectedRegion || !dkiBaseline || dkiBaseline.monthlyWage <= 0) return 1;
-    return selectedRegion.monthlyWage / dkiBaseline.monthlyWage;
-  }, [selectedRegion, dkiBaseline]);
-
   const regionalCountMap = useMemo(
     () => new Map(regionalSummary.map((r) => [r.regionName.toLowerCase(), r])),
     [regionalSummary],
+  );
+
+  const isDkiSelected = selectedRegion?.regionName === "DKI Jakarta";
+  const selectedRegionSource =
+    REGION_OFFICIAL_SOURCES[selectedRegion?.regionName ?? "DKI Jakarta"] ??
+    {
+      label: "API Publik Bangun Jakarta (DCKTRP Provinsi DKI Jakarta) — TA 2026",
+      portal: "dcktrp.jakarta.go.id/bangunjakarta",
+      url: "https://dcktrp.jakarta.go.id/bangunjakarta/",
+      isDirectApi: true,
+    };
+  const selectedRegionalSummary = regionalCountMap.get(
+    (selectedRegion?.regionName ?? "").toLowerCase(),
   );
 
   useEffect(() => {
@@ -455,7 +515,17 @@ export function LandingPage() {
 
     const run = async () => {
       try {
-        if (priceCategory === "HSP") {
+        if (!isDkiSelected && selectedRegion?.regionName) {
+          const res = await priceReferencesApi.listPublicRegionalPrices({
+            regionName: selectedRegion.regionName,
+            search: activeSearchQuery || undefined,
+            page: pricePage,
+            limit: 10,
+          });
+          if (!active) return;
+          setLiveRegionalItems(res.items);
+          setActiveMeta(res.meta);
+        } else if (priceCategory === "HSP") {
           const res = await priceReferencesApi.listPublicHsp({
             search: activeSearchQuery || undefined,
             page: pricePage,
@@ -487,7 +557,11 @@ export function LandingPage() {
           }
         }
       } catch {
-        // Keep previous rows on transient upstream failure
+        if (!active) return;
+        if (!isDkiSelected) {
+          setLiveRegionalItems([]);
+          setActiveMeta({ page: 1, limit: 10, total: 0, totalPages: 1 });
+        }
       } finally {
         if (active) setLoadingPrices(false);
       }
@@ -497,18 +571,35 @@ export function LandingPage() {
     return () => {
       active = false;
     };
-  }, [explorerTab, priceCategory, pricePage, activeSearchQuery]);
+  }, [
+    explorerTab,
+    isDkiSelected,
+    selectedRegion?.regionName,
+    priceCategory,
+    pricePage,
+    activeSearchQuery,
+  ]);
 
   const priceRows = useMemo(() => {
+    if (!isDkiSelected) {
+      return liveRegionalItems.slice(0, 10).map((item) => ({
+        id: item.id,
+        code: item.code,
+        name: item.name,
+        meta: item.sourceDocument,
+        unit: item.unitSymbol,
+        officialPrice: item.unitPrice,
+      }));
+    }
+
     if (priceCategory === "HSP") {
       return liveHspItems.slice(0, 10).map((item) => ({
         id: `hsp-${item.id}`,
         code: `HSP-${item.id}`,
         name: item.name,
-        meta: `${item.categoryName} • Profit ${item.profitPercent}%`,
+        meta: `${item.categoryName} • Profit ${item.profitPercent}% • Bangun Jakarta`,
         unit: item.unit,
-        dkiPrice: item.totalPrice,
-        regionalPrice: Math.round(item.totalPrice * wageRatio),
+        officialPrice: item.totalPrice,
       }));
     }
 
@@ -517,14 +608,13 @@ export function LandingPage() {
       id: `${prefix.toLowerCase()}-${item.id}`,
       code: `${prefix}-${item.id}`,
       name: item.name,
-      meta: [item.brand, item.subCategory || item.category, item.region || "DKI Jakarta"]
+      meta: [item.brand, item.subCategory || item.category, "Bangun Jakarta DKI"]
         .filter(Boolean)
         .join(" • "),
       unit: item.unit,
-      dkiPrice: item.unitPrice,
-      regionalPrice: Math.round(item.unitPrice * wageRatio),
+      officialPrice: item.unitPrice,
     }));
-  }, [priceCategory, liveCatalogItems, liveHspItems, wageRatio]);
+  }, [isDkiSelected, liveRegionalItems, priceCategory, liveCatalogItems, liveHspItems]);
 
   const effectiveTotalItems = activeMeta?.total ?? priceRows.length;
   const effectiveTotalPages = Math.max(1, activeMeta?.totalPages ?? 1);
@@ -557,7 +647,6 @@ export function LandingPage() {
 
   const primaryActionPath = isAuthenticated ? "/dashboard" : "/login";
   const primaryActionLabel = isAuthenticated ? "Buka Dashboard" : "Masuk ke Sistem";
-  const isDkiSelected = selectedRegion?.regionName === "DKI Jakarta";
 
   const highestUmk = umkData[0];
   const lowestUmk = umkData[umkData.length - 1];
@@ -1036,7 +1125,12 @@ export function LandingPage() {
                       <span className="font-semibold text-foreground">
                         {selectedRegion?.regionName}
                       </span>{" "}
-                      • Rasio {wageRatio.toFixed(4)}x vs DKI
+                      •{" "}
+                      {isDkiSelected
+                        ? "API Live Bangun Jakarta"
+                        : selectedRegionalSummary
+                          ? `${selectedRegionalSummary.itemCount} Item SSH Resmi`
+                          : "Acuan UMK 2026"}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-2.5 space-y-1">
@@ -1047,7 +1141,12 @@ export function LandingPage() {
                         <button
                           key={region.regionName}
                           type="button"
-                          onClick={() => setSelectedRegionName(region.regionName)}
+                          onClick={() => {
+                            setSelectedRegionName(region.regionName);
+                            setPricePage(1);
+                            setPriceSearchInput("");
+                            setActiveSearchQuery("");
+                          }}
                           className={cn(
                             "w-full text-left rounded-lg px-3 py-2.5 transition-colors flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             active
@@ -1299,72 +1398,98 @@ export function LandingPage() {
 
                     {explorerTab === "prices" && (
                       <div className="space-y-3.5 min-w-0">
-                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="text-xs whitespace-nowrap"
-                            variant={priceCategory === "MATERIAL" ? "default" : "outline"}
-                            onClick={() => {
-                              setPriceCategory("MATERIAL");
-                              setPricePage(1);
-                            }}
-                          >
-                            Material (
-                            {catalogTotalCount > 0
-                              ? catalogTotalCount.toLocaleString("id-ID")
-                              : "13.750"}
-                            )
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="text-xs whitespace-nowrap"
-                            variant={priceCategory === "HSP" ? "default" : "outline"}
-                            onClick={() => {
-                              setPriceCategory("HSP");
-                              setPricePage(1);
-                            }}
-                          >
-                            Jasa / HSP (
-                            {hspTotalCount > 0
-                              ? hspTotalCount.toLocaleString("id-ID")
-                              : "2.227"}
-                            )
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="text-xs whitespace-nowrap"
-                            variant={priceCategory === "ALAT" ? "default" : "outline"}
-                            onClick={() => {
-                              setPriceCategory("ALAT");
-                              setPricePage(1);
-                            }}
-                          >
-                            Peralatan (
-                            {equipmentTotalCount > 0
-                              ? equipmentTotalCount.toLocaleString("id-ID")
-                              : "185"}
-                            )
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="text-xs whitespace-nowrap"
-                            variant={priceCategory === "UPAH" ? "default" : "outline"}
-                            onClick={() => {
-                              setPriceCategory("UPAH");
-                              setPricePage(1);
-                            }}
-                          >
-                            Upah Kerja (
-                            {laborTotalCount > 0
-                              ? laborTotalCount.toLocaleString("id-ID")
-                              : "85"}
-                            )
-                          </Button>
+                        <div className="rounded-lg border border-blue-200/80 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/25 px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-[11px]">
+                          <div className="min-w-0">
+                            <span className="font-semibold text-[#0f2b5c] dark:text-blue-200">
+                              Sumber Resmi:{" "}
+                            </span>
+                            <span className="text-foreground">{selectedRegionSource.label}</span>
+                          </div>
+                          {selectedRegionSource.url ? (
+                            <a
+                              href={selectedRegionSource.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-primary font-medium hover:underline shrink-0"
+                            >
+                              <span>{selectedRegionSource.portal}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <span className="text-muted-foreground shrink-0">
+                              {selectedRegionSource.portal}
+                            </span>
+                          )}
                         </div>
+
+                        {isDkiSelected && (
+                          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "MATERIAL" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("MATERIAL");
+                                setPricePage(1);
+                              }}
+                            >
+                              Material (
+                              {catalogTotalCount > 0
+                                ? catalogTotalCount.toLocaleString("id-ID")
+                                : "13.750"}
+                              )
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "HSP" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("HSP");
+                                setPricePage(1);
+                              }}
+                            >
+                              Jasa / HSP (
+                              {hspTotalCount > 0
+                                ? hspTotalCount.toLocaleString("id-ID")
+                                : "2.227"}
+                              )
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "ALAT" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("ALAT");
+                                setPricePage(1);
+                              }}
+                            >
+                              Peralatan (
+                              {equipmentTotalCount > 0
+                                ? equipmentTotalCount.toLocaleString("id-ID")
+                                : "185"}
+                              )
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "UPAH" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("UPAH");
+                                setPricePage(1);
+                              }}
+                            >
+                              Upah Kerja (
+                              {laborTotalCount > 0
+                                ? laborTotalCount.toLocaleString("id-ID")
+                                : "85"}
+                              )
+                            </Button>
+                          </div>
+                        )}
 
                         <form
                           className="flex gap-2 w-full"
@@ -1380,7 +1505,11 @@ export function LandingPage() {
                               id="landing-price-search"
                               name="landingPriceSearch"
                               aria-label="Cari material, jasa HSP, atau upah"
-                              placeholder="Cari semen, besi, beton, tukang, alat..."
+                              placeholder={
+                                isDkiSelected
+                                  ? "Cari semen, besi, beton, tukang, alat..."
+                                  : `Cari item SSH resmi ${selectedRegion?.shortLabel}...`
+                              }
                               value={priceSearchInput}
                               onChange={(e) => setPriceSearchInput(e.target.value)}
                               className="pl-8 h-9 text-xs"
@@ -1407,16 +1536,13 @@ export function LandingPage() {
                         </form>
 
                         <div className="overflow-x-auto rounded-lg border border-border/60 min-h-[540px] flex flex-col justify-between bg-background">
-                          <table className="w-full min-w-[560px] table-fixed text-left text-xs">
+                          <table className="w-full min-w-[520px] table-fixed text-left text-xs">
                             <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
                               <tr>
-                                <th className="py-2.5 px-3 w-[48%]">Uraian &amp; Kode</th>
-                                <th className="py-2.5 px-3 text-center w-[12%]">Satuan</th>
-                                <th className="py-2.5 px-3 text-right w-[20%]">Acuan DKI</th>
-                                <th className="py-2.5 px-3 text-right w-[20%] bg-blue-50/70 dark:bg-blue-950/30 text-[#0f2b5c] dark:text-blue-200">
-                                  {isDkiSelected
-                                    ? "Tarif DKI"
-                                    : `Est. ${selectedRegion?.shortLabel}`}
+                                <th className="py-2.5 px-3 w-[60%]">Uraian &amp; Sumber Dokumen</th>
+                                <th className="py-2.5 px-3 text-center w-[15%]">Satuan</th>
+                                <th className="py-2.5 px-3 text-right w-[25%] bg-blue-50/70 dark:bg-blue-950/30 text-[#0f2b5c] dark:text-blue-200">
+                                  Harga Resmi {selectedRegion?.shortLabel}
                                 </th>
                               </tr>
                             </thead>
@@ -1431,22 +1557,36 @@ export function LandingPage() {
                                     <td className="py-2.5 px-3 text-center">
                                       <div className="h-3 w-8 mx-auto rounded bg-muted animate-pulse" />
                                     </td>
-                                    <td className="py-2.5 px-3 text-right">
-                                      <div className="h-3 w-16 ml-auto rounded bg-muted animate-pulse" />
-                                    </td>
                                     <td className="py-2.5 px-3 text-right bg-blue-50/40 dark:bg-blue-950/20">
-                                      <div className="h-3 w-16 ml-auto rounded bg-muted animate-pulse" />
+                                      <div className="h-3 w-20 ml-auto rounded bg-muted animate-pulse" />
                                     </td>
                                   </tr>
                                 ))
                               ) : priceRows.length === 0 ? (
                                 <tr className="h-[490px]">
                                   <td
-                                    colSpan={4}
-                                    className="py-8 text-center text-muted-foreground align-middle"
+                                    colSpan={3}
+                                    className="py-8 px-6 text-center text-muted-foreground align-middle"
                                   >
-                                    Tidak ada item yang cocok. Coba kata kunci lain (mis. semen,
-                                    besi, beton, pipa, cat).
+                                    {!isDkiSelected && !activeSearchQuery ? (
+                                      <div className="max-w-md mx-auto space-y-2">
+                                        <p className="font-semibold text-foreground">
+                                          Data SSH Resmi {selectedRegion?.regionName} Belum Tersedia di
+                                          Portal Publik
+                                        </p>
+                                        <p className="text-xs leading-relaxed">
+                                          Sistem tidak menggunakan angka estimasi/rumus. Admin dapat
+                                          mengunggah file Excel SSH resmi Pemda{" "}
+                                          {selectedRegion?.regionName} melalui menu{" "}
+                                          <strong className="text-foreground">
+                                            Katalog → Harga Acuan
+                                          </strong>
+                                          .
+                                        </p>
+                                      </div>
+                                    ) : (
+                                      "Tidak ada item yang cocok. Coba kata kunci lain (mis. semen, besi, beton, pipa, cat)."
+                                    )}
                                   </td>
                                 </tr>
                               ) : (
@@ -1469,11 +1609,8 @@ export function LandingPage() {
                                     <td className="py-2 px-3 text-center font-medium truncate">
                                       {row.unit}
                                     </td>
-                                    <td className="py-2 px-3 text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
-                                      {formatCurrency(row.dkiPrice)}
-                                    </td>
                                     <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-primary bg-blue-50/40 dark:bg-blue-950/20 whitespace-nowrap">
-                                      {formatCurrency(row.regionalPrice)}
+                                      {formatCurrency(row.officialPrice)}
                                     </td>
                                   </tr>
                                 ))
@@ -1603,35 +1740,31 @@ export function LandingPage() {
 
                             <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/30 p-4 space-y-2">
                               <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>Tarif HSB DKI ({selectedHsb.year})</span>
+                                <span>Tarif Resmi HSB DKI ({selectedHsb.year})</span>
                                 <span className="font-mono font-semibold text-foreground">
                                   {formatCurrency(selectedHsb.pricePerM2)} / m²
                                 </span>
                               </div>
-                              {!isDkiSelected && (
-                                <div className="flex justify-between text-xs text-muted-foreground">
-                                  <span>Penyesuaian Rasio Upah {selectedRegion?.shortLabel}</span>
-                                  <span className="font-mono font-semibold text-foreground">
-                                    {wageRatio.toFixed(4)}x
-                                  </span>
-                                </div>
-                              )}
+                              <div className="flex justify-between text-[11px] text-muted-foreground">
+                                <span>Sumber Tarif</span>
+                                <span className="font-medium text-foreground">
+                                  API Bangun Jakarta (DCKTRP DKI)
+                                </span>
+                              </div>
                               <div className="border-t border-blue-200/80 dark:border-blue-900 pt-2 flex flex-wrap items-baseline justify-between gap-2">
                                 <span className="text-xs font-semibold text-[#0f2b5c] dark:text-blue-200">
-                                  Estimasi Kasar ({parsedArea.toLocaleString("id-ID")} m² •{" "}
-                                  {selectedRegion?.shortLabel})
+                                  Total HSB DKI ({parsedArea.toLocaleString("id-ID")} m²)
                                 </span>
                                 <span className="text-2xl font-bold font-mono tabular-nums text-primary">
-                                  {formatCurrency(
-                                    Math.round(selectedHsb.pricePerM2 * parsedArea * wageRatio),
-                                  )}
+                                  {formatCurrency(Math.round(selectedHsb.pricePerM2 * parsedArea))}
                                 </span>
                               </div>
                             </div>
 
                             <div className="space-y-2 pt-1">
                               <p className="text-xs font-semibold text-foreground">
-                                Perbandingan Tipe Bangunan Lainnya ({parsedArea.toLocaleString("id-ID")} m²)
+                                Perbandingan Tipe Bangunan HSB DKI 2026 (
+                                {parsedArea.toLocaleString("id-ID")} m²)
                               </p>
                               <div className="overflow-x-auto rounded-lg border border-border/60">
                                 <table className="w-full min-w-[440px] text-left text-xs">
@@ -1640,7 +1773,7 @@ export function LandingPage() {
                                       <th className="py-2 px-3">Tipe Bangunan</th>
                                       <th className="py-2 px-3 text-right">Tarif DKI / m²</th>
                                       <th className="py-2 px-3 text-right">
-                                        Est. {selectedRegion?.shortLabel}
+                                        Total ({parsedArea.toLocaleString("id-ID")} m²)
                                       </th>
                                     </tr>
                                   </thead>
@@ -1663,7 +1796,7 @@ export function LandingPage() {
                                           </td>
                                           <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-primary whitespace-nowrap">
                                             {formatCurrency(
-                                              Math.round(item.pricePerM2 * parsedArea * wageRatio),
+                                              Math.round(item.pricePerM2 * parsedArea),
                                             )}
                                           </td>
                                         </tr>

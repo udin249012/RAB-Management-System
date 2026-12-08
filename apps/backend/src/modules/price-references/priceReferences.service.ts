@@ -57,7 +57,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5999443,
     dailyWageEstimate: Math.round(5999443 / 25),
-    sshRegulation: "Perwali Bekasi No. 28 Tahun 2025",
+    sshRegulation: "Perwali Bekasi No. 28 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kab. Bekasi",
@@ -66,7 +66,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5938885,
     dailyWageEstimate: Math.round(5938885 / 25),
-    sshRegulation: "Kepgub Jabar 900/Kep.319-BPKAD/2025",
+    sshRegulation: "SK UMK Jabar 2026 (SSH via Upload Excel)",
   },
   {
     regionName: "DKI Jakarta",
@@ -75,7 +75,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMP",
     monthlyWage: 5729876,
     dailyWageEstimate: Math.round(5729876 / 25),
-    sshRegulation: "Pergub DKI No. 17 Tahun 2025 & Bangun Jakarta",
+    sshRegulation: "API Live Bangun Jakarta (DCKTRP DKI 2026)",
   },
   {
     regionName: "Kota Depok",
@@ -84,7 +84,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5522662,
     dailyWageEstimate: Math.round(5522662 / 25),
-    sshRegulation: "Perwali Depok No. 19 Tahun 2025",
+    sshRegulation: "Perwali Depok No. 19 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kota Bogor",
@@ -93,7 +93,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5437203,
     dailyWageEstimate: Math.round(5437203 / 25),
-    sshRegulation: "SHS Kota Bogor TA 2026 (PPID/JDIH)",
+    sshRegulation: "SK UMK Jabar 2026 (SSH via Upload Excel)",
   },
   {
     regionName: "Kota Tangerang",
@@ -102,7 +102,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5399406,
     dailyWageEstimate: Math.round(5399406 / 25),
-    sshRegulation: "Perwali Tangerang No. 9 Tahun 2025",
+    sshRegulation: "Perwali Tangerang No. 8 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kota Tangerang Selatan",
@@ -111,7 +111,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5247870,
     dailyWageEstimate: Math.round(5247870 / 25),
-    sshRegulation: "Perwali Tangsel No. 23 Tahun 2025",
+    sshRegulation: "SK UMK Banten 2026 (SSH via Upload Excel)",
   },
   {
     regionName: "Kab. Tangerang",
@@ -120,7 +120,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5210377,
     dailyWageEstimate: Math.round(5210377 / 25),
-    sshRegulation: "SSH Kab. Tangerang TA 2026",
+    sshRegulation: "Perbup Tangerang No. 68 Tahun 2025 (JDIH BPK RI)",
   },
   {
     regionName: "Kab. Bogor",
@@ -129,7 +129,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5161769,
     dailyWageEstimate: Math.round(5161769 / 25),
-    sshRegulation: "Perbup Bogor No. 17 Tahun 2025",
+    sshRegulation: "Perbup Bogor No. 17 Tahun 2025 (JDIH BPK RI)",
   },
 ];
 

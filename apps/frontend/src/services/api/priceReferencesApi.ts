@@ -55,6 +55,20 @@ export const priceReferencesApi = {
     return { items: res.data.data, meta: res.data.meta };
   },
 
+  async listPublicRegionalPrices(params: {
+    page?: number;
+    limit?: number;
+    regionName?: string;
+    itemGroup?: RegionalPriceItemGroup;
+    search?: string;
+  }): Promise<{ items: RegionalPriceEntry[]; meta?: PaginationMeta }> {
+    const res = await apiClient.get<ApiSuccessResponse<RegionalPriceEntry[]>>(
+      "/price-references/public-regional",
+      { params },
+    );
+    return { items: res.data.data, meta: res.data.meta };
+  },
+
   async listBangunJakartaCatalog(params: {
     sourceMode: BangunJakartaCatalogSourceMode;
     page?: number;

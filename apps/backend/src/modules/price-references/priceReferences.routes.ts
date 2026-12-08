@@ -55,6 +55,11 @@ priceReferencesRouter.get(
   validateQuery(bangunJakartaHspQuerySchema),
   listBangunJakartaHspController,
 );
+priceReferencesRouter.get(
+  "/public-regional",
+  validateQuery(regionalPriceListQuerySchema),
+  listRegionalPricesController,
+);
 
 priceReferencesRouter.use(authMiddleware, adminMiddleware);
 

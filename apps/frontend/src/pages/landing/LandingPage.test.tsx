@@ -105,6 +105,26 @@ vi.mock("@/services/api/priceReferencesApi", () => ({
       ],
       meta: { page: 1, limit: 10, total: 2227, totalPages: 223 },
     })),
+    listPublicRegionalPrices: vi.fn(async () => ({
+      items: [
+        {
+          id: "ssh-bekasi-1",
+          regionName: "Kota Bekasi",
+          itemGroup: "MATERIAL",
+          code: "SSH-BKS-2026-0022",
+          name: "Semen Sika",
+          unitSymbol: "Sak",
+          unitPrice: 447000,
+          year: 2026,
+          sourceDocument: "Perwali Kota Bekasi No. 28 Tahun 2025 (SSH TA 2026)",
+          createdAt: "2026-12-08T00:00:00.000Z",
+          updatedAt: "2026-12-08T00:00:00.000Z",
+          createdBy: "system",
+          updatedBy: "system",
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 200, totalPages: 20 },
+    })),
   },
 }));
 
@@ -131,8 +151,8 @@ describe("LandingPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Cuplikan Harga/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Pipa HDPE DN 48")).toBeInTheDocument();
-      expect(screen.getByText("Est. Kota Bekasi")).toBeInTheDocument();
+      expect(screen.getByText("Semen Sika")).toBeInTheDocument();
+      expect(screen.getByText("Harga Resmi Kota Bekasi")).toBeInTheDocument();
     });
   });
 });
