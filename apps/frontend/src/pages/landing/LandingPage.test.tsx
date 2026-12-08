@@ -74,6 +74,37 @@ vi.mock("@/services/api/priceReferencesApi", () => ({
       regionalSshSummary: [],
       updatedAt: "2026-12-08T00:00:00.000Z",
     })),
+    listPublicCatalog: vi.fn(async () => ({
+      items: [
+        {
+          id: 25566,
+          name: "Pipa HDPE DN 48",
+          brand: "Vinilon",
+          category: "Material",
+          unit: "M",
+          region: "JAKARTA SELATAN",
+          unitPrice: 18911100,
+          year: "2026",
+          sourceMode: "survey",
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 14020, totalPages: 1402 },
+    })),
+    listPublicHsp: vi.fn(async () => ({
+      items: [
+        {
+          id: 6577,
+          name: "3.9.5.5 Pemasangan Plint Granit",
+          reference: "SE DIRJEN Binkon No. 47/SE/Dk/2026",
+          categoryName: "Arsitektur",
+          unit: "M",
+          totalPrice: 106234.77,
+          profitAmount: 13856.71,
+          profitPercent: 15,
+        },
+      ],
+      meta: { page: 1, limit: 10, total: 2227, totalPages: 223 },
+    })),
   },
 }));
 

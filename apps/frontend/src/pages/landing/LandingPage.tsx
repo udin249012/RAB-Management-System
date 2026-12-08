@@ -49,7 +49,24 @@ import { Select } from "@/components/ui/select";
 
 type HeroPreviewTab = "rab" | "ahsp" | "monitoring";
 type ExplorerTab = "charts" | "prices" | "estimator";
-type PriceRowFilter = "ALL" | "UPAH" | "MATERIAL" | "HSP";
+type PriceRowCategory = "MATERIAL" | "HSP" | "UPAH";
+
+function buildPageNumbers(current: number, total: number): Array<number | "..."> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: Array<number | "..."> = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) pages.push("...");
+  for (let p = start; p <= end; p += 1) {
+    pages.push(p);
+  }
+  if (end < total - 1) pages.push("...");
+  pages.push(total);
+  return pages;
+}
 
 const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
   {
@@ -258,46 +275,55 @@ export function LandingPage() {
 
   const [umkData, setUmkData] = useState<JabodetabekWageBenchmark[]>(FALLBACK_JABODETABEK_UMK_2026);
   const [hsbData, setHsbData] = useState<BangunJakartaHsbItem[]>([]);
-  const [sampleMaterials, setSampleMaterials] = useState<BangunJakartaCatalogItem[]>([]);
-  const [sampleHsp, setSampleHsp] = useState<BangunJakartaHspItem[]>([]);
   const [regionalSummary, setRegionalSummary] = useState<RegionalSshRegionSummary[]>([]);
   const [loadingPublicData, setLoadingPublicData] = useState(true);
 
   const [heroPreviewTab, setHeroPreviewTab] = useState<HeroPreviewTab>("rab");
   const [selectedRegionName, setSelectedRegionName] = useState<string>("DKI Jakarta");
   const [explorerTab, setExplorerTab] = useState<ExplorerTab>("charts");
-  const [priceFilter, setPriceFilter] = useState<PriceRowFilter>("ALL");
+  const [priceCategory, setPriceCategory] = useState<PriceRowCategory>("MATERIAL");
   const [priceSearchInput, setPriceSearchInput] = useState("");
-  const [liveSearchQuery, setLiveSearchQuery] = useState("");
-  const [liveSearchPage, setLiveSearchPage] = useState(1);
-  const [liveCatalogResults, setLiveCatalogResults] = useState<BangunJakartaCatalogItem[]>([]);
-  const [liveHspResults, setLiveHspResults] = useState<BangunJakartaHspItem[]>([]);
-  const [liveMeta, setLiveMeta] = useState<PaginationMeta | undefined>();
-  const [searchingLive, setSearchingLive] = useState(false);
-  const [samplePage, setSamplePage] = useState(1);
+  const [activeSearchQuery, setActiveSearchQuery] = useState("");
+  const [pricePage, setPricePage] = useState(1);
+  const [liveCatalogItems, setLiveCatalogItems] = useState<BangunJakartaCatalogItem[]>([]);
+  const [liveHspItems, setLiveHspItems] = useState<BangunJakartaHspItem[]>([]);
+  const [catalogTotalCount, setCatalogTotalCount] = useState<number>(0);
+  const [hspTotalCount, setHspTotalCount] = useState<number>(0);
+  const [activeMeta, setActiveMeta] = useState<PaginationMeta | undefined>();
+  const [loadingPrices, setLoadingPrices] = useState(false);
   const [selectedHsbId, setSelectedHsbId] = useState("");
   const [simAreaM2, setSimAreaM2] = useState("150");
 
   useEffect(() => {
     let active = true;
-    priceReferencesApi
-      .getPublicOverview()
-      .then((res) => {
+    Promise.allSettled([
+      priceReferencesApi.getPublicOverview(),
+      priceReferencesApi.listPublicCatalog({ sourceMode: "survey", page: 1, limit: 10 }),
+      priceReferencesApi.listPublicHsp({ page: 1, limit: 10 }),
+    ])
+      .then(([overviewRes, catRes, hspRes]) => {
         if (!active) return;
-        if (res.umk2026?.length) setUmkData(res.umk2026);
-        const hsbList = res.dkiHsb ?? [];
-        setHsbData(hsbList);
-        if (hsbList.length > 0) {
-          const preferred =
-            hsbList.find((item) => item.name.toLowerCase().includes("gedung")) ?? hsbList[0];
-          if (preferred) setSelectedHsbId(String(preferred.id));
+        if (overviewRes.status === "fulfilled") {
+          const res = overviewRes.value;
+          if (res.umk2026?.length) setUmkData(res.umk2026);
+          const hsbList = res.dkiHsb ?? [];
+          setHsbData(hsbList);
+          if (hsbList.length > 0) {
+            const preferred =
+              hsbList.find((item) => item.name.toLowerCase().includes("gedung")) ?? hsbList[0];
+            if (preferred) setSelectedHsbId(String(preferred.id));
+          }
+          setRegionalSummary(res.regionalSshSummary ?? []);
         }
-        setSampleMaterials(res.sampleMaterials ?? []);
-        setSampleHsp(res.sampleHsp ?? []);
-        setRegionalSummary(res.regionalSshSummary ?? []);
-      })
-      .catch(() => {
-        // Fallback UMK 2026 remains available
+        if (catRes.status === "fulfilled") {
+          setLiveCatalogItems(catRes.value.items);
+          setCatalogTotalCount(catRes.value.meta?.total ?? catRes.value.items.length);
+          setActiveMeta(catRes.value.meta);
+        }
+        if (hspRes.status === "fulfilled") {
+          setLiveHspItems(hspRes.value.items);
+          setHspTotalCount(hspRes.value.meta?.total ?? hspRes.value.items.length);
+        }
       })
       .finally(() => {
         if (active) setLoadingPublicData(false);
@@ -328,72 +354,43 @@ export function LandingPage() {
   );
 
   useEffect(() => {
-    if (!liveSearchQuery) {
-      setLiveCatalogResults([]);
-      setLiveHspResults([]);
-      setLiveMeta(undefined);
-      return;
-    }
+    if (explorerTab !== "prices" || priceCategory === "UPAH") return;
 
     let active = true;
-    setSearchingLive(true);
+    setLoadingPrices(true);
 
     const run = async () => {
       try {
-        if (priceFilter === "HSP") {
-          const res = await priceReferencesApi.listPublicHsp({
-            search: liveSearchQuery,
-            page: liveSearchPage,
-            limit: 15,
-          });
-          if (!active) return;
-          setLiveHspResults(res.items);
-          setLiveCatalogResults([]);
-          setLiveMeta(res.meta);
-        } else if (priceFilter === "MATERIAL") {
+        if (priceCategory === "MATERIAL") {
           const res = await priceReferencesApi.listPublicCatalog({
             sourceMode: "survey",
-            search: liveSearchQuery,
-            page: liveSearchPage,
-            limit: 15,
+            search: activeSearchQuery || undefined,
+            page: pricePage,
+            limit: 10,
           });
           if (!active) return;
-          setLiveCatalogResults(res.items);
-          setLiveHspResults([]);
-          setLiveMeta(res.meta);
-        } else if (priceFilter === "UPAH") {
-          setLiveCatalogResults([]);
-          setLiveHspResults([]);
-          setLiveMeta(undefined);
-        } else {
-          const [catRes, hspRes] = await Promise.all([
-            priceReferencesApi.listPublicCatalog({
-              sourceMode: "survey",
-              search: liveSearchQuery,
-              page: liveSearchPage,
-              limit: 10,
-            }),
-            priceReferencesApi.listPublicHsp({
-              search: liveSearchQuery,
-              page: liveSearchPage,
-              limit: 5,
-            }),
-          ]);
-          if (!active) return;
-          setLiveCatalogResults(catRes.items);
-          setLiveHspResults(hspRes.items);
-          const totalCombined = (catRes.meta?.total ?? 0) + (hspRes.meta?.total ?? 0);
-          setLiveMeta({
-            page: liveSearchPage,
-            limit: 15,
-            total: totalCombined,
-            totalPages: Math.max(catRes.meta?.totalPages ?? 1, hspRes.meta?.totalPages ?? 1),
+          setLiveCatalogItems(res.items);
+          setActiveMeta(res.meta);
+          if (!activeSearchQuery && res.meta?.total) {
+            setCatalogTotalCount(res.meta.total);
+          }
+        } else if (priceCategory === "HSP") {
+          const res = await priceReferencesApi.listPublicHsp({
+            search: activeSearchQuery || undefined,
+            page: pricePage,
+            limit: 10,
           });
+          if (!active) return;
+          setLiveHspItems(res.items);
+          setActiveMeta(res.meta);
+          if (!activeSearchQuery && res.meta?.total) {
+            setHspTotalCount(res.meta.total);
+          }
         }
       } catch {
-        // Keep previous state silently if upstream times out
+        // Keep previous rows on transient upstream failure
       } finally {
-        if (active) setSearchingLive(false);
+        if (active) setLoadingPrices(false);
       }
     };
 
@@ -401,42 +398,40 @@ export function LandingPage() {
     return () => {
       active = false;
     };
-  }, [liveSearchQuery, liveSearchPage, priceFilter]);
+  }, [explorerTab, priceCategory, pricePage, activeSearchQuery]);
 
-  const activeMaterials = liveSearchQuery ? liveCatalogResults : sampleMaterials;
-  const activeHsp = liveSearchQuery ? liveHspResults : sampleHsp;
+  const priceRows = useMemo(() => {
+    if (priceCategory === "UPAH") {
+      const q = activeSearchQuery.trim().toLowerCase();
+      return DKI_LABOR_BASELINES.filter((item) =>
+        q ? item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q) : true,
+      ).map((item) => ({
+        id: `uph-${item.code}`,
+        code: item.code,
+        name: item.name,
+        meta: "Standar Upah SE DJBK 47/2026",
+        unit: item.unit,
+        dkiPrice: item.dkiPrice,
+        regionalPrice: Math.round(item.dkiPrice * wageRatio),
+      }));
+    }
 
-  const allPriceRows = useMemo(() => {
-    const q = liveSearchQuery.trim().toLowerCase();
-    const laborRows = DKI_LABOR_BASELINES.filter((item) =>
-      q ? item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q) : true,
-    ).map((item) => ({
-      id: `uph-${item.code}`,
-      group: "UPAH" as const,
-      code: item.code,
-      name: item.name,
-      meta: "Standar Upah SE DJBK 47/2026",
-      unit: item.unit,
-      dkiPrice: item.dkiPrice,
-      regionalPrice: Math.round(item.dkiPrice * wageRatio),
-    }));
+    if (priceCategory === "MATERIAL") {
+      return liveCatalogItems.slice(0, 10).map((item) => ({
+        id: `mat-${item.id}`,
+        code: `BJ-${item.id}`,
+        name: item.name,
+        meta: [item.brand, item.subCategory || item.category, item.region || "DKI Jakarta"]
+          .filter(Boolean)
+          .join(" • "),
+        unit: item.unit,
+        dkiPrice: item.unitPrice,
+        regionalPrice: Math.round(item.unitPrice * wageRatio),
+      }));
+    }
 
-    const materialRows = activeMaterials.map((item) => ({
-      id: `mat-${item.id}`,
-      group: "MATERIAL" as const,
-      code: `BJ-${item.id}`,
-      name: item.name,
-      meta: [item.brand, item.subCategory || item.category, item.region || "DKI Jakarta"]
-        .filter(Boolean)
-        .join(" • "),
-      unit: item.unit,
-      dkiPrice: item.unitPrice,
-      regionalPrice: Math.round(item.unitPrice * wageRatio),
-    }));
-
-    const hspRows = activeHsp.map((item) => ({
+    return liveHspItems.slice(0, 10).map((item) => ({
       id: `hsp-${item.id}`,
-      group: "HSP" as const,
       code: `HSP-${item.id}`,
       name: item.name,
       meta: `${item.categoryName} • Profit ${item.profitPercent}%`,
@@ -444,18 +439,18 @@ export function LandingPage() {
       dkiPrice: item.totalPrice,
       regionalPrice: Math.round(item.totalPrice * wageRatio),
     }));
+  }, [priceCategory, activeSearchQuery, liveCatalogItems, liveHspItems, wageRatio]);
 
-    const combined = [...laborRows, ...materialRows, ...hspRows];
-    return combined.filter((row) => priceFilter === "ALL" || row.group === priceFilter);
-  }, [activeMaterials, activeHsp, wageRatio, priceFilter, liveSearchQuery]);
-
-  const SAMPLE_PAGE_SIZE = 15;
-  const sampleTotalPages = Math.max(1, Math.ceil(allPriceRows.length / SAMPLE_PAGE_SIZE));
-  const priceRows = useMemo(() => {
-    if (liveSearchQuery) return allPriceRows;
-    const start = (samplePage - 1) * SAMPLE_PAGE_SIZE;
-    return allPriceRows.slice(start, start + SAMPLE_PAGE_SIZE);
-  }, [allPriceRows, liveSearchQuery, samplePage]);
+  const effectiveTotalItems =
+    priceCategory === "UPAH"
+      ? priceRows.length
+      : (activeMeta?.total ?? priceRows.length);
+  const effectiveTotalPages =
+    priceCategory === "UPAH" ? 1 : Math.max(1, activeMeta?.totalPages ?? 1);
+  const pageNumberButtons = useMemo(
+    () => buildPageNumbers(pricePage, effectiveTotalPages),
+    [pricePage, effectiveTotalPages],
+  );
 
   const hsbChartData = useMemo(
     () =>
@@ -1081,48 +1076,66 @@ export function LandingPage() {
                       </div>
                     )}
 
-                    {/* TAB 2: PRICE SAMPLES & LIVE SEARCH TABLE */}
+                    {/* TAB 2: LIVE 10-ROW PAGINATED PRICE TABLE */}
                     {explorerTab === "prices" && (
                       <div className="space-y-4">
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex flex-wrap gap-1.5">
-                            {(
-                              [
-                                ["ALL", `Semua (${DKI_LABOR_BASELINES.length + sampleMaterials.length + sampleHsp.length})`],
-                                ["UPAH", `Upah (${DKI_LABOR_BASELINES.length})`],
-                                ["MATERIAL", `Material (${sampleMaterials.length}+)`],
-                                ["HSP", `Jasa / HSP (${sampleHsp.length}+)`],
-                              ] as const
-                            ).map(([key, label]) => (
-                              <Button
-                                key={key}
-                                type="button"
-                                size="sm"
-                                variant={priceFilter === key ? "default" : "outline"}
-                                onClick={() => {
-                                  setPriceFilter(key);
-                                  setSamplePage(1);
-                                  setLiveSearchPage(1);
-                                }}
-                              >
-                                {label}
-                              </Button>
-                            ))}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={priceCategory === "MATERIAL" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("MATERIAL");
+                                setPricePage(1);
+                              }}
+                            >
+                              Material DKI (
+                              {catalogTotalCount > 0
+                                ? catalogTotalCount.toLocaleString("id-ID")
+                                : "14.000+"}
+                              )
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={priceCategory === "HSP" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("HSP");
+                                setPricePage(1);
+                              }}
+                            >
+                              Jasa / HSP (
+                              {hspTotalCount > 0
+                                ? hspTotalCount.toLocaleString("id-ID")
+                                : "2.200+"}
+                              )
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={priceCategory === "UPAH" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("UPAH");
+                                setPricePage(1);
+                              }}
+                            >
+                              Upah Kerja ({DKI_LABOR_BASELINES.length})
+                            </Button>
                           </div>
                           <form
-                            className="flex gap-1.5 w-full sm:w-80"
+                            className="flex gap-1.5 w-full sm:w-72"
                             onSubmit={(e) => {
                               e.preventDefault();
-                              setLiveSearchPage(1);
-                              setSamplePage(1);
-                              setLiveSearchQuery(priceSearchInput.trim());
+                              setPricePage(1);
+                              setActiveSearchQuery(priceSearchInput.trim());
                             }}
                           >
                             <div className="relative flex-1">
                               <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                               <Input
-                                aria-label="Cari di 14.000+ material dan 2.200+ HSP"
-                                placeholder="Cari semen, besi, beton, kabel..."
+                                aria-label="Cari material, jasa HSP, atau upah"
+                                placeholder="Cari semen, besi, beton..."
                                 value={priceSearchInput}
                                 onChange={(e) => setPriceSearchInput(e.target.value)}
                                 className="pl-8 h-8 text-xs"
@@ -1131,7 +1144,7 @@ export function LandingPage() {
                             <Button type="submit" size="sm" variant="secondary" className="h-8">
                               Cari
                             </Button>
-                            {liveSearchQuery && (
+                            {activeSearchQuery && (
                               <Button
                                 type="button"
                                 size="sm"
@@ -1139,9 +1152,8 @@ export function LandingPage() {
                                 className="h-8 px-2 text-xs"
                                 onClick={() => {
                                   setPriceSearchInput("");
-                                  setLiveSearchQuery("");
-                                  setLiveSearchPage(1);
-                                  setSamplePage(1);
+                                  setActiveSearchQuery("");
+                                  setPricePage(1);
                                 }}
                               >
                                 Reset
@@ -1150,14 +1162,15 @@ export function LandingPage() {
                           </form>
                         </div>
 
-                        <div className="overflow-x-auto rounded-lg border border-border/60">
-                          <table className="w-full text-left text-xs">
+                        {/* Fixed-height table container (max 10 rows per page so layout never jumps) */}
+                        <div className="overflow-x-auto rounded-lg border border-border/60 min-h-[540px] flex flex-col justify-between bg-background">
+                          <table className="w-full table-fixed text-left text-xs">
                             <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
                               <tr>
-                                <th className="py-2.5 px-3">Uraian &amp; Kode</th>
-                                <th className="py-2.5 px-3 text-center">Satuan</th>
-                                <th className="py-2.5 px-3 text-right">Acuan DKI</th>
-                                <th className="py-2.5 px-3 text-right bg-blue-50/70 dark:bg-blue-950/30 text-[#0f2b5c] dark:text-blue-200">
+                                <th className="py-2.5 px-3 w-[48%]">Uraian &amp; Kode</th>
+                                <th className="py-2.5 px-3 text-center w-[12%]">Satuan</th>
+                                <th className="py-2.5 px-3 text-right w-[20%]">Acuan DKI</th>
+                                <th className="py-2.5 px-3 text-right w-[20%] bg-blue-50/70 dark:bg-blue-950/30 text-[#0f2b5c] dark:text-blue-200">
                                   {isDkiSelected
                                     ? "Tarif DKI"
                                     : `Est. ${selectedRegion?.shortLabel}`}
@@ -1165,21 +1178,29 @@ export function LandingPage() {
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-border/50 bg-background">
-                              {searchingLive ? (
-                                <tr>
-                                  <td
-                                    colSpan={4}
-                                    className="py-8 text-center text-muted-foreground"
-                                  >
-                                    Mencari &ldquo;{liveSearchQuery}&rdquo; di database Bangun
-                                    Jakarta...
-                                  </td>
-                                </tr>
+                              {loadingPrices ? (
+                                Array.from({ length: 10 }, (_, idx) => (
+                                  <tr key={`skeleton-${idx}`} className="h-[49px]">
+                                    <td className="py-2.5 px-3">
+                                      <div className="h-3.5 w-3/4 rounded bg-muted animate-pulse" />
+                                      <div className="h-2.5 w-1/2 rounded bg-muted/70 mt-1.5 animate-pulse" />
+                                    </td>
+                                    <td className="py-2.5 px-3 text-center">
+                                      <div className="h-3 w-8 mx-auto rounded bg-muted animate-pulse" />
+                                    </td>
+                                    <td className="py-2.5 px-3 text-right">
+                                      <div className="h-3 w-16 ml-auto rounded bg-muted animate-pulse" />
+                                    </td>
+                                    <td className="py-2.5 px-3 text-right bg-blue-50/40 dark:bg-blue-950/20">
+                                      <div className="h-3 w-16 ml-auto rounded bg-muted animate-pulse" />
+                                    </td>
+                                  </tr>
+                                ))
                               ) : priceRows.length === 0 ? (
-                                <tr>
+                                <tr className="h-[490px]">
                                   <td
                                     colSpan={4}
-                                    className="py-8 text-center text-muted-foreground"
+                                    className="py-8 text-center text-muted-foreground align-middle"
                                   >
                                     Tidak ada item yang cocok. Coba kata kunci lain (mis. semen,
                                     besi, beton, pipa, cat).
@@ -1187,20 +1208,28 @@ export function LandingPage() {
                                 </tr>
                               ) : (
                                 priceRows.map((row) => (
-                                  <tr key={row.id} className="hover:bg-muted/30">
-                                    <td className="py-2.5 px-3">
-                                      <p className="font-semibold text-foreground">{row.name}</p>
-                                      <p className="text-[11px] text-muted-foreground">
+                                  <tr key={row.id} className="h-[49px] hover:bg-muted/30">
+                                    <td className="py-2 px-3">
+                                      <p
+                                        className="font-semibold text-foreground truncate"
+                                        title={row.name}
+                                      >
+                                        {row.name}
+                                      </p>
+                                      <p
+                                        className="text-[11px] text-muted-foreground truncate"
+                                        title={`${row.code} • ${row.meta}`}
+                                      >
                                         {row.code} • {row.meta}
                                       </p>
                                     </td>
-                                    <td className="py-2.5 px-3 text-center font-medium">
+                                    <td className="py-2 px-3 text-center font-medium truncate">
                                       {row.unit}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+                                    <td className="py-2 px-3 text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
                                       {formatCurrency(row.dkiPrice)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right font-mono tabular-nums font-bold text-primary bg-blue-50/40 dark:bg-blue-950/20 whitespace-nowrap">
+                                    <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-primary bg-blue-50/40 dark:bg-blue-950/20 whitespace-nowrap">
                                       {formatCurrency(row.regionalPrice)}
                                     </td>
                                   </tr>
@@ -1210,48 +1239,68 @@ export function LandingPage() {
                           </table>
                         </div>
 
-                        {/* Pagination + Footnote */}
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-[11px] text-muted-foreground">
+                        {/* Numbered Pagination Bar */}
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between text-[11px] text-muted-foreground">
                           <span>
-                            {liveSearchQuery
-                              ? `Hasil pencarian "${liveSearchQuery}": ${(liveMeta?.total ?? priceRows.length).toLocaleString("id-ID")} item tersedia • Halaman ${liveSearchPage} dari ${liveMeta?.totalPages ?? 1}`
-                              : `Menampilkan ${priceRows.length} dari ${allPriceRows.length} cuplikan beragam (ketik kata kunci & klik Cari untuk menelusuri 14.000+ material & 2.200+ HSP).`}
+                            Total{" "}
+                            <strong className="text-foreground">
+                              {effectiveTotalItems.toLocaleString("id-ID")}
+                            </strong>{" "}
+                            item • Halaman{" "}
+                            <strong className="text-foreground">{pricePage}</strong> dari{" "}
+                            <strong className="text-foreground">
+                              {effectiveTotalPages.toLocaleString("id-ID")}
+                            </strong>
+                            {activeSearchQuery ? ` (pencarian "${activeSearchQuery}")` : ""}
                           </span>
-                          <div className="flex items-center gap-1.5 shrink-0">
+
+                          <div className="flex flex-wrap items-center gap-1 shrink-0">
                             <Button
                               type="button"
-                              size="sm"
+                              size="icon"
                               variant="outline"
-                              className="h-7 px-2 text-xs"
-                              disabled={liveSearchQuery ? liveSearchPage <= 1 : samplePage <= 1}
-                              onClick={() =>
-                                liveSearchQuery
-                                  ? setLiveSearchPage((p) => Math.max(1, p - 1))
-                                  : setSamplePage((p) => Math.max(1, p - 1))
-                              }
+                              aria-label="Halaman sebelumnya"
+                              className="h-7 w-7"
+                              disabled={pricePage <= 1 || loadingPrices}
+                              onClick={() => setPricePage((p) => Math.max(1, p - 1))}
                             >
                               <ChevronLeft className="h-3.5 w-3.5" />
-                              Prev
                             </Button>
+
+                            {pageNumberButtons.map((pageItem, idx) =>
+                              pageItem === "..." ? (
+                                <span
+                                  key={`ellipsis-${idx}`}
+                                  className="px-1.5 text-muted-foreground select-none"
+                                >
+                                  ...
+                                </span>
+                              ) : (
+                                <Button
+                                  key={pageItem}
+                                  type="button"
+                                  size="sm"
+                                  variant={pageItem === pricePage ? "default" : "outline"}
+                                  className="h-7 min-w-7 px-2 text-xs font-mono tabular-nums"
+                                  disabled={loadingPrices}
+                                  onClick={() => setPricePage(pageItem)}
+                                >
+                                  {pageItem}
+                                </Button>
+                              ),
+                            )}
+
                             <Button
                               type="button"
-                              size="sm"
+                              size="icon"
                               variant="outline"
-                              className="h-7 px-2 text-xs"
-                              disabled={
-                                liveSearchQuery
-                                  ? liveSearchPage >= (liveMeta?.totalPages ?? 1)
-                                  : samplePage >= sampleTotalPages
-                              }
+                              aria-label="Halaman berikutnya"
+                              className="h-7 w-7"
+                              disabled={pricePage >= effectiveTotalPages || loadingPrices}
                               onClick={() =>
-                                liveSearchQuery
-                                  ? setLiveSearchPage((p) =>
-                                      Math.min(liveMeta?.totalPages ?? 1, p + 1),
-                                    )
-                                  : setSamplePage((p) => Math.min(sampleTotalPages, p + 1))
+                                setPricePage((p) => Math.min(effectiveTotalPages, p + 1))
                               }
                             >
-                              Next
                               <ChevronRight className="h-3.5 w-3.5" />
                             </Button>
                           </div>

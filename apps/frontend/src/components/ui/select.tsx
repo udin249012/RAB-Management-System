@@ -91,7 +91,6 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     const [open, setOpen] = React.useState(false);
     const [searchQuery, setSearchQuery] = React.useState("");
     const [highlightedIndex, setHighlightedIndex] = React.useState<number>(-1);
-    const [menuStyle, setMenuStyle] = React.useState<React.CSSProperties>({});
 
     const triggerRef = React.useRef<HTMLButtonElement>(null);
     const menuRef = React.useRef<HTMLDivElement>(null);
@@ -181,16 +180,26 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       );
     }, [options, searchQuery]);
 
-    const updateMenuPosition = React.useCallback(() => {
+    const syncMenuPosition = React.useCallback((): boolean => {
       const trigger = triggerRef.current;
-      if (!trigger) return;
+      const menu = menuRef.current;
+      if (!trigger || !menu) return false;
 
       const rect = trigger.getBoundingClientRect();
       const viewportHeight = window.innerHeight;
       const viewportWidth = window.innerWidth;
-      const spaceBelow = viewportHeight - rect.bottom - 12;
-      const spaceAbove = rect.top - 12;
-      const estimatedHeight = Math.min(310, Math.max(120, options.length * 38 + (showSearch ? 48 : 16)));
+
+      // Close menu if trigger scrolled out of the visible viewport so it never floats detached
+      if (rect.bottom < 0 || rect.top > viewportHeight) {
+        return false;
+      }
+
+      const spaceBelow = Math.max(0, viewportHeight - rect.bottom - 12);
+      const spaceAbove = Math.max(0, rect.top - 12);
+      const estimatedHeight = Math.min(
+        310,
+        Math.max(120, options.length * 38 + (showSearch ? 48 : 16)),
+      );
       const openUpward = spaceBelow < Math.min(220, estimatedHeight) && spaceAbove > spaceBelow;
 
       const maxMenuWidth = Math.max(rect.width, Math.min(360, viewportWidth - 24));
@@ -199,27 +208,37 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         Math.max(12, viewportWidth - rect.width - 12),
       );
 
-      setMenuStyle({
-        position: "fixed",
-        left: clampedLeft,
-        minWidth: rect.width,
-        maxWidth: maxMenuWidth,
-        ...(openUpward
-          ? { bottom: viewportHeight - rect.top + 6, maxHeight: Math.min(320, spaceAbove) }
-          : { top: rect.bottom + 6, maxHeight: Math.min(320, spaceBelow) }),
-      });
+      menu.style.position = "fixed";
+      menu.style.left = `${clampedLeft}px`;
+      menu.style.minWidth = `${rect.width}px`;
+      menu.style.maxWidth = `${maxMenuWidth}px`;
+      if (openUpward) {
+        menu.style.top = "";
+        menu.style.bottom = `${viewportHeight - rect.top + 6}px`;
+        menu.style.maxHeight = `${Math.max(120, Math.min(320, spaceAbove))}px`;
+      } else {
+        menu.style.bottom = "";
+        menu.style.top = `${rect.bottom + 6}px`;
+        menu.style.maxHeight = `${Math.max(120, Math.min(320, spaceBelow))}px`;
+      }
+      menu.style.visibility = "visible";
+      return true;
     }, [options.length, showSearch]);
+
+    React.useLayoutEffect(() => {
+      if (!open) return;
+      syncMenuPosition();
+    }, [open, syncMenuPosition]);
 
     React.useEffect(() => {
       if (!open) return;
 
-      updateMenuPosition();
       const idx = options.findIndex((o) => o.value === selectedValue && !o.disabled);
       setHighlightedIndex(idx >= 0 ? idx : 0);
 
       const frame = requestAnimationFrame(() => {
         if (showSearch) {
-          searchInputRef.current?.focus();
+          searchInputRef.current?.focus({ preventScroll: true });
         }
       });
 
@@ -241,7 +260,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           event.stopPropagation();
           setOpen(false);
           setSearchQuery("");
-          triggerRef.current?.focus();
+          triggerRef.current?.focus({ preventScroll: true });
         }
       };
 
@@ -253,7 +272,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         ) {
           return;
         }
-        updateMenuPosition();
+        const stillVisible = syncMenuPosition();
+        if (!stillVisible) {
+          setOpen(false);
+          setSearchQuery("");
+        }
       };
 
       document.addEventListener("mousedown", handleOutsideMouseDown);
@@ -268,7 +291,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         window.removeEventListener("resize", handleScrollOrResize);
         window.removeEventListener("scroll", handleScrollOrResize, true);
       };
-    }, [open, options, selectedValue, showSearch, updateMenuPosition]);
+    }, [open, options, selectedValue, showSearch, syncMenuPosition]);
 
     const commitSelection = React.useCallback(
       (nextValue: string) => {
@@ -305,7 +328,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
 
         setOpen(false);
         setSearchQuery("");
-        triggerRef.current?.focus();
+        triggerRef.current?.focus({ preventScroll: true });
       },
       [isControlled, onBlur, onChange],
     );
@@ -427,9 +450,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           createPortal(
             <div
               ref={menuRef}
-              style={menuStyle}
+              style={{ visibility: "hidden" }}
               onKeyDown={handleListKeyDown}
-              className="z-[70] flex flex-col overflow-hidden rounded-xl border border-border/90 bg-card text-card-foreground shadow-[0_14px_38px_-10px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_38px_-10px_rgba(0,0,0,0.65)] ring-1 ring-black/5 dark:ring-white/10 animate-in fade-in-0 zoom-in-95 duration-150"
+              className="fixed z-[70] flex flex-col overflow-hidden rounded-xl border border-border/90 bg-card text-card-foreground shadow-[0_14px_38px_-10px_rgba(15,23,42,0.22)] dark:shadow-[0_14px_38px_-10px_rgba(0,0,0,0.65)] ring-1 ring-black/5 dark:ring-white/10"
             >
               {showSearch && (
                 <div className="flex items-center gap-2 border-b border-border/60 bg-muted/25 px-3 py-2 shrink-0">
