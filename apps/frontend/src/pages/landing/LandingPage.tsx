@@ -480,9 +480,16 @@ export function LandingPage() {
   const primaryActionLabel = isAuthenticated ? "Buka Dashboard" : "Masuk ke Sistem";
   const isDkiSelected = selectedRegion?.regionName === "DKI Jakarta";
 
+  const highestUmk = umkData[0];
+  const lowestUmk = umkData[umkData.length - 1];
+  const totalBangunJakartaItems =
+    (catalogTotalCount || 13750) +
+    (hspTotalCount || 2227) +
+    (equipmentTotalCount || 185) +
+    (laborTotalCount || 85);
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 min-w-0">
@@ -519,11 +526,9 @@ export function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Original Split Hero — Focused on Our Own RAB Management System */}
         <section className="relative overflow-hidden border-b border-border/60 dot-bg">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 lg:py-20">
             <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-              {/* Left: System Identity & Primary CTA */}
               <div className="lg:col-span-6 space-y-6">
                 <div className="animate-fade-up inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/90 dark:border-blue-900 dark:bg-blue-950/40 px-3 py-1 text-xs font-semibold text-[#0f2b5c] dark:text-blue-200">
                   <ShieldCheck className="h-3.5 w-3.5 text-primary" />
@@ -572,105 +577,119 @@ export function LandingPage() {
                 </div>
               </div>
 
-              {/* Right: Interactive Workspace Preview Frame */}
               <div className="lg:col-span-6 animate-fade-up anim-delay-200">
                 <div className="rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card shadow-xl overflow-hidden">
-                  {/* Mock App Window Bar */}
                   <div className="bg-[#0f2b5c] text-white px-4 py-3 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="flex gap-1.5 shrink-0" aria-hidden="true">
-                        <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                      </div>
-                      <span className="text-xs font-medium text-blue-100 truncate">
-                        Pratinjau Workspace — RAB Management System
+                      <Building2 className="h-4 w-4 text-amber-400 shrink-0" aria-hidden="true" />
+                      <span className="text-xs font-semibold text-white truncate">
+                        Ringkasan Data Acuan — RAB Management System
                       </span>
                     </div>
-                    <Badge className="bg-white/15 text-white hover:bg-white/15 text-[10px] font-medium">
-                      Ilustrasi Fitur
+                    <Badge className="bg-amber-400 text-[#0f2b5c] hover:bg-amber-400 text-[10px] font-semibold">
+                      Data 2026
                     </Badge>
                   </div>
 
-                  {/* Interactive Module Switcher Tabs */}
                   <div className="border-b border-border/70 px-4 py-2.5 flex flex-wrap gap-1.5 bg-slate-50/80 dark:bg-muted/30">
                     <button
                       type="button"
                       onClick={() => setHeroPreviewTab("rab")}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         heroPreviewTab === "rab"
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted",
                       )}
                     >
-                      Struktur RAB
+                      Cakupan Data DKI
                     </button>
                     <button
                       type="button"
                       onClick={() => setHeroPreviewTab("ahsp")}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         heroPreviewTab === "ahsp"
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted",
                       )}
                     >
-                      Kalkulasi AHSP
+                      Struktur AHSP
                     </button>
                     <button
                       type="button"
                       onClick={() => setHeroPreviewTab("monitoring")}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
+                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         heroPreviewTab === "monitoring"
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted",
                       )}
                     >
-                      Kontrol Realisasi
+                      Rentang Upah 2026
                     </button>
                   </div>
 
-                  {/* Preview Body */}
                   <div className="p-5 space-y-4 min-h-[268px]">
                     {heroPreviewTab === "rab" && (
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-foreground">
-                            Pengelompokan Divisi Pekerjaan RAB
+                            Komposisi Referensi Publik Bangun Jakarta 2026
                           </span>
-                          <Badge variant="outline" className="text-[10px]">
-                            Versi Final Terkunci
-                          </Badge>
+                          <span className="font-mono tabular-nums font-bold text-primary">
+                            {totalBangunJakartaItems.toLocaleString("id-ID")} item
+                          </span>
                         </div>
                         {[
-                          { label: "Divisi 1 — Persiapan & SMKK", pct: 18, color: "bg-blue-600" },
-                          { label: "Divisi 2 — Pekerjaan Struktur", pct: 46, color: "bg-[#0f2b5c]" },
-                          { label: "Divisi 3 — Arsitektur & Finishing", pct: 24, color: "bg-blue-500" },
-                          { label: "Divisi 4 — Mekanikal & Elektrikal", pct: 12, color: "bg-amber-500" },
-                        ].map((div) => (
-                          <div key={div.label} className="space-y-1">
-                            <div className="flex justify-between text-xs">
-                              <span className="text-muted-foreground">{div.label}</span>
-                              <span className="font-mono tabular-nums font-semibold text-foreground">
-                                {div.pct}%
-                              </span>
+                          {
+                            label: "Material Konstruksi (Survei DKI)",
+                            count: catalogTotalCount || 13750,
+                            color: "bg-primary",
+                          },
+                          {
+                            label: "Harga Satuan Pekerjaan (HSP / AHSP)",
+                            count: hspTotalCount || 2227,
+                            color: "bg-[#0f2b5c]",
+                          },
+                          {
+                            label: "Peralatan & Sewa Alat",
+                            count: equipmentTotalCount || 185,
+                            color: "bg-blue-500",
+                          },
+                          {
+                            label: "Upah & Tenaga Kerja",
+                            count: laborTotalCount || 85,
+                            color: "bg-amber-500",
+                          },
+                        ].map((row) => {
+                          const widthPct = Math.max(
+                            4,
+                            Math.round((row.count / Math.max(totalBangunJakartaItems, 1)) * 100),
+                          );
+                          return (
+                            <div key={row.label} className="space-y-1">
+                              <div className="flex justify-between text-xs">
+                                <span className="text-muted-foreground">{row.label}</span>
+                                <span className="font-mono tabular-nums font-semibold text-foreground">
+                                  {row.count.toLocaleString("id-ID")} item
+                                </span>
+                              </div>
+                              <div className="h-2 rounded-full bg-muted overflow-hidden">
+                                <div
+                                  className={cn(
+                                    "h-full rounded-full transition-all duration-500",
+                                    row.color,
+                                  )}
+                                  style={{ width: `${widthPct}%` }}
+                                />
+                              </div>
                             </div>
-                            <div className="h-2 rounded-full bg-muted overflow-hidden">
-                              <div
-                                className={cn(
-                                  "h-full rounded-full transition-all duration-500",
-                                  div.color,
-                                )}
-                                style={{ width: `${div.pct}%` }}
-                              />
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                         <p className="text-[11px] text-muted-foreground pt-1">
-                          Setiap item RAB menyimpan snapshot harga satuan agar dokumen final tidak
-                          berubah saat harga katalog diperbarui.
+                          Seluruh item dapat disalin langsung ke Katalog Barang dan AHSP internal
+                          setelah login administrator.
                         </p>
                       </div>
                     )}
@@ -688,60 +707,101 @@ export function LandingPage() {
                         <div className="grid grid-cols-3 gap-2.5 text-center">
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Tenaga Kerja</p>
-                            <p className="text-sm font-bold text-primary mt-1">Koef × Upah</p>
+                            <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
+                              {laborTotalCount || 85} acuan
+                            </p>
                           </div>
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Material</p>
-                            <p className="text-sm font-bold text-primary mt-1">Koef × Harga</p>
+                            <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
+                              {(catalogTotalCount || 13750).toLocaleString("id-ID")}
+                            </p>
                           </div>
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Peralatan</p>
-                            <p className="text-sm font-bold text-primary mt-1">Koef × Sewa</p>
+                            <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
+                              {equipmentTotalCount || 185} alat
+                            </p>
                           </div>
                         </div>
                         <div className="rounded-lg border border-blue-200/80 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 p-3 text-xs text-muted-foreground leading-relaxed">
-                          Dapat menyalin 1 klik dari <strong className="text-foreground">2.200+ HSP Bangun Jakarta</strong>{" "}
-                          langsung ke daftar AHSP Anda lengkap dengan komponen tenaga kerja dan
-                          materialnya.
+                          Tersedia{" "}
+                          <strong className="text-foreground">
+                            {(hspTotalCount || 2227).toLocaleString("id-ID")} pekerjaan HSP
+                          </strong>{" "}
+                          yang dapat disalin 1 klik ke menu AHSP lengkap dengan koefisien tenaga,
+                          material, dan peralatannya.
                         </div>
                       </div>
                     )}
 
-                    {heroPreviewTab === "monitoring" && (
+                    {heroPreviewTab === "monitoring" && highestUmk && lowestUmk && (
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold text-foreground">
-                            Pemantauan Pagu RAB vs Realisasi Biaya
+                            Rentang UMP / UMK 2026 (9 Wilayah Jabodetabek)
                           </span>
-                          <Badge variant="outline" className="text-[10px] text-emerald-700 border-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300">
-                            Terkendali
+                          <Badge variant="outline" className="text-[10px]">
+                            Berlaku 1 Jan 2026
                           </Badge>
                         </div>
                         <div className="space-y-2.5">
                           <div className="space-y-1">
                             <div className="flex justify-between text-xs">
-                              <span className="text-muted-foreground">Pagu RAB Final</span>
-                              <span className="font-mono font-semibold">100%</span>
+                              <span className="text-muted-foreground">
+                                Tertinggi — {highestUmk.regionName}
+                              </span>
+                              <span className="font-mono tabular-nums font-semibold text-primary">
+                                {formatCurrency(highestUmk.monthlyWage)}
+                              </span>
                             </div>
-                            <div className="h-2.5 rounded-full bg-primary/20 overflow-hidden">
+                            <div className="h-2.5 rounded-full bg-primary/15 overflow-hidden">
                               <div className="h-full w-full rounded-full bg-primary" />
                             </div>
                           </div>
                           <div className="space-y-1">
                             <div className="flex justify-between text-xs">
-                              <span className="text-muted-foreground">Realisasi Tercatat</span>
-                              <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
-                                68%
+                              <span className="text-muted-foreground">
+                                Baseline — {dkiBaseline?.regionName ?? "DKI Jakarta"}
+                              </span>
+                              <span className="font-mono tabular-nums font-semibold text-amber-600 dark:text-amber-400">
+                                {formatCurrency(dkiBaseline?.monthlyWage ?? 5729876)}
                               </span>
                             </div>
-                            <div className="h-2.5 rounded-full bg-amber-500/20 overflow-hidden">
-                              <div className="h-full w-[68%] rounded-full bg-amber-500" />
+                            <div className="h-2.5 rounded-full bg-amber-500/15 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-amber-500"
+                                style={{
+                                  width: `${Math.round(((dkiBaseline?.monthlyWage ?? 5729876) / highestUmk.monthlyWage) * 100)}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="text-muted-foreground">
+                                Terendah — {lowestUmk.regionName}
+                              </span>
+                              <span className="font-mono tabular-nums font-semibold text-foreground">
+                                {formatCurrency(lowestUmk.monthlyWage)}
+                              </span>
+                            </div>
+                            <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-slate-500"
+                                style={{
+                                  width: `${Math.round((lowestUmk.monthlyWage / highestUmk.monthlyWage) * 100)}%`,
+                                }}
+                              />
                             </div>
                           </div>
                         </div>
                         <p className="text-[11px] text-muted-foreground pt-1">
-                          Sistem otomatis menghitung sisa anggaran dan menandai proyek yang
-                          mendekati atau melewati batas pagu RAB.
+                          Selisih tertinggi ke terendah sebesar{" "}
+                          <strong className="text-foreground">
+                            {formatCurrency(highestUmk.monthlyWage - lowestUmk.monthlyWage)}
+                          </strong>{" "}
+                          per bulan.
                         </p>
                       </div>
                     )}
@@ -752,7 +812,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Core Modules of OUR System (Front and Center Bento Grid) */}
         <section id="modul-sistem" className="py-14 lg:py-20 border-b border-border/60 scroll-mt-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
             <Reveal className="max-w-2xl space-y-2">
@@ -795,7 +854,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Unified 2-Column Jabodetabek Reference Explorer (Original Layout, Inspired Functionality) */}
         <section
           id="eksplorasi-jabodetabek"
           className="py-14 lg:py-20 bg-muted/25 border-b border-border/60 scroll-mt-16"
@@ -826,7 +884,6 @@ export function LandingPage() {
 
             <Reveal delayMs={80}>
               <div className="grid gap-6 lg:grid-cols-12 items-start">
-                {/* Left Sidebar Panel: 9 Jabodetabek Regions Selector */}
                 <Card className="lg:col-span-4 border-slate-200/90 dark:border-border">
                   <CardHeader className="pb-3 border-b border-border/60">
                     <CardTitle className="text-sm">Pilih Wilayah Jabodetabek (9)</CardTitle>
@@ -893,7 +950,6 @@ export function LandingPage() {
                   </CardContent>
                 </Card>
 
-                {/* Right Main Explorer Panel with 3 Clean Tabs */}
                 <Card className="lg:col-span-8 border-slate-200/90 dark:border-border">
                   <CardHeader className="border-b border-border/60 pb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -934,7 +990,6 @@ export function LandingPage() {
                   </CardHeader>
 
                   <CardContent className="pt-5">
-                    {/* TAB 1: CHARTS */}
                     {explorerTab === "charts" && (
                       <div className="space-y-6">
                         <div>
@@ -1081,7 +1136,6 @@ export function LandingPage() {
                       </div>
                     )}
 
-                    {/* TAB 2: LIVE 10-ROW PAGINATED PRICE TABLE */}
                     {explorerTab === "prices" && (
                       <div className="space-y-4">
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -1158,6 +1212,8 @@ export function LandingPage() {
                             <div className="relative flex-1">
                               <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                               <Input
+                                id="landing-price-search"
+                                name="landingPriceSearch"
                                 aria-label="Cari material, jasa HSP, atau upah"
                                 placeholder="Cari semen, besi, beton..."
                                 value={priceSearchInput}
@@ -1186,9 +1242,8 @@ export function LandingPage() {
                           </form>
                         </div>
 
-                        {/* Fixed-height table container (max 10 rows per page so layout never jumps) */}
                         <div className="overflow-x-auto rounded-lg border border-border/60 min-h-[540px] flex flex-col justify-between bg-background">
-                          <table className="w-full table-fixed text-left text-xs">
+                          <table className="w-full min-w-[560px] table-fixed text-left text-xs">
                             <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
                               <tr>
                                 <th className="py-2.5 px-3 w-[48%]">Uraian &amp; Kode</th>
@@ -1263,7 +1318,6 @@ export function LandingPage() {
                           </table>
                         </div>
 
-                        {/* Numbered Pagination Bar */}
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between text-[11px] text-muted-foreground">
                           <span>
                             Total{" "}
@@ -1332,7 +1386,6 @@ export function LandingPage() {
                       </div>
                     )}
 
-                    {/* TAB 3: QUICK BUILDING AREA ESTIMATOR */}
                     {explorerTab === "estimator" && (
                       <div className="space-y-4">
                         {!selectedHsb ? (
@@ -1353,6 +1406,7 @@ export function LandingPage() {
                                 </label>
                                 <Select
                                   id="explorer-hsb-select"
+                                  name="explorerHsbType"
                                   value={String(selectedHsb.id)}
                                   onChange={(e) => setSelectedHsbId(e.target.value)}
                                 >
@@ -1372,6 +1426,7 @@ export function LandingPage() {
                                 </label>
                                 <Input
                                   id="explorer-area-input"
+                                  name="explorerAreaM2"
                                   type="number"
                                   min={1}
                                   max={100000}
@@ -1420,7 +1475,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 4-Step Standardized Workflow */}
         <section id="alur-kerja" className="py-14 lg:py-16 scroll-mt-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-6">
             <Reveal className="max-w-2xl space-y-1.5">
@@ -1450,7 +1504,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Closing Enterprise CTA */}
         <section className="bg-[#0f2b5c] text-white">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="space-y-1.5 max-w-2xl">
@@ -1476,7 +1529,6 @@ export function LandingPage() {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="border-t border-border bg-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground">
           <div className="flex items-center gap-2">

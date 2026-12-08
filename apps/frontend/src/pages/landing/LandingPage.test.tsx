@@ -122,9 +122,9 @@ describe("LandingPage", () => {
       }),
     ).toBeInTheDocument();
 
-    // Switch Hero Workspace preview tab
-    fireEvent.click(screen.getByRole("button", { name: "Kontrol Realisasi" }));
-    expect(screen.getByText(/Pemantauan Pagu RAB vs Realisasi Biaya/i)).toBeInTheDocument();
+    // Switch Hero live summary tab
+    fireEvent.click(screen.getByRole("button", { name: "Rentang Upah 2026" }));
+    expect(screen.getByText(/Rentang UMP \/ UMK 2026 \(9 Wilayah Jabodetabek\)/i)).toBeInTheDocument();
 
     // Switch Jabodetabek explorer region & tab to Cuplikan Harga
     fireEvent.click(screen.getByRole("button", { name: /Kota Bekasi/i }));

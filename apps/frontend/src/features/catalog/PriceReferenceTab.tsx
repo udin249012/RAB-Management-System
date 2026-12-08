@@ -554,6 +554,8 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
                 <div className="relative flex-1">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <Input
+                    id="bj-catalog-search"
+                    name="bjCatalogSearch"
                     aria-label="Cari material Bangun Jakarta"
                     placeholder="Cari semen, besi, pipa, cat..."
                     value={bjCatalogSearchInput}
@@ -723,6 +725,8 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
           <CardContent className="pt-4 space-y-4">
             <div className="grid gap-3 md:grid-cols-3">
               <Select
+                id="bj-hsp-category-filter"
+                name="bjHspCategoryId"
                 aria-label="Filter Divisi Pekerjaan DKI"
                 value={bjHspCategoryId}
                 onChange={(e) => {
@@ -749,6 +753,8 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
                 <div className="relative flex-1">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <Input
+                    id="bj-hsp-search"
+                    name="bjHspSearch"
                     aria-label="Cari pekerjaan HSP DKI"
                     placeholder="Cari beton, dinding, plesteran, keramik, cat..."
                     value={bjHspSearchInput}
@@ -920,6 +926,8 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
           <CardContent className="pt-4 space-y-4">
             <div className="grid gap-3 md:grid-cols-4">
               <Select
+                id="reg-region-filter"
+                name="regRegionFilter"
                 aria-label="Filter Wilayah Jabodetabek"
                 value={regRegionFilter}
                 onChange={(e) => {
@@ -936,6 +944,8 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
               </Select>
 
               <Select
+                id="reg-group-filter"
+                name="regGroupFilter"
                 aria-label="Filter Kelompok SSH"
                 value={regGroupFilter}
                 onChange={(e) => {
@@ -962,6 +972,8 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
                 <div className="relative flex-1">
                   <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                   <Input
+                    id="reg-ssh-search"
+                    name="regSshSearch"
                     aria-label="Cari item SSH Bodetabek"
                     placeholder="Cari kode, nama barang, dokumen Perwali/Perbup..."
                     value={regSearchInput}

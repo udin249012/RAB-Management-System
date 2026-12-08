@@ -460,6 +460,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                   <input
                     ref={searchInputRef}
                     type="text"
+                    name={`${listboxId}-search`}
+                    aria-label="Cari pilihan dropdown"
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
