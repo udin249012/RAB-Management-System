@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Copy, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Building2, Copy, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type {
   AhspAnalysis,
@@ -245,16 +246,24 @@ export function AhspPage() {
         title="Analisis Harga Satuan (AHSP)"
         description="Susun koefisien material, tenaga kerja, dan peralatan untuk menghitung harga satuan pekerjaan secara otomatis di backend."
         actions={
-          <Button
-            size="sm"
-            onClick={() => {
-              setEditingDetail(null);
-              setBuilderOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            Buat Analisis AHSP
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link to="/catalog?tab=acuan&view=hsp">
+                <Building2 className="h-4 w-4" />
+                Impor dari HSP DKI
+              </Link>
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditingDetail(null);
+                setBuilderOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Buat Analisis AHSP
+            </Button>
+          </div>
         }
       />
 

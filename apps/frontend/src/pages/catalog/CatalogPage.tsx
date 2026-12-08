@@ -10,14 +10,15 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { MaterialsTab } from "@/features/catalog/MaterialsTab";
 import { CategoriesUnitsTab } from "@/features/catalog/CategoriesUnitsTab";
 import { StandardCatalogTab } from "@/features/catalog/StandardCatalogTab";
+import { PriceReferenceTab } from "@/features/catalog/PriceReferenceTab";
 
-type CatalogTabKey = "materials" | "references" | "standards";
+type CatalogTabKey = "materials" | "references" | "standards" | "acuan";
 
 export function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialParam = searchParams.get("tab");
   const initialTab: CatalogTabKey =
-    initialParam === "references" || initialParam === "standards"
+    initialParam === "references" || initialParam === "standards" || initialParam === "acuan"
       ? initialParam
       : "materials";
 
@@ -29,7 +30,7 @@ export function CatalogPage() {
 
   useEffect(() => {
     const t = searchParams.get("tab");
-    if (t === "materials" || t === "references" || t === "standards") {
+    if (t === "materials" || t === "references" || t === "standards" || t === "acuan") {
       setActiveTab(t);
     }
   }, [searchParams]);
@@ -68,13 +69,14 @@ export function CatalogPage() {
     { key: "materials", label: "Barang & Perlengkapan" },
     { key: "references", label: "Kategori & Satuan" },
     { key: "standards", label: "Referensi Item Standar" },
+    { key: "acuan", label: "Harga Acuan (DKI & Jabodetabek)" },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Katalog Barang & Referensi Harga"
-        description="Kelola master data barang, kategori & satuan, serta pustaka item konstruksi standar."
+        description="Kelola master data barang, kategori & satuan, pustaka item standar, serta harga acuan resmi DKI Jakarta dan SSH/HSPK Jabodetabek."
       />
 
       <div className="border-b flex gap-2 overflow-x-auto" role="tablist">
@@ -120,6 +122,7 @@ export function CatalogPage() {
               onSyncedCatalog={loadReferences}
             />
           )}
+          {activeTab === "acuan" && <PriceReferenceTab onSyncedCatalog={loadReferences} />}
         </>
       )}
     </div>

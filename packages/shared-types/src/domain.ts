@@ -367,3 +367,93 @@ export interface ReportDataset {
   rows: Array<Record<string, string | number>>;
   summaryTotals: ReportSummaryTotal[];
 }
+
+export type RegionalPriceItemGroup = "MATERIAL" | "UPAH" | "ALAT" | "PEKERJAAN";
+
+export interface RegionalPriceEntry extends BaseAuditFields {
+  regionName: string;
+  itemGroup: RegionalPriceItemGroup;
+  code: string;
+  name: string;
+  specification?: string;
+  unitSymbol: string;
+  unitPrice: number;
+  year: number;
+  sourceDocument: string;
+  notes?: string;
+}
+
+export interface RegionalPriceImportResult {
+  createdCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  errors: Array<{ row: number; message: string }>;
+}
+
+export type BangunJakartaCatalogSourceMode = "survey" | "vendor";
+
+export interface BangunJakartaCatalogItem {
+  id: number;
+  name: string;
+  brand?: string;
+  vendor?: string;
+  vendorPhone?: string;
+  category: string;
+  subCategory?: string;
+  unit: string;
+  area?: string;
+  region?: string;
+  unitPrice: number;
+  year: string;
+  sourceMode: BangunJakartaCatalogSourceMode;
+}
+
+export interface BangunJakartaHspCategory {
+  id: number;
+  name: string;
+  description?: string;
+}
+
+export interface BangunJakartaHspItem {
+  id: number;
+  name: string;
+  reference: string;
+  categoryId?: number;
+  categoryName: string;
+  unit: string;
+  totalPrice: number;
+  profitAmount: number;
+  profitPercent: number;
+}
+
+export interface BangunJakartaHspComponent {
+  id: number;
+  code?: string;
+  name: string;
+  categoryType: "LABOR" | "MATERIAL" | "EQUIPMENT";
+  unit: string;
+  coefficient: number;
+  unitPrice: number;
+  subtotal: number;
+}
+
+export interface BangunJakartaHspDetail extends BangunJakartaHspItem {
+  directTotal: number;
+  components: BangunJakartaHspComponent[];
+}
+
+export interface CopyReferenceMaterialsResult {
+  createdCount: number;
+  skippedCount: number;
+  createdIds: string[];
+}
+
+export interface CopyBangunJakartaHspResult {
+  ahspId: string;
+  ahspCode: string;
+  workItemId: string;
+  componentsImported: number;
+  materialsCreated: number;
+  laborItemsCreated: number;
+  alreadyExisted: boolean;
+}

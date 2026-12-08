@@ -42,6 +42,7 @@ describe("Security & Centralized Error Handling", () => {
       "/api/v1/reports/rab",
       "/api/v1/settings",
       "/api/v1/users/admins",
+      "/api/v1/price-references/regional",
     ];
 
     for (const path of protectedGets) {
