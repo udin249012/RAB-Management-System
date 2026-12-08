@@ -51,6 +51,20 @@ type HeroPreviewTab = "rab" | "ahsp" | "monitoring";
 type ExplorerTab = "charts" | "prices" | "estimator";
 type PriceRowCategory = "MATERIAL" | "HSP" | "ALAT" | "UPAH";
 
+function shortenHsbLabel(raw: string): string {
+  return raw
+    .replace(/Bangunan Gedung Negara/gi, "Gedung")
+    .replace(/Gedung Negara Tidak Sederhana/gi, "Gedung Tdk Sederhana")
+    .replace(/Gedung Negara Sederhana/gi, "Gedung Sederhana")
+    .replace(/Rumah Negara Tipe/gi, "Rumah Tipe")
+    .replace(/Rumah Tinggal/gi, "Rumah")
+    .replace(/Pagar Depan Gedung Negara/gi, "Pagar Depan Gedung")
+    .replace(/Pagar Belakang Gedung Negara/gi, "Pagar Blkg Gedung")
+    .replace(/Pagar Belakang Rumah Negara/gi, "Pagar Blkg Rumah")
+    .replace(/Pagar Depan Rumah Negara/gi, "Pagar Depan Rumah")
+    .trim();
+}
+
 function buildPageNumbers(current: number, total: number): Array<number | "..."> {
   if (total <= 7) {
     return Array.from({ length: total }, (_, i) => i + 1);
@@ -459,10 +473,13 @@ export function LandingPage() {
 
   const hsbChartData = useMemo(
     () =>
-      hsbData.slice(0, 7).map((item) => ({
-        ...item,
-        shortName: item.name.length > 22 ? `${item.name.slice(0, 20)}…` : item.name,
-      })),
+      hsbData.slice(0, 7).map((item) => {
+        const clean = shortenHsbLabel(item.name);
+        return {
+          ...item,
+          shortName: clean.length > 21 ? `${clean.slice(0, 19)}…` : clean,
+        };
+      }),
     [hsbData],
   );
 
@@ -489,9 +506,9 @@ export function LandingPage() {
     (laborTotalCount || 85);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground font-sans flex flex-col">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2.5 min-w-0">
             <BrandLogo className="h-9 w-9 shrink-0 shadow-sm" />
             <div className="min-w-0">
@@ -519,41 +536,42 @@ export function LandingPage() {
           <Button size="sm" asChild className="shrink-0">
             <Link to={primaryActionPath}>
               <Lock className="h-3.5 w-3.5" />
-              {primaryActionLabel}
+              <span className="sm:hidden">{isAuthenticated ? "Dashboard" : "Masuk"}</span>
+              <span className="hidden sm:inline">{primaryActionLabel}</span>
             </Link>
           </Button>
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 min-w-0">
         <section className="relative overflow-hidden border-b border-border/60 dot-bg">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 lg:py-20">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-              <div className="lg:col-span-6 space-y-6">
-                <div className="animate-fade-up inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/90 dark:border-blue-900 dark:bg-blue-950/40 px-3 py-1 text-xs font-semibold text-[#0f2b5c] dark:text-blue-200">
-                  <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                  Platform Internal Penyusunan RAB &amp; Kontrol Biaya
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14 lg:py-20">
+            <div className="grid gap-8 lg:gap-10 lg:grid-cols-12 lg:items-center">
+              <div className="min-w-0 lg:col-span-6 space-y-5 sm:space-y-6">
+                <div className="animate-fade-up inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/90 dark:border-blue-900 dark:bg-blue-950/40 px-3 py-1 text-xs font-semibold text-[#0f2b5c] dark:text-blue-200 max-w-full">
+                  <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span className="truncate">Platform Internal Penyusunan RAB &amp; Kontrol Biaya</span>
                 </div>
 
-                <h1 className="animate-fade-up anim-delay-100 text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-foreground leading-[1.13]">
+                <h1 className="animate-fade-up anim-delay-100 text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-foreground leading-[1.16]">
                   Kendalikan Anggaran Proyek dari{" "}
                   <span className="text-primary">Harga Satuan hingga Realisasi</span>
                 </h1>
 
-                <p className="animate-fade-up anim-delay-200 text-base text-muted-foreground leading-relaxed max-w-xl">
+                <p className="animate-fade-up anim-delay-200 text-sm sm:text-base font-sans text-muted-foreground leading-relaxed max-w-xl">
                   Satu ruang kerja terstruktur bagi tim teknik, pengadaan, dan keuangan untuk
                   menyusun RAB berbasis AHSP, menjaga konsistensi harga acuan Jabodetabek, dan
                   memantau serapan biaya aktual proyek.
                 </p>
 
                 <div className="animate-fade-up anim-delay-300 flex flex-wrap items-center gap-3">
-                  <Button size="lg" asChild>
+                  <Button size="lg" asChild className="w-full sm:w-auto">
                     <Link to={primaryActionPath}>
                       {isAuthenticated ? "Masuk ke Dashboard" : "Masuk Administrator"}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button size="lg" variant="outline" asChild>
+                  <Button size="lg" variant="outline" asChild className="w-full sm:w-auto">
                     <a href="#eksplorasi-jabodetabek">
                       <BarChart3 className="h-4 w-4" />
                       Eksplorasi Acuan Jabodetabek
@@ -561,54 +579,54 @@ export function LandingPage() {
                   </Button>
                 </div>
 
-                <div className="animate-fade-up anim-delay-300 flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs text-muted-foreground">
+                <div className="animate-fade-up anim-delay-300 grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                    Snapshot Harga Terkunci
+                    <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span>Snapshot Harga Terkunci</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                    Acuan Bangun Jakarta &amp; SSH 2026
+                    <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span>Acuan DKI &amp; SSH 2026</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                    Ekspor PDF &amp; Excel Resmi
+                    <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span>Ekspor PDF &amp; Excel</span>
                   </span>
                 </div>
               </div>
 
-              <div className="lg:col-span-6 animate-fade-up anim-delay-200">
+              <div className="min-w-0 lg:col-span-6 animate-fade-up anim-delay-200">
                 <div className="rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card shadow-xl overflow-hidden">
-                  <div className="bg-[#0f2b5c] text-white px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="bg-[#0f2b5c] text-white px-4 py-3 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <Building2 className="h-4 w-4 text-amber-400 shrink-0" aria-hidden="true" />
                       <span className="text-xs font-semibold text-white truncate">
-                        Ringkasan Data Acuan — RAB Management System
+                        Ringkasan Data Acuan — RAB System
                       </span>
                     </div>
-                    <Badge className="bg-amber-400 text-[#0f2b5c] hover:bg-amber-400 text-[10px] font-semibold">
+                    <Badge className="bg-amber-400 text-[#0f2b5c] hover:bg-amber-400 text-[10px] font-semibold whitespace-nowrap shrink-0">
                       Data 2026
                     </Badge>
                   </div>
 
-                  <div className="border-b border-border/70 px-4 py-2.5 flex flex-wrap gap-1.5 bg-slate-50/80 dark:bg-muted/30">
+                  <div className="border-b border-border/70 px-3 sm:px-4 py-2 grid grid-cols-3 gap-1.5 bg-slate-50/80 dark:bg-muted/30">
                     <button
                       type="button"
                       onClick={() => setHeroPreviewTab("rab")}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium whitespace-nowrap text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         heroPreviewTab === "rab"
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted",
                       )}
                     >
-                      Cakupan Data DKI
+                      Cakupan DKI
                     </button>
                     <button
                       type="button"
                       onClick={() => setHeroPreviewTab("ahsp")}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium whitespace-nowrap text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         heroPreviewTab === "ahsp"
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted",
@@ -620,13 +638,13 @@ export function LandingPage() {
                       type="button"
                       onClick={() => setHeroPreviewTab("monitoring")}
                       className={cn(
-                        "px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium whitespace-nowrap text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         heroPreviewTab === "monitoring"
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "text-muted-foreground hover:text-foreground hover:bg-muted",
                       )}
                     >
-                      Rentang Upah 2026
+                      Rentang Upah
                     </button>
                   </div>
 
@@ -812,16 +830,16 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="modul-sistem" className="py-14 lg:py-20 border-b border-border/60 scroll-mt-16">
+        <section id="modul-sistem" className="py-12 sm:py-16 lg:py-20 border-b border-border/60 scroll-mt-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
-            <Reveal className="max-w-2xl space-y-2">
+            <Reveal className="max-w-3xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Arsitektur Modul Sistem
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                 Dirancang untuk Alur Kerja Pengendalian Biaya Internal
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground max-w-2xl">
                 Seluruh proses perencanaan hingga evaluasi biaya berjalan dalam satu platform
                 terintegrasi tanpa spreadsheet terpisah.
               </p>
@@ -834,7 +852,7 @@ export function LandingPage() {
                   <Reveal
                     key={mod.title}
                     delayMs={idx * 65}
-                    className={mod.wide ? "md:col-span-3" : "md:col-span-2"}
+                    className={cn("min-w-0", mod.wide ? "md:col-span-3" : "md:col-span-2")}
                   >
                     <Card className="h-full transition-all duration-300 hover:border-primary/60 hover:shadow-md">
                       <CardHeader className="space-y-3">
@@ -884,7 +902,7 @@ export function LandingPage() {
 
             <Reveal delayMs={80}>
               <div className="grid gap-6 lg:grid-cols-12 items-start">
-                <Card className="lg:col-span-4 border-slate-200/90 dark:border-border">
+                <Card className="min-w-0 lg:col-span-4 lg:sticky lg:top-20 border-slate-200/90 dark:border-border overflow-hidden">
                   <CardHeader className="pb-3 border-b border-border/60">
                     <CardTitle className="text-sm">Pilih Wilayah Jabodetabek (9)</CardTitle>
                     <CardDescription className="text-xs">
@@ -905,7 +923,7 @@ export function LandingPage() {
                           type="button"
                           onClick={() => setSelectedRegionName(region.regionName)}
                           className={cn(
-                            "w-full text-left rounded-lg px-3 py-2.5 transition-colors flex items-center justify-between gap-2",
+                            "w-full text-left rounded-lg px-3 py-2.5 transition-colors flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             active
                               ? "bg-[#0f2b5c] text-white shadow-sm"
                               : "hover:bg-muted text-foreground",
@@ -950,46 +968,63 @@ export function LandingPage() {
                   </CardContent>
                 </Card>
 
-                <Card className="lg:col-span-8 border-slate-200/90 dark:border-border">
-                  <CardHeader className="border-b border-border/60 pb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <CardTitle className="text-base">{selectedRegion?.regionName}</CardTitle>
-                      <CardDescription className="text-xs">
-                        Provinsi {selectedRegion?.province} • {selectedRegion?.sshRegulation}
-                      </CardDescription>
+                <Card className="min-w-0 lg:col-span-8 border-slate-200/90 dark:border-border overflow-hidden">
+                  <CardHeader className="border-b border-border/60 pb-4 space-y-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="min-w-0">
+                        <CardTitle className="text-base truncate">
+                          {selectedRegion?.regionName}
+                        </CardTitle>
+                        <CardDescription className="text-xs truncate">
+                          Provinsi {selectedRegion?.province} • {selectedRegion?.sshRegulation}
+                        </CardDescription>
+                      </div>
+                      {selectedRegion && (
+                        <Badge
+                          variant="secondary"
+                          className="font-mono tabular-nums text-[11px] whitespace-nowrap self-start sm:self-auto shrink-0"
+                        >
+                          {selectedRegion.wageType} 2026:{" "}
+                          {formatCurrency(selectedRegion.monthlyWage)}
+                        </Badge>
+                      )}
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+
+                    <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-muted/60 p-1">
                       <Button
                         type="button"
                         size="sm"
-                        variant={explorerTab === "charts" ? "default" : "outline"}
+                        variant={explorerTab === "charts" ? "default" : "ghost"}
+                        className="h-8 text-[11px] sm:text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("charts")}
                       >
-                        <BarChart3 className="h-3.5 w-3.5" />
-                        Grafik
+                        <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+                        <span>Grafik</span>
                       </Button>
                       <Button
                         type="button"
                         size="sm"
-                        variant={explorerTab === "prices" ? "default" : "outline"}
+                        variant={explorerTab === "prices" ? "default" : "ghost"}
+                        className="h-8 text-[11px] sm:text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("prices")}
                       >
-                        <Layers className="h-3.5 w-3.5" />
-                        Cuplikan Harga
+                        <Layers className="h-3.5 w-3.5 shrink-0" />
+                        <span>Cuplikan Harga</span>
                       </Button>
                       <Button
                         type="button"
                         size="sm"
-                        variant={explorerTab === "estimator" ? "default" : "outline"}
+                        variant={explorerTab === "estimator" ? "default" : "ghost"}
+                        className="h-8 text-[11px] sm:text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("estimator")}
                       >
-                        <Calculator className="h-3.5 w-3.5" />
-                        Simulasi m²
+                        <Calculator className="h-3.5 w-3.5 shrink-0" />
+                        <span>Simulasi m²</span>
                       </Button>
                     </div>
                   </CardHeader>
 
-                  <CardContent className="pt-5">
+                  <CardContent className="pt-5 min-w-0">
                     {explorerTab === "charts" && (
                       <div className="space-y-6">
                         <div>
@@ -1082,12 +1117,12 @@ export function LandingPage() {
                               <span>Data HSB publik belum tersedia saat ini.</span>
                             </div>
                           ) : (
-                            <div className="h-[240px] w-full">
+                            <div className="h-[280px] w-full">
                               <ResponsiveContainer width="100%" height="100%">
                                 <BarChart
                                   data={hsbChartData}
                                   layout="vertical"
-                                  margin={{ top: 4, right: 18, left: 6, bottom: 4 }}
+                                  margin={{ top: 12, right: 20, left: 4, bottom: 4 }}
                                 >
                                   <CartesianGrid
                                     strokeDasharray="3 3"
@@ -1104,7 +1139,7 @@ export function LandingPage() {
                                   <YAxis
                                     type="category"
                                     dataKey="shortName"
-                                    width={132}
+                                    width={142}
                                     tick={{ fontSize: 11 }}
                                   />
                                   <Tooltip
@@ -1137,110 +1172,113 @@ export function LandingPage() {
                     )}
 
                     {explorerTab === "prices" && (
-                      <div className="space-y-4">
-                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="flex flex-wrap gap-1.5">
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={priceCategory === "MATERIAL" ? "default" : "outline"}
-                              onClick={() => {
-                                setPriceCategory("MATERIAL");
-                                setPricePage(1);
-                              }}
-                            >
-                              Material (
-                              {catalogTotalCount > 0
-                                ? catalogTotalCount.toLocaleString("id-ID")
-                                : "13.750"}
-                              )
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={priceCategory === "HSP" ? "default" : "outline"}
-                              onClick={() => {
-                                setPriceCategory("HSP");
-                                setPricePage(1);
-                              }}
-                            >
-                              Jasa / HSP (
-                              {hspTotalCount > 0
-                                ? hspTotalCount.toLocaleString("id-ID")
-                                : "2.227"}
-                              )
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={priceCategory === "ALAT" ? "default" : "outline"}
-                              onClick={() => {
-                                setPriceCategory("ALAT");
-                                setPricePage(1);
-                              }}
-                            >
-                              Peralatan (
-                              {equipmentTotalCount > 0
-                                ? equipmentTotalCount.toLocaleString("id-ID")
-                                : "185"}
-                              )
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant={priceCategory === "UPAH" ? "default" : "outline"}
-                              onClick={() => {
-                                setPriceCategory("UPAH");
-                                setPricePage(1);
-                              }}
-                            >
-                              Upah Kerja (
-                              {laborTotalCount > 0
-                                ? laborTotalCount.toLocaleString("id-ID")
-                                : "85"}
-                              )
-                            </Button>
-                          </div>
-                          <form
-                            className="flex gap-1.5 w-full sm:w-72"
-                            onSubmit={(e) => {
-                              e.preventDefault();
+                      <div className="space-y-3.5 min-w-0">
+                        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="text-xs whitespace-nowrap"
+                            variant={priceCategory === "MATERIAL" ? "default" : "outline"}
+                            onClick={() => {
+                              setPriceCategory("MATERIAL");
                               setPricePage(1);
-                              setActiveSearchQuery(priceSearchInput.trim());
                             }}
                           >
-                            <div className="relative flex-1">
-                              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                              <Input
-                                id="landing-price-search"
-                                name="landingPriceSearch"
-                                aria-label="Cari material, jasa HSP, atau upah"
-                                placeholder="Cari semen, besi, beton..."
-                                value={priceSearchInput}
-                                onChange={(e) => setPriceSearchInput(e.target.value)}
-                                className="pl-8 h-8 text-xs"
-                              />
-                            </div>
-                            <Button type="submit" size="sm" variant="secondary" className="h-8">
-                              Cari
-                            </Button>
-                            {activeSearchQuery && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="ghost"
-                                className="h-8 px-2 text-xs"
-                                onClick={() => {
-                                  setPriceSearchInput("");
-                                  setActiveSearchQuery("");
-                                  setPricePage(1);
-                                }}
-                              >
-                                Reset
-                              </Button>
-                            )}
-                          </form>
+                            Material (
+                            {catalogTotalCount > 0
+                              ? catalogTotalCount.toLocaleString("id-ID")
+                              : "13.750"}
+                            )
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="text-xs whitespace-nowrap"
+                            variant={priceCategory === "HSP" ? "default" : "outline"}
+                            onClick={() => {
+                              setPriceCategory("HSP");
+                              setPricePage(1);
+                            }}
+                          >
+                            Jasa / HSP (
+                            {hspTotalCount > 0
+                              ? hspTotalCount.toLocaleString("id-ID")
+                              : "2.227"}
+                            )
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="text-xs whitespace-nowrap"
+                            variant={priceCategory === "ALAT" ? "default" : "outline"}
+                            onClick={() => {
+                              setPriceCategory("ALAT");
+                              setPricePage(1);
+                            }}
+                          >
+                            Peralatan (
+                            {equipmentTotalCount > 0
+                              ? equipmentTotalCount.toLocaleString("id-ID")
+                              : "185"}
+                            )
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="text-xs whitespace-nowrap"
+                            variant={priceCategory === "UPAH" ? "default" : "outline"}
+                            onClick={() => {
+                              setPriceCategory("UPAH");
+                              setPricePage(1);
+                            }}
+                          >
+                            Upah Kerja (
+                            {laborTotalCount > 0
+                              ? laborTotalCount.toLocaleString("id-ID")
+                              : "85"}
+                            )
+                          </Button>
                         </div>
+
+                        <form
+                          className="flex gap-2 w-full"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            setPricePage(1);
+                            setActiveSearchQuery(priceSearchInput.trim());
+                          }}
+                        >
+                          <div className="relative flex-1 min-w-0">
+                            <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                            <Input
+                              id="landing-price-search"
+                              name="landingPriceSearch"
+                              aria-label="Cari material, jasa HSP, atau upah"
+                              placeholder="Cari semen, besi, beton, tukang, alat..."
+                              value={priceSearchInput}
+                              onChange={(e) => setPriceSearchInput(e.target.value)}
+                              className="pl-8 h-9 text-xs"
+                            />
+                          </div>
+                          <Button type="submit" size="sm" variant="secondary" className="h-9 px-4 shrink-0">
+                            Cari
+                          </Button>
+                          {activeSearchQuery && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-9 px-2.5 text-xs shrink-0"
+                              onClick={() => {
+                                setPriceSearchInput("");
+                                setActiveSearchQuery("");
+                                setPricePage(1);
+                              }}
+                            >
+                              Reset
+                            </Button>
+                          )}
+                        </form>
 
                         <div className="overflow-x-auto rounded-lg border border-border/60 min-h-[540px] flex flex-col justify-between bg-background">
                           <table className="w-full min-w-[560px] table-fixed text-left text-xs">
@@ -1462,6 +1500,51 @@ export function LandingPage() {
                                     Math.round(selectedHsb.pricePerM2 * parsedArea * wageRatio),
                                   )}
                                 </span>
+                              </div>
+                            </div>
+
+                            <div className="space-y-2 pt-1">
+                              <p className="text-xs font-semibold text-foreground">
+                                Perbandingan Tipe Bangunan Lainnya ({parsedArea.toLocaleString("id-ID")} m²)
+                              </p>
+                              <div className="overflow-x-auto rounded-lg border border-border/60">
+                                <table className="w-full min-w-[440px] text-left text-xs">
+                                  <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
+                                    <tr>
+                                      <th className="py-2 px-3">Tipe Bangunan</th>
+                                      <th className="py-2 px-3 text-right">Tarif DKI / m²</th>
+                                      <th className="py-2 px-3 text-right">
+                                        Est. {selectedRegion?.shortLabel}
+                                      </th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-border/50 bg-background">
+                                    {hsbData.slice(0, 6).map((item) => {
+                                      const isSelected = item.id === selectedHsb.id;
+                                      return (
+                                        <tr
+                                          key={item.id}
+                                          className={cn(
+                                            "hover:bg-muted/30",
+                                            isSelected && "bg-blue-50/50 dark:bg-blue-950/25",
+                                          )}
+                                        >
+                                          <td className="py-2 px-3 font-medium text-foreground">
+                                            {item.name}
+                                          </td>
+                                          <td className="py-2 px-3 text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
+                                            {formatCurrency(item.pricePerM2)}
+                                          </td>
+                                          <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-primary whitespace-nowrap">
+                                            {formatCurrency(
+                                              Math.round(item.pricePerM2 * parsedArea * wageRatio),
+                                            )}
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
                               </div>
                             </div>
                           </>
