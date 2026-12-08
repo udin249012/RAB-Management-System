@@ -78,7 +78,7 @@ vi.mock("@/services/api/priceReferencesApi", () => ({
 }));
 
 describe("LandingPage", () => {
-  it("renders HSB simulator, distinct material/HSP/regulation tabs, and login CTA", async () => {
+  it("renders region selector, KPI banner, 5-column price table, Mini RAB HSP cards, and directory", async () => {
     render(
       <MemoryRouter>
         <LandingPage />
@@ -87,20 +87,25 @@ describe("LandingPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /Penyusunan RAB & Kontrol Anggaran Proyek Berbasis Acuan Jabodetabek/i,
+        name: /Referensi Harga Satuan Daerah, Upah & Pekerjaan Konstruksi Wilayah Jabodetabek/i,
       }),
     ).toBeInTheDocument();
 
-    expect(screen.getByText(/Simulasi Estimasi Cepat Biaya Bangunan/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/1\. Pilih Provinsi/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/2\. Pilih Kota \/ Kabupaten/i)).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByText("Pipa HDPE DN 48")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Harga Pekerjaan \(HSP\)/i }));
-    expect(screen.getByText("3.9.5.5 Pemasangan Plint Granit")).toBeInTheDocument();
+    // Filter to Upah Kerja
+    fireEvent.click(screen.getByRole("button", { name: /Upah Kerja \(4\)/i }));
+    expect(screen.getByText("Pekerja / Helper Konstruksi")).toBeInTheDocument();
+    expect(screen.queryByText("Pipa HDPE DN 48")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Regulasi SSH Jabodetabek/i }));
+    // Click Kota Bekasi card in directory and confirm KPI banner updates
+    fireEvent.click(screen.getByRole("button", { name: /Kota Bekasi/i }));
+    expect(screen.getByRole("heading", { name: "Kota Bekasi" })).toBeInTheDocument();
     expect(screen.getByText("Perwali Bekasi No. 28 Tahun 2025")).toBeInTheDocument();
   });
 });
