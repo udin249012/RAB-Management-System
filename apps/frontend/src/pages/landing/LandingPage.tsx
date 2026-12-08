@@ -277,8 +277,18 @@ function Reveal({
   );
 }
 
+const LANDING_SECTIONS = [
+  { id: "beranda", label: "Beranda", mobileLabel: "Beranda" },
+  { id: "modul-sistem", label: "Modul Utama", mobileLabel: "Modul" },
+  { id: "eksplorasi-jabodetabek", label: "Acuan Jabodetabek", mobileLabel: "Acuan" },
+  { id: "alur-kerja", label: "Alur Kerja", mobileLabel: "Alur Kerja" },
+] as const;
+
+type LandingSectionId = (typeof LANDING_SECTIONS)[number]["id"];
+
 export function LandingPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const [activeSection, setActiveSection] = useState<LandingSectionId>("beranda");
 
   const [umkData, setUmkData] = useState<JabodetabekWageBenchmark[]>(FALLBACK_JABODETABEK_UMK_2026);
   const [hsbData, setHsbData] = useState<BangunJakartaHsbItem[]>([]);
@@ -302,6 +312,51 @@ export function LandingPage() {
   const [loadingPrices, setLoadingPrices] = useState(false);
   const [selectedHsbId, setSelectedHsbId] = useState("");
   const [simAreaM2, setSimAreaM2] = useState("150");
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateActiveSection = () => {
+      rafId = 0;
+      const scrollBottom = window.scrollY + window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+      if (docHeight > 0 && scrollBottom >= docHeight - 40) {
+        setActiveSection("alur-kerja");
+        return;
+      }
+
+      const triggerY = Math.max(120, window.innerHeight * 0.35);
+      let current: LandingSectionId = "beranda";
+      for (const sec of LANDING_SECTIONS) {
+        const el = document.getElementById(sec.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= triggerY) {
+          current = sec.id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
+
+    updateActiveSection();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  const scrollToSection = (sectionId: LandingSectionId) => {
+    setActiveSection(sectionId);
+    const el = document.getElementById(sectionId);
+    el?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
 
   useEffect(() => {
     let active = true;
@@ -521,16 +576,38 @@ export function LandingPage() {
             </div>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
-            <a href="#modul-sistem" className="hover:text-primary transition-colors">
-              Modul Utama
-            </a>
-            <a href="#eksplorasi-jabodetabek" className="hover:text-primary transition-colors">
-              Acuan Jabodetabek
-            </a>
-            <a href="#alur-kerja" className="hover:text-primary transition-colors">
-              Alur Kerja
-            </a>
+          <nav
+            aria-label="Navigasi bagian halaman"
+            className="hidden md:flex items-center gap-1 text-sm font-medium"
+          >
+            {LANDING_SECTIONS.map((sec) => {
+              const isActive = activeSection === sec.id;
+              return (
+                <a
+                  key={sec.id}
+                  href={`#${sec.id}`}
+                  aria-current={isActive ? "location" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(sec.id);
+                  }}
+                  className={cn(
+                    "relative px-3 py-1.5 rounded-md transition-colors whitespace-nowrap",
+                    isActive
+                      ? "text-primary font-semibold bg-primary/10"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                  )}
+                >
+                  {sec.label}
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute inset-x-3 -bottom-[15px] h-0.5 rounded-full bg-primary transition-transform duration-200 origin-center",
+                      isActive ? "scale-x-100" : "scale-x-0",
+                    )}
+                  />
+                </a>
+              );
+            })}
           </nav>
 
           <Button size="sm" asChild className="shrink-0">
@@ -541,11 +618,44 @@ export function LandingPage() {
             </Link>
           </Button>
         </div>
+
+        <nav
+          aria-label="Navigasi bagian halaman mobile"
+          className="md:hidden border-t border-border/50 bg-background/95 px-2 py-1"
+        >
+          <div className="grid grid-cols-4 gap-1">
+            {LANDING_SECTIONS.map((sec) => {
+              const isActive = activeSection === sec.id;
+              return (
+                <a
+                  key={sec.id}
+                  href={`#${sec.id}`}
+                  aria-current={isActive ? "location" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(sec.id);
+                  }}
+                  className={cn(
+                    "text-center text-[11px] py-1 px-1 rounded-md transition-colors whitespace-nowrap truncate",
+                    isActive
+                      ? "bg-primary/10 text-primary font-semibold"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {sec.mobileLabel}
+                </a>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
       <main className="flex-1 min-w-0">
-        <section className="relative overflow-hidden border-b border-border/60 dot-bg">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 sm:py-14 lg:py-20">
+        <section
+          id="beranda"
+          className="relative overflow-hidden border-b border-border/60 dot-bg scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center"
+        >
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-10 sm:py-14 lg:py-12">
             <div className="grid gap-8 lg:gap-10 lg:grid-cols-12 lg:items-center">
               <div className="min-w-0 lg:col-span-6 space-y-5 sm:space-y-6">
                 <div className="animate-fade-up inline-flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50/90 dark:border-blue-900 dark:bg-blue-950/40 px-3 py-1 text-xs font-semibold text-[#0f2b5c] dark:text-blue-200 max-w-full">
@@ -572,7 +682,13 @@ export function LandingPage() {
                     </Link>
                   </Button>
                   <Button size="lg" variant="outline" asChild className="w-full sm:w-auto">
-                    <a href="#eksplorasi-jabodetabek">
+                    <a
+                      href="#eksplorasi-jabodetabek"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        scrollToSection("eksplorasi-jabodetabek");
+                      }}
+                    >
                       <BarChart3 className="h-4 w-4" />
                       Eksplorasi Acuan Jabodetabek
                     </a>
@@ -830,8 +946,11 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="modul-sistem" className="py-12 sm:py-16 lg:py-20 border-b border-border/60 scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
+        <section
+          id="modul-sistem"
+          className="py-12 sm:py-16 lg:py-16 border-b border-border/60 scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center"
+        >
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 space-y-8">
             <Reveal className="max-w-3xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Arsitektur Modul Sistem
@@ -874,9 +993,9 @@ export function LandingPage() {
 
         <section
           id="eksplorasi-jabodetabek"
-          className="py-14 lg:py-20 bg-muted/25 border-b border-border/60 scroll-mt-16"
+          className="py-12 sm:py-16 lg:py-16 bg-muted/25 border-b border-border/60 scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center"
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 space-y-8">
             <Reveal className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-2xl space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
@@ -1558,56 +1677,61 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="alur-kerja" className="py-14 lg:py-16 scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-6">
-            <Reveal className="max-w-2xl space-y-1.5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Alur Kerja Terstandar
-              </p>
-              <h2 className="text-2xl font-bold tracking-tight text-foreground">
-                Empat Tahap Penyusunan hingga Pengendalian RAB
-              </h2>
-            </Reveal>
+        <section
+          id="alur-kerja"
+          className="scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-between"
+        >
+          <div className="flex-1 flex flex-col justify-center py-12 sm:py-16 lg:py-16">
+            <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 space-y-6">
+              <Reveal className="max-w-2xl space-y-1.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                  Alur Kerja Terstandar
+                </p>
+                <h2 className="text-2xl font-bold tracking-tight text-foreground">
+                  Empat Tahap Penyusunan hingga Pengendalian RAB
+                </h2>
+              </Reveal>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {WORKFLOW_STEPS.map((item, idx) => (
-                <Reveal key={item.step} delayMs={idx * 70}>
-                  <div className="h-full rounded-xl border border-border bg-card p-5 space-y-2.5">
-                    <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#0f2b5c] text-amber-400">
-                      TAHAP {item.step}
-                    </span>
-                    <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                </Reveal>
-              ))}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {WORKFLOW_STEPS.map((item, idx) => (
+                  <Reveal key={item.step} delayMs={idx * 70}>
+                    <div className="h-full rounded-xl border border-border bg-card p-5 space-y-2.5">
+                      <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#0f2b5c] text-amber-400">
+                        TAHAP {item.step}
+                      </span>
+                      <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
+                  </Reveal>
+                ))}
+              </div>
             </div>
           </div>
-        </section>
 
-        <section className="bg-[#0f2b5c] text-white">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-1.5 max-w-2xl">
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-                Akses Ruang Kerja RAB Management System
-              </h2>
-              <p className="text-sm text-blue-100/85">
-                Masuk dengan akun administrator terdaftar untuk mengelola katalog, menyusun AHSP,
-                memfinalisasi RAB proyek, dan memantau realisasi anggaran.
-              </p>
+          <div className="bg-[#0f2b5c] text-white">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+              <div className="space-y-1.5 max-w-2xl">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  Akses Ruang Kerja RAB Management System
+                </h2>
+                <p className="text-sm text-blue-100/85">
+                  Masuk dengan akun administrator terdaftar untuk mengelola katalog, menyusun AHSP,
+                  memfinalisasi RAB proyek, dan memantau realisasi anggaran.
+                </p>
+              </div>
+              <Button
+                size="lg"
+                asChild
+                className="bg-amber-400 text-[#0f2b5c] hover:bg-amber-300 font-semibold shrink-0"
+              >
+                <Link to={primaryActionPath}>
+                  {primaryActionLabel}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
             </div>
-            <Button
-              size="lg"
-              asChild
-              className="bg-amber-400 text-[#0f2b5c] hover:bg-amber-300 font-semibold shrink-0"
-            >
-              <Link to={primaryActionPath}>
-                {primaryActionLabel}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
           </div>
         </section>
       </main>
