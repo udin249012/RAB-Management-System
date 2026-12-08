@@ -78,7 +78,7 @@ vi.mock("@/services/api/priceReferencesApi", () => ({
 }));
 
 describe("LandingPage", () => {
-  it("renders region selector, KPI banner, 5-column price table, Mini RAB HSP cards, and directory", async () => {
+  it("renders RAB System hero preview, core modules bento, and interactive Jabodetabek explorer", async () => {
     render(
       <MemoryRouter>
         <LandingPage />
@@ -87,25 +87,21 @@ describe("LandingPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /Referensi Harga Satuan Daerah, Upah & Pekerjaan Konstruksi Wilayah Jabodetabek/i,
+        name: /Kendalikan Anggaran Proyek dari Harga Satuan hingga Realisasi/i,
       }),
     ).toBeInTheDocument();
 
-    expect(screen.getByLabelText(/1\. Pilih Provinsi/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/2\. Pilih Kota \/ Kabupaten/i)).toBeInTheDocument();
+    // Switch Hero Workspace preview tab
+    fireEvent.click(screen.getByRole("button", { name: "Kontrol Realisasi" }));
+    expect(screen.getByText(/Pemantauan Pagu RAB vs Realisasi Biaya/i)).toBeInTheDocument();
+
+    // Switch Jabodetabek explorer region & tab to Cuplikan Harga
+    fireEvent.click(screen.getByRole("button", { name: /Kota Bekasi/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Cuplikan Harga/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Pipa HDPE DN 48")).toBeInTheDocument();
+      expect(screen.getByText("Est. Kota Bekasi")).toBeInTheDocument();
     });
-
-    // Filter to Upah Kerja
-    fireEvent.click(screen.getByRole("button", { name: /Upah Kerja \(4\)/i }));
-    expect(screen.getByText("Pekerja / Helper Konstruksi")).toBeInTheDocument();
-    expect(screen.queryByText("Pipa HDPE DN 48")).not.toBeInTheDocument();
-
-    // Click Kota Bekasi card in directory and confirm KPI banner updates
-    fireEvent.click(screen.getByRole("button", { name: /Kota Bekasi/i }));
-    expect(screen.getByRole("heading", { name: "Kota Bekasi" })).toBeInTheDocument();
-    expect(screen.getByText("Perwali Bekasi No. 28 Tahun 2025")).toBeInTheDocument();
   });
 });
