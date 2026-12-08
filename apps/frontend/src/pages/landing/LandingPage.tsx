@@ -49,7 +49,7 @@ import { Select } from "@/components/ui/select";
 
 type HeroPreviewTab = "rab" | "ahsp" | "monitoring";
 type ExplorerTab = "charts" | "prices" | "estimator";
-type PriceRowCategory = "MATERIAL" | "HSP" | "UPAH";
+type PriceRowCategory = "MATERIAL" | "HSP" | "ALAT" | "UPAH";
 
 function buildPageNumbers(current: number, total: number): Array<number | "..."> {
   if (total <= 7) {
@@ -150,13 +150,6 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     dailyWageEstimate: 206471,
     sshRegulation: "Perbup Bogor No. 17 Tahun 2025",
   },
-];
-
-const DKI_LABOR_BASELINES = [
-  { code: "L.01", name: "Pekerja / Helper", unit: "OH", dkiPrice: 215870 },
-  { code: "L.02", name: "Tukang Konstruksi", unit: "OH", dkiPrice: 227095 },
-  { code: "L.03", name: "Kepala Tukang", unit: "OH", dkiPrice: 246796 },
-  { code: "L.04", name: "Mandor Lapangan", unit: "OH", dkiPrice: 261222 },
 ];
 
 const CORE_MODULES = [
@@ -289,6 +282,8 @@ export function LandingPage() {
   const [liveHspItems, setLiveHspItems] = useState<BangunJakartaHspItem[]>([]);
   const [catalogTotalCount, setCatalogTotalCount] = useState<number>(0);
   const [hspTotalCount, setHspTotalCount] = useState<number>(0);
+  const [equipmentTotalCount, setEquipmentTotalCount] = useState<number>(0);
+  const [laborTotalCount, setLaborTotalCount] = useState<number>(0);
   const [activeMeta, setActiveMeta] = useState<PaginationMeta | undefined>();
   const [loadingPrices, setLoadingPrices] = useState(false);
   const [selectedHsbId, setSelectedHsbId] = useState("");
@@ -298,10 +293,27 @@ export function LandingPage() {
     let active = true;
     Promise.allSettled([
       priceReferencesApi.getPublicOverview(),
-      priceReferencesApi.listPublicCatalog({ sourceMode: "survey", page: 1, limit: 10 }),
+      priceReferencesApi.listPublicCatalog({
+        sourceMode: "survey",
+        page: 1,
+        limit: 10,
+        kategoriMaterialId: 2,
+      }),
       priceReferencesApi.listPublicHsp({ page: 1, limit: 10 }),
+      priceReferencesApi.listPublicCatalog({
+        sourceMode: "survey",
+        page: 1,
+        limit: 1,
+        kategoriMaterialId: 1,
+      }),
+      priceReferencesApi.listPublicCatalog({
+        sourceMode: "survey",
+        page: 1,
+        limit: 1,
+        kategoriMaterialId: 3,
+      }),
     ])
-      .then(([overviewRes, catRes, hspRes]) => {
+      .then(([overviewRes, catRes, hspRes, eqpRes, labRes]) => {
         if (!active) return;
         if (overviewRes.status === "fulfilled") {
           const res = overviewRes.value;
@@ -323,6 +335,12 @@ export function LandingPage() {
         if (hspRes.status === "fulfilled") {
           setLiveHspItems(hspRes.value.items);
           setHspTotalCount(hspRes.value.meta?.total ?? hspRes.value.items.length);
+        }
+        if (eqpRes.status === "fulfilled") {
+          setEquipmentTotalCount(eqpRes.value.meta?.total ?? eqpRes.value.items.length);
+        }
+        if (labRes.status === "fulfilled") {
+          setLaborTotalCount(labRes.value.meta?.total ?? labRes.value.items.length);
         }
       })
       .finally(() => {
@@ -354,27 +372,14 @@ export function LandingPage() {
   );
 
   useEffect(() => {
-    if (explorerTab !== "prices" || priceCategory === "UPAH") return;
+    if (explorerTab !== "prices") return;
 
     let active = true;
     setLoadingPrices(true);
 
     const run = async () => {
       try {
-        if (priceCategory === "MATERIAL") {
-          const res = await priceReferencesApi.listPublicCatalog({
-            sourceMode: "survey",
-            search: activeSearchQuery || undefined,
-            page: pricePage,
-            limit: 10,
-          });
-          if (!active) return;
-          setLiveCatalogItems(res.items);
-          setActiveMeta(res.meta);
-          if (!activeSearchQuery && res.meta?.total) {
-            setCatalogTotalCount(res.meta.total);
-          }
-        } else if (priceCategory === "HSP") {
+        if (priceCategory === "HSP") {
           const res = await priceReferencesApi.listPublicHsp({
             search: activeSearchQuery || undefined,
             page: pricePage,
@@ -385,6 +390,24 @@ export function LandingPage() {
           setActiveMeta(res.meta);
           if (!activeSearchQuery && res.meta?.total) {
             setHspTotalCount(res.meta.total);
+          }
+        } else {
+          const kategoriMaterialId: 1 | 2 | 3 =
+            priceCategory === "ALAT" ? 1 : priceCategory === "UPAH" ? 3 : 2;
+          const res = await priceReferencesApi.listPublicCatalog({
+            sourceMode: "survey",
+            search: activeSearchQuery || undefined,
+            page: pricePage,
+            limit: 10,
+            kategoriMaterialId,
+          });
+          if (!active) return;
+          setLiveCatalogItems(res.items);
+          setActiveMeta(res.meta);
+          if (!activeSearchQuery && res.meta?.total) {
+            if (priceCategory === "MATERIAL") setCatalogTotalCount(res.meta.total);
+            else if (priceCategory === "ALAT") setEquipmentTotalCount(res.meta.total);
+            else setLaborTotalCount(res.meta.total);
           }
         }
       } catch {
@@ -401,52 +424,34 @@ export function LandingPage() {
   }, [explorerTab, priceCategory, pricePage, activeSearchQuery]);
 
   const priceRows = useMemo(() => {
-    if (priceCategory === "UPAH") {
-      const q = activeSearchQuery.trim().toLowerCase();
-      return DKI_LABOR_BASELINES.filter((item) =>
-        q ? item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q) : true,
-      ).map((item) => ({
-        id: `uph-${item.code}`,
-        code: item.code,
+    if (priceCategory === "HSP") {
+      return liveHspItems.slice(0, 10).map((item) => ({
+        id: `hsp-${item.id}`,
+        code: `HSP-${item.id}`,
         name: item.name,
-        meta: "Standar Upah SE DJBK 47/2026",
+        meta: `${item.categoryName} • Profit ${item.profitPercent}%`,
         unit: item.unit,
-        dkiPrice: item.dkiPrice,
-        regionalPrice: Math.round(item.dkiPrice * wageRatio),
+        dkiPrice: item.totalPrice,
+        regionalPrice: Math.round(item.totalPrice * wageRatio),
       }));
     }
 
-    if (priceCategory === "MATERIAL") {
-      return liveCatalogItems.slice(0, 10).map((item) => ({
-        id: `mat-${item.id}`,
-        code: `BJ-${item.id}`,
-        name: item.name,
-        meta: [item.brand, item.subCategory || item.category, item.region || "DKI Jakarta"]
-          .filter(Boolean)
-          .join(" • "),
-        unit: item.unit,
-        dkiPrice: item.unitPrice,
-        regionalPrice: Math.round(item.unitPrice * wageRatio),
-      }));
-    }
-
-    return liveHspItems.slice(0, 10).map((item) => ({
-      id: `hsp-${item.id}`,
-      code: `HSP-${item.id}`,
+    const prefix = priceCategory === "UPAH" ? "UPH" : priceCategory === "ALAT" ? "ALT" : "BJ";
+    return liveCatalogItems.slice(0, 10).map((item) => ({
+      id: `${prefix.toLowerCase()}-${item.id}`,
+      code: `${prefix}-${item.id}`,
       name: item.name,
-      meta: `${item.categoryName} • Profit ${item.profitPercent}%`,
+      meta: [item.brand, item.subCategory || item.category, item.region || "DKI Jakarta"]
+        .filter(Boolean)
+        .join(" • "),
       unit: item.unit,
-      dkiPrice: item.totalPrice,
-      regionalPrice: Math.round(item.totalPrice * wageRatio),
+      dkiPrice: item.unitPrice,
+      regionalPrice: Math.round(item.unitPrice * wageRatio),
     }));
-  }, [priceCategory, activeSearchQuery, liveCatalogItems, liveHspItems, wageRatio]);
+  }, [priceCategory, liveCatalogItems, liveHspItems, wageRatio]);
 
-  const effectiveTotalItems =
-    priceCategory === "UPAH"
-      ? priceRows.length
-      : (activeMeta?.total ?? priceRows.length);
-  const effectiveTotalPages =
-    priceCategory === "UPAH" ? 1 : Math.max(1, activeMeta?.totalPages ?? 1);
+  const effectiveTotalItems = activeMeta?.total ?? priceRows.length;
+  const effectiveTotalPages = Math.max(1, activeMeta?.totalPages ?? 1);
   const pageNumberButtons = useMemo(
     () => buildPageNumbers(pricePage, effectiveTotalPages),
     [pricePage, effectiveTotalPages],
@@ -1090,10 +1095,10 @@ export function LandingPage() {
                                 setPricePage(1);
                               }}
                             >
-                              Material DKI (
+                              Material (
                               {catalogTotalCount > 0
                                 ? catalogTotalCount.toLocaleString("id-ID")
-                                : "14.000+"}
+                                : "13.750"}
                               )
                             </Button>
                             <Button
@@ -1108,7 +1113,22 @@ export function LandingPage() {
                               Jasa / HSP (
                               {hspTotalCount > 0
                                 ? hspTotalCount.toLocaleString("id-ID")
-                                : "2.200+"}
+                                : "2.227"}
+                              )
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={priceCategory === "ALAT" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("ALAT");
+                                setPricePage(1);
+                              }}
+                            >
+                              Peralatan (
+                              {equipmentTotalCount > 0
+                                ? equipmentTotalCount.toLocaleString("id-ID")
+                                : "185"}
                               )
                             </Button>
                             <Button
@@ -1120,7 +1140,11 @@ export function LandingPage() {
                                 setPricePage(1);
                               }}
                             >
-                              Upah Kerja ({DKI_LABOR_BASELINES.length})
+                              Upah Kerja (
+                              {laborTotalCount > 0
+                                ? laborTotalCount.toLocaleString("id-ID")
+                                : "85"}
+                              )
                             </Button>
                           </div>
                           <form

@@ -471,6 +471,7 @@ export class PriceReferencesService {
         page: query.page,
         search: query.search,
         vendor: query.sourceMode === "survey" ? "hasilsurvei" : undefined,
+        kategori_material_id: query.kategoriMaterialId,
       },
     );
 
