@@ -285,19 +285,42 @@ function normalizeRegionalKey(regionName: string, code: string, name: string): s
 
 export class PriceReferencesService {
   private cachedCategories: { fetchedAt: number; items: BangunJakartaHspCategory[] } | null = null;
-  private cachedHsb: { fetchedAt: number; items: BangunJakartaHsbItem[] } | null = null;
+  private cachedPublicBangunJakarta: {
+    fetchedAt: number;
+    dkiHsb: BangunJakartaHsbItem[];
+    sampleMaterials: BangunJakartaCatalogItem[];
+    sampleHsp: BangunJakartaHspItem[];
+  } | null = null;
 
   async getPublicJabodetabekOverview(): Promise<JabodetabekPublicOverview> {
     let dkiHsb: BangunJakartaHsbItem[] = [];
-    if (this.cachedHsb && Date.now() - this.cachedHsb.fetchedAt < PUBLIC_HSB_CACHE_TTL_MS) {
-      dkiHsb = this.cachedHsb.items;
+    let sampleMaterials: BangunJakartaCatalogItem[] = [];
+    let sampleHsp: BangunJakartaHspItem[] = [];
+
+    if (
+      this.cachedPublicBangunJakarta &&
+      Date.now() - this.cachedPublicBangunJakarta.fetchedAt < PUBLIC_HSB_CACHE_TTL_MS
+    ) {
+      ({ dkiHsb, sampleMaterials, sampleHsp } = this.cachedPublicBangunJakarta);
     } else {
-      try {
-        const payload = await this.fetchBangunJakartaJson<BjPaginatedEnvelope<BjRawHsbItem>>(
-          "hsb",
-          { page: 1, limit: 15 },
-        );
-        dkiHsb = (payload.data?.data ?? [])
+      const [hsbRes, matRes, hspRes] = await Promise.allSettled([
+        this.fetchBangunJakartaJson<BjPaginatedEnvelope<BjRawHsbItem>>("hsb", {
+          page: 1,
+          limit: 15,
+        }),
+        this.listBangunJakartaCatalog({
+          sourceMode: "survey",
+          page: 1,
+          limit: 8,
+        }),
+        this.listBangunJakartaHsp({
+          page: 1,
+          limit: 8,
+        }),
+      ]);
+
+      if (hsbRes.status === "fulfilled") {
+        dkiHsb = (hsbRes.value.data?.data ?? [])
           .map((row) => ({
             id: row.id,
             name: (row.nama ?? "").trim() || `Bangunan #${row.id}`,
@@ -307,10 +330,26 @@ export class PriceReferencesService {
             totalPrice: parseNumeric(row.total_harga, 0),
           }))
           .filter((item) => item.pricePerM2 > 0);
-        this.cachedHsb = { fetchedAt: Date.now(), items: dkiHsb };
-      } catch {
-        dkiHsb = this.cachedHsb?.items ?? [];
+      } else {
+        dkiHsb = this.cachedPublicBangunJakarta?.dkiHsb ?? [];
       }
+
+      sampleMaterials =
+        matRes.status === "fulfilled"
+          ? matRes.value.items
+          : (this.cachedPublicBangunJakarta?.sampleMaterials ?? []);
+
+      sampleHsp =
+        hspRes.status === "fulfilled"
+          ? hspRes.value.items
+          : (this.cachedPublicBangunJakarta?.sampleHsp ?? []);
+
+      this.cachedPublicBangunJakarta = {
+        fetchedAt: Date.now(),
+        dkiHsb,
+        sampleMaterials,
+        sampleHsp,
+      };
     }
 
     let regionalSshSummary: RegionalSshRegionSummary[] = [];
@@ -342,6 +381,8 @@ export class PriceReferencesService {
     return {
       umk2026: JABODETABEK_UMK_2026,
       dkiHsb,
+      sampleMaterials,
+      sampleHsp,
       regionalSshSummary,
       updatedAt: new Date().toISOString(),
     };

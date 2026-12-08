@@ -12,6 +12,7 @@ import {
   Layers,
   Lock,
   MapPin,
+  Package,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -25,7 +26,9 @@ import {
   YAxis,
 } from "recharts";
 import type {
+  BangunJakartaCatalogItem,
   BangunJakartaHsbItem,
+  BangunJakartaHspItem,
   JabodetabekWageBenchmark,
   RegionalSshRegionSummary,
 } from "@rab/shared-types";
@@ -37,7 +40,10 @@ import { BrandLogo } from "@/components/shared/BrandLogo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+
+type PublicTableTab = "materials" | "hsp" | "regulations";
 
 const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
   {
@@ -162,7 +168,9 @@ function Reveal({
       style={{ transitionDelay: `${delayMs}ms` }}
       className={cn(
         "transition-all duration-700 ease-out motion-reduce:transition-none",
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5 motion-reduce:opacity-100 motion-reduce:translate-y-0",
+        visible
+          ? "opacity-100 translate-y-0"
+          : "opacity-0 translate-y-5 motion-reduce:opacity-100 motion-reduce:translate-y-0",
         className,
       )}
     >
@@ -236,11 +244,15 @@ export function LandingPage() {
 
   const [umkData, setUmkData] = useState<JabodetabekWageBenchmark[]>(FALLBACK_JABODETABEK_UMK_2026);
   const [hsbData, setHsbData] = useState<BangunJakartaHsbItem[]>([]);
+  const [sampleMaterials, setSampleMaterials] = useState<BangunJakartaCatalogItem[]>([]);
+  const [sampleHsp, setSampleHsp] = useState<BangunJakartaHspItem[]>([]);
   const [regionalSummary, setRegionalSummary] = useState<RegionalSshRegionSummary[]>([]);
   const [loadingPublicData, setLoadingPublicData] = useState(true);
 
-  const [compareLeft, setCompareLeft] = useState("DKI Jakarta");
-  const [compareRight, setCompareRight] = useState("Kota Bekasi");
+  // Hero quick building estimator state (based on live HSB DKI 2026)
+  const [selectedHsbId, setSelectedHsbId] = useState<string>("");
+  const [simAreaM2, setSimAreaM2] = useState<string>("120");
+  const [activeTableTab, setActiveTableTab] = useState<PublicTableTab>("materials");
 
   useEffect(() => {
     let active = true;
@@ -249,11 +261,19 @@ export function LandingPage() {
       .then((res) => {
         if (!active) return;
         if (res.umk2026?.length) setUmkData(res.umk2026);
-        setHsbData(res.dkiHsb ?? []);
+        const hsbList = res.dkiHsb ?? [];
+        setHsbData(hsbList);
+        if (hsbList.length > 0) {
+          const preferred =
+            hsbList.find((item) => item.name.toLowerCase().includes("rumah negara")) ?? hsbList[0];
+          if (preferred) setSelectedHsbId(String(preferred.id));
+        }
+        setSampleMaterials(res.sampleMaterials ?? []);
+        setSampleHsp(res.sampleHsp ?? []);
         setRegionalSummary(res.regionalSshSummary ?? []);
       })
       .catch(() => {
-        // Fallback UMK 2026 remains visible even if backend is waking up
+        // Fallback UMK 2026 remains visible even if upstream is unavailable
       })
       .finally(() => {
         if (active) setLoadingPublicData(false);
@@ -263,24 +283,20 @@ export function LandingPage() {
     };
   }, []);
 
-  const leftRegion = useMemo(
-    () => umkData.find((r) => r.regionName === compareLeft) ?? umkData[2] ?? umkData[0],
-    [umkData, compareLeft],
-  );
-  const rightRegion = useMemo(
-    () => umkData.find((r) => r.regionName === compareRight) ?? umkData[0],
-    [umkData, compareRight],
+  const selectedHsb = useMemo(
+    () => hsbData.find((item) => String(item.id) === selectedHsbId) ?? hsbData[0],
+    [hsbData, selectedHsbId],
   );
 
-  const maxWage = useMemo(
-    () => Math.max(...umkData.map((r) => r.monthlyWage), 1),
-    [umkData],
-  );
+  const parsedAreaM2 = useMemo(() => {
+    const num = Number(simAreaM2);
+    return Number.isFinite(num) && num > 0 ? Math.min(num, 100000) : 0;
+  }, [simAreaM2]);
 
-  const wageDiffPercent = useMemo(() => {
-    if (!leftRegion || !rightRegion || leftRegion.monthlyWage <= 0) return 0;
-    return ((rightRegion.monthlyWage - leftRegion.monthlyWage) / leftRegion.monthlyWage) * 100;
-  }, [leftRegion, rightRegion]);
+  const estimatedBuildingTotal = useMemo(() => {
+    if (!selectedHsb || parsedAreaM2 <= 0) return 0;
+    return Math.round(selectedHsb.pricePerM2 * parsedAreaM2);
+  }, [selectedHsb, parsedAreaM2]);
 
   const regionalCountMap = useMemo(
     () => new Map(regionalSummary.map((r) => [r.regionName.toLowerCase(), r])),
@@ -319,6 +335,9 @@ export function LandingPage() {
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
             <a href="#perbandingan-jabodetabek" className="hover:text-primary transition-colors">
               Grafik Jabodetabek
+            </a>
+            <a href="#sampel-harga" className="hover:text-primary transition-colors">
+              Sampel Harga 2026
             </a>
             <a href="#modul" className="hover:text-primary transition-colors">
               Modul Sistem
@@ -390,131 +409,101 @@ export function LandingPage() {
                 </div>
               </div>
 
-              {/* Right Interactive Quick Comparison Card */}
+              {/* Right Interactive Quick Building Cost Simulator (HSB 2026) */}
               <div className="lg:col-span-6 animate-fade-up anim-delay-200">
                 <Card className="border-slate-200/90 dark:border-border shadow-lg">
                   <CardHeader className="border-b border-border/60 pb-4 bg-[#0f2b5c] text-white rounded-t-lg">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <CardTitle className="text-base text-white flex items-center gap-2">
-                          <BarChart3 className="h-4 w-4 text-amber-400" />
-                          Pembanding Cepat Upah Acuan 2026
+                          <Calculator className="h-4 w-4 text-amber-400" />
+                          Simulasi Estimasi Cepat Biaya Bangunan (HSB 2026)
                         </CardTitle>
                         <CardDescription className="text-blue-100/80 text-xs mt-0.5">
-                          Bandingkan standar UMP/UMK resmi 2026 antar kota di Jabodetabek
+                          Hitung estimasi awal berdasarkan Harga Satuan Bangunan per m² resmi DKI
                         </CardDescription>
                       </div>
                       <Badge className="bg-amber-400 text-[#0f2b5c] hover:bg-amber-400 font-semibold">
-                        Live 2026
+                        HSB 2026
                       </Badge>
                     </div>
                   </CardHeader>
 
-                  <CardContent className="pt-5 space-y-5">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="hero-compare-left"
-                          className="text-xs font-medium text-muted-foreground"
-                        >
-                          Wilayah Acuan A
-                        </label>
-                        <Select
-                          id="hero-compare-left"
-                          value={compareLeft}
-                          onChange={(e) => setCompareLeft(e.target.value)}
-                        >
-                          {umkData.map((item) => (
-                            <option key={item.regionName} value={item.regionName}>
-                              {item.regionName}
-                            </option>
-                          ))}
-                        </Select>
+                  <CardContent className="pt-5 space-y-4">
+                    {loadingPublicData ? (
+                      <div className="py-10 text-center text-xs text-muted-foreground">
+                        Memuat tarif resmi HSB 2026 dari Bangun Jakarta...
                       </div>
-
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="hero-compare-right"
-                          className="text-xs font-medium text-muted-foreground"
-                        >
-                          Wilayah Pembanding B
-                        </label>
-                        <Select
-                          id="hero-compare-right"
-                          value={compareRight}
-                          onChange={(e) => setCompareRight(e.target.value)}
-                        >
-                          {umkData.map((item) => (
-                            <option key={item.regionName} value={item.regionName}>
-                              {item.regionName}
-                            </option>
-                          ))}
-                        </Select>
+                    ) : !selectedHsb ? (
+                      <div className="py-8 text-center text-xs text-muted-foreground">
+                        Tarif HSB publik sedang tidak dapat dijangkau. Masuk ke sistem untuk
+                        menyusun estimasi dari Katalog &amp; AHSP lokal.
                       </div>
-                    </div>
-
-                    {leftRegion && rightRegion && (
-                      <div className="space-y-4">
-                        {/* Bar A */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-baseline justify-between text-xs">
-                            <span className="font-semibold text-foreground">
-                              {leftRegion.regionName} ({leftRegion.wageType} 2026)
-                            </span>
-                            <span className="font-mono font-bold tabular-nums text-primary">
-                              {formatCurrency(leftRegion.monthlyWage)}
-                            </span>
+                    ) : (
+                      <>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          <div className="space-y-1 sm:col-span-2">
+                            <label
+                              htmlFor="hero-hsb-type"
+                              className="text-xs font-medium text-muted-foreground"
+                            >
+                              Tipe Bangunan (Acuan DKI 2026)
+                            </label>
+                            <Select
+                              id="hero-hsb-type"
+                              value={String(selectedHsb.id)}
+                              onChange={(e) => setSelectedHsbId(e.target.value)}
+                            >
+                              {hsbData.map((item) => (
+                                <option key={item.id} value={String(item.id)}>
+                                  {item.name}
+                                </option>
+                              ))}
+                            </Select>
                           </div>
-                          <div className="h-3 w-full rounded-full bg-muted overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
-                              style={{
-                                width: `${Math.round((leftRegion.monthlyWage / maxWage) * 100)}%`,
-                              }}
+
+                          <div className="space-y-1">
+                            <label
+                              htmlFor="hero-area-input"
+                              className="text-xs font-medium text-muted-foreground"
+                            >
+                              Luas (m²)
+                            </label>
+                            <Input
+                              id="hero-area-input"
+                              type="number"
+                              min={1}
+                              max={100000}
+                              value={simAreaM2}
+                              onChange={(e) => setSimAreaM2(e.target.value)}
+                              className="font-mono tabular-nums"
                             />
                           </div>
-                          <p className="text-[11px] text-muted-foreground flex justify-between gap-2">
-                            <span>Est. harian (÷25 HK): {formatCurrency(leftRegion.dailyWageEstimate)}/OH</span>
-                            <span className="truncate">{leftRegion.sshRegulation}</span>
-                          </p>
                         </div>
 
-                        {/* Bar B */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-baseline justify-between text-xs">
-                            <span className="font-semibold text-foreground">
-                              {rightRegion.regionName} ({rightRegion.wageType} 2026)
-                            </span>
-                            <span className="font-mono font-bold tabular-nums text-amber-600 dark:text-amber-400">
-                              {formatCurrency(rightRegion.monthlyWage)}
+                        <div className="rounded-xl border border-blue-200/80 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/30 p-4 space-y-2">
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>Tarif Satuan Resmi ({selectedHsb.year})</span>
+                            <span className="font-mono font-semibold tabular-nums text-foreground">
+                              {formatCurrency(selectedHsb.pricePerM2)} / m²
                             </span>
                           </div>
-                          <div className="h-3 w-full rounded-full bg-muted overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-amber-500 transition-all duration-500 ease-out"
-                              style={{
-                                width: `${Math.round((rightRegion.monthlyWage / maxWage) * 100)}%`,
-                              }}
-                            />
+                          <div className="border-t border-blue-200/70 dark:border-blue-900/70 pt-2 flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="text-xs font-semibold text-[#0f2b5c] dark:text-blue-200">
+                              Estimasi Total ({parsedAreaM2.toLocaleString("id-ID")} m²)
+                            </span>
+                            <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-primary">
+                              {formatCurrency(estimatedBuildingTotal)}
+                            </span>
                           </div>
-                          <p className="text-[11px] text-muted-foreground flex justify-between gap-2">
-                            <span>Est. harian (÷25 HK): {formatCurrency(rightRegion.dailyWageEstimate)}/OH</span>
-                            <span className="truncate">{rightRegion.sshRegulation}</span>
-                          </p>
                         </div>
 
-                        <div className="rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="text-muted-foreground">
-                            Selisih {rightRegion.shortLabel} terhadap {leftRegion.shortLabel}
-                          </span>
-                          <span className="font-mono font-bold tabular-nums text-foreground">
-                            {wageDiffPercent >= 0 ? "+" : ""}
-                            {wageDiffPercent.toFixed(2)}% (
-                            {wageDiffPercent >= 0 ? "+" : ""}
-                            {formatCurrency(rightRegion.monthlyWage - leftRegion.monthlyWage)})
-                          </span>
-                        </div>
-                      </div>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          Acuan luas standar model: {selectedHsb.areaM2} m² (Total acuan:{" "}
+                          {formatCurrency(selectedHsb.totalPrice)}). Untuk rincian item per divisi
+                          pekerjaan dan penyesuaian SSH wilayah Bodetabek, masuk ke dashboard RAB.
+                        </p>
+                      </>
                     )}
                   </CardContent>
                 </Card>
@@ -524,19 +513,22 @@ export function LandingPage() {
         </section>
 
         {/* Jabodetabek Price Comparison Charts Section */}
-        <section id="perbandingan-jabodetabek" className="py-14 lg:py-20 bg-muted/25 border-b border-border/60">
+        <section
+          id="perbandingan-jabodetabek"
+          className="py-14 lg:py-20 bg-muted/25 border-b border-border/60"
+        >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-8">
             <Reveal className="max-w-2xl space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Data Acuan Publik Jabodetabek 2026
+                Grafik Acuan Publik 2026
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                Grafik Perbandingan Standar Harga &amp; Upah Wilayah Jabodetabek
+                Perbandingan Upah Jabodetabek &amp; Harga Satuan Bangunan
               </h2>
               <p className="text-sm text-muted-foreground">
-                Menampilkan perbandingan resmi UMP/UMK 2026 untuk 9 kota/kabupaten Jabodetabek
-                serta tarif Harga Satuan Bangunan (HSB) per m² DKI Jakarta dari portal Bangun
-                Jakarta. Data proyek RAB internal tetap terlindungi di balik autentikasi.
+                Dua indikator makro publik untuk estimasi awal: ketetapan UMP/UMK 2026 pada 9
+                wilayah Jabodetabek (kiri) dan tarif resmi Harga Satuan Bangunan per m² DKI Jakarta
+                (kanan).
               </p>
             </Reveal>
 
@@ -549,8 +541,7 @@ export function LandingPage() {
                       Perbandingan UMP / UMK 2026 (9 Wilayah Jabodetabek)
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Berlaku efektif 1 Januari 2026 — dasar acuan komponen upah tenaga kerja
-                      RAB/AHSP
+                      Berlaku 1 Januari 2026 — patokan dasar komponen upah tenaga kerja AHSP
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="pt-2">
@@ -575,7 +566,16 @@ export function LandingPage() {
                             tick={{ fontSize: 11 }}
                           />
                           <Tooltip
-                            formatter={(value: number) => [formatCurrency(value), "UMP/UMK 2026"]}
+                            formatter={(value: number, _name, item) => {
+                              const daily = (item?.payload as JabodetabekWageBenchmark | undefined)
+                                ?.dailyWageEstimate;
+                              return [
+                                `${formatCurrency(value)} / bln${
+                                  daily ? ` (Est. ${formatCurrency(daily)}/hari)` : ""
+                                }`,
+                                "UMP/UMK 2026",
+                              ];
+                            }}
                             labelFormatter={(label: string) => `Wilayah: ${label}`}
                             contentStyle={{
                               borderRadius: "8px",
@@ -607,13 +607,14 @@ export function LandingPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-4 pt-3 text-[11px] text-muted-foreground border-t border-border/50 mt-2">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-[#0f2b5c]" /> Tertinggi (Kota Bekasi)
+                        <span className="h-2.5 w-2.5 rounded-sm bg-[#0f2b5c]" /> Tertinggi (Kota
+                        Bekasi)
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <span className="h-2.5 w-2.5 rounded-sm bg-amber-500" /> DKI Jakarta (UMP)
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" /> Wilayah Penyangga Lainnya
+                        <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" /> Wilayah Penyangga
                       </span>
                     </div>
                   </CardContent>
@@ -642,7 +643,6 @@ export function LandingPage() {
                         <Building2 className="h-8 w-8 text-muted-foreground/60" />
                         <p>
                           Data HSB publik Bangun Jakarta sedang tidak dapat dijangkau saat ini.
-                          Anda tetap dapat mengakses seluruh katalog setelah masuk ke sistem.
                         </p>
                       </div>
                     ) : (
@@ -691,79 +691,205 @@ export function LandingPage() {
                       </div>
                     )}
                     <p className="text-[11px] text-muted-foreground pt-3 border-t border-border/50 mt-2">
-                      Sumber: Portal Bangun Jakarta (dcktrp.jakarta.go.id) • Di-cache otomatis untuk
-                      performa cepat.
+                      Sumber: Portal Bangun Jakarta (dcktrp.jakarta.go.id) • Di-cache otomatis.
                     </p>
                   </CardContent>
                 </Card>
               </Reveal>
             </div>
 
-            {/* 9-Region Jabodetabek Regulation & SSH Coverage Table */}
+            {/* Distinct 3-Tab Public Reference Explorer (Materials, HSP, SSH Regulations) */}
             <Reveal delayMs={120}>
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">
-                    Ringkasan Acuan Regulasi &amp; Cakupan SSH 9 Wilayah Jabodetabek
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Daftar ketetapan acuan upah dan dokumen SSH tahun anggaran 2026 yang didukung di
-                    menu Harga Acuan setelah login.
-                  </CardDescription>
+              <Card id="sampel-harga">
+                <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-border/50 pb-4">
+                  <div className="space-y-1">
+                    <CardTitle className="text-base">
+                      Cuplikan Harga Material, Pekerjaan HSP, &amp; Regulasi SSH 2026
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Contoh data acuan nyata yang tersedia langsung di menu Katalog &amp; AHSP
+                      setelah Anda masuk ke sistem.
+                    </CardDescription>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activeTableTab === "materials" ? "default" : "outline"}
+                      onClick={() => setActiveTableTab("materials")}
+                    >
+                      <Package className="h-3.5 w-3.5" />
+                      Harga Material 2026
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activeTableTab === "hsp" ? "default" : "outline"}
+                      onClick={() => setActiveTableTab("hsp")}
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      Harga Pekerjaan (HSP)
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activeTableTab === "regulations" ? "default" : "outline"}
+                      onClick={() => setActiveTableTab("regulations")}
+                    >
+                      <MapPin className="h-3.5 w-3.5" />
+                      Regulasi SSH Jabodetabek
+                    </Button>
+                  </div>
                 </CardHeader>
-                <CardContent>
-                  <div className="overflow-x-auto rounded-lg border border-border/60">
-                    <table className="w-full text-left text-xs sm:text-sm">
-                      <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
-                        <tr>
-                          <th className="py-3 px-3">Wilayah</th>
-                          <th className="py-3 px-3">Provinsi</th>
-                          <th className="py-3 px-3 text-right">UMP / UMK 2026</th>
-                          <th className="py-3 px-3 text-right">Est. Upah / Hari</th>
-                          <th className="py-3 px-3">Dokumen Acuan SSH</th>
-                          <th className="py-3 px-3 text-center">Status Data Sistem</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border/50 bg-background">
-                        {umkData.map((row) => {
-                          const sshInfo = regionalCountMap.get(row.regionName.toLowerCase());
-                          const isDki = row.regionName === "DKI Jakarta";
-                          return (
-                            <tr key={row.regionName} className="hover:bg-muted/30">
-                              <td className="py-2.5 px-3 font-medium text-foreground">
-                                {row.regionName}
-                              </td>
-                              <td className="py-2.5 px-3 text-muted-foreground">{row.province}</td>
-                              <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-primary">
-                                {formatCurrency(row.monthlyWage)}
-                              </td>
-                              <td className="py-2.5 px-3 text-right font-mono tabular-nums text-muted-foreground">
-                                {formatCurrency(row.dailyWageEstimate)}
-                              </td>
-                              <td className="py-2.5 px-3 text-muted-foreground">
-                                {row.sshRegulation}
-                              </td>
-                              <td className="py-2.5 px-3 text-center">
-                                {isDki ? (
-                                  <Badge variant="default" className="text-[11px]">
-                                    Terhubung API DKI
-                                  </Badge>
-                                ) : sshInfo ? (
-                                  <Badge variant="secondary" className="text-[11px]">
-                                    {sshInfo.itemCount} item ({sshInfo.latestYear})
-                                  </Badge>
-                                ) : (
-                                  <Badge variant="outline" className="text-[11px]">
-                                    Siap Import Excel SSH
-                                  </Badge>
-                                )}
+
+                <CardContent className="pt-4">
+                  {activeTableTab === "materials" && (
+                    <div className="overflow-x-auto rounded-lg border border-border/60">
+                      <table className="w-full text-left text-xs sm:text-sm">
+                        <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
+                          <tr>
+                            <th className="py-3 px-3">Uraian Material</th>
+                            <th className="py-3 px-3">Merek / Jenis</th>
+                            <th className="py-3 px-3">Wilayah Survei</th>
+                            <th className="py-3 px-3 text-center">Satuan</th>
+                            <th className="py-3 px-3 text-right">Harga Acuan 2026</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/50 bg-background">
+                          {sampleMaterials.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={5}
+                                className="py-8 text-center text-xs text-muted-foreground"
+                              >
+                                {loadingPublicData
+                                  ? "Memuat sampel harga material Bangun Jakarta..."
+                                  : "Sampel material belum tersedia saat ini."}
                               </td>
                             </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                          ) : (
+                            sampleMaterials.map((item) => (
+                              <tr key={item.id} className="hover:bg-muted/30">
+                                <td className="py-2.5 px-3 font-medium text-foreground">
+                                  {item.name}
+                                </td>
+                                <td className="py-2.5 px-3 text-muted-foreground">
+                                  {item.brand || item.subCategory || item.category}
+                                </td>
+                                <td className="py-2.5 px-3 text-muted-foreground">
+                                  {item.region || "DKI Jakarta"}
+                                </td>
+                                <td className="py-2.5 px-3 text-center">{item.unit}</td>
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-primary">
+                                  {formatCurrency(item.unitPrice)}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {activeTableTab === "hsp" && (
+                    <div className="overflow-x-auto rounded-lg border border-border/60">
+                      <table className="w-full text-left text-xs sm:text-sm">
+                        <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
+                          <tr>
+                            <th className="py-3 px-3">Uraian Pekerjaan (SE DJBK 47/2026)</th>
+                            <th className="py-3 px-3">Divisi</th>
+                            <th className="py-3 px-3 text-center">Satuan</th>
+                            <th className="py-3 px-3 text-right">Overhead &amp; Profit</th>
+                            <th className="py-3 px-3 text-right">Total HSP DKI</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/50 bg-background">
+                          {sampleHsp.length === 0 ? (
+                            <tr>
+                              <td
+                                colSpan={5}
+                                className="py-8 text-center text-xs text-muted-foreground"
+                              >
+                                {loadingPublicData
+                                  ? "Memuat sampel HSP Bangun Jakarta..."
+                                  : "Sampel pekerjaan HSP belum tersedia saat ini."}
+                              </td>
+                            </tr>
+                          ) : (
+                            sampleHsp.map((item) => (
+                              <tr key={item.id} className="hover:bg-muted/30">
+                                <td className="py-2.5 px-3 font-medium text-foreground">
+                                  {item.name}
+                                </td>
+                                <td className="py-2.5 px-3">
+                                  <Badge variant="outline" className="text-[11px]">
+                                    {item.categoryName}
+                                  </Badge>
+                                </td>
+                                <td className="py-2.5 px-3 text-center">{item.unit}</td>
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums text-muted-foreground">
+                                  {item.profitPercent}% ({formatCurrency(item.profitAmount)})
+                                </td>
+                                <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-primary">
+                                  {formatCurrency(item.totalPrice)}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {activeTableTab === "regulations" && (
+                    <div className="overflow-x-auto rounded-lg border border-border/60">
+                      <table className="w-full text-left text-xs sm:text-sm">
+                        <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
+                          <tr>
+                            <th className="py-3 px-3">Wilayah</th>
+                            <th className="py-3 px-3">Provinsi</th>
+                            <th className="py-3 px-3">Dokumen Regulasi SSH 2026</th>
+                            <th className="py-3 px-3 text-center">Status Data Sistem</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/50 bg-background">
+                          {umkData.map((row) => {
+                            const sshInfo = regionalCountMap.get(row.regionName.toLowerCase());
+                            const isDki = row.regionName === "DKI Jakarta";
+                            return (
+                              <tr key={row.regionName} className="hover:bg-muted/30">
+                                <td className="py-2.5 px-3 font-medium text-foreground">
+                                  {row.regionName}
+                                </td>
+                                <td className="py-2.5 px-3 text-muted-foreground">
+                                  {row.province}
+                                </td>
+                                <td className="py-2.5 px-3 text-muted-foreground">
+                                  {row.sshRegulation}
+                                </td>
+                                <td className="py-2.5 px-3 text-center">
+                                  {isDki ? (
+                                    <Badge variant="default" className="text-[11px]">
+                                      Terhubung API Bangun Jakarta
+                                    </Badge>
+                                  ) : sshInfo ? (
+                                    <Badge variant="secondary" className="text-[11px]">
+                                      {sshInfo.itemCount} item SSH ({sshInfo.latestYear})
+                                    </Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="text-[11px]">
+                                      Siap Import Excel SSH
+                                    </Badge>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </Reveal>

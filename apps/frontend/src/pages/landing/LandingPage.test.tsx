@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { LandingPage } from "./LandingPage";
@@ -46,6 +46,31 @@ vi.mock("@/services/api/priceReferencesApi", () => ({
           totalPrice: 1977075021.59,
         },
       ],
+      sampleMaterials: [
+        {
+          id: 25566,
+          name: "Pipa HDPE DN 48",
+          brand: "Vinilon",
+          category: "Material",
+          unit: "M",
+          region: "JAKARTA SELATAN",
+          unitPrice: 18911100,
+          year: "2026",
+          sourceMode: "survey",
+        },
+      ],
+      sampleHsp: [
+        {
+          id: 6577,
+          name: "3.9.5.5 Pemasangan Plint Granit",
+          reference: "SE DIRJEN Binkon No. 47/SE/Dk/2026",
+          categoryName: "Arsitektur",
+          unit: "M",
+          totalPrice: 106234.77,
+          profitAmount: 13856.71,
+          profitPercent: 15,
+        },
+      ],
       regionalSshSummary: [],
       updatedAt: "2026-12-08T00:00:00.000Z",
     })),
@@ -53,7 +78,7 @@ vi.mock("@/services/api/priceReferencesApi", () => ({
 }));
 
 describe("LandingPage", () => {
-  it("renders hero, Jabodetabek comparison charts, workflow, and login CTA", async () => {
+  it("renders HSB simulator, distinct material/HSP/regulation tabs, and login CTA", async () => {
     render(
       <MemoryRouter>
         <LandingPage />
@@ -66,14 +91,16 @@ describe("LandingPage", () => {
       }),
     ).toBeInTheDocument();
 
-    expect(screen.getAllByRole("link", { name: /Masuk/i }).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/Pembanding Cepat Upah Acuan 2026/i)).toBeInTheDocument();
-    expect(screen.getByText(/Empat Tahap Penyusunan hingga Pengendalian RAB/i)).toBeInTheDocument();
+    expect(screen.getByText(/Simulasi Estimasi Cepat Biaya Bangunan/i)).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getAllByText("Perwali Bekasi No. 28 Tahun 2025").length).toBeGreaterThanOrEqual(
-        2,
-      );
+      expect(screen.getByText("Pipa HDPE DN 48")).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole("button", { name: /Harga Pekerjaan \(HSP\)/i }));
+    expect(screen.getByText("3.9.5.5 Pemasangan Plint Granit")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Regulasi SSH Jabodetabek/i }));
+    expect(screen.getByText("Perwali Bekasi No. 28 Tahun 2025")).toBeInTheDocument();
   });
 });

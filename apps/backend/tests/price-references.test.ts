@@ -336,31 +336,78 @@ describe("Price References API (Bangun Jakarta & Regional SSH)", () => {
   });
 
   it("exposes public Jabodetabek overview without auth header", async () => {
-    globalThis.fetch = vi.fn(async () =>
-      new Response(
+    globalThis.fetch = vi.fn(async (urlInput: string | URL | Request) => {
+      const url = String(urlInput);
+      if (url.includes("/hsb")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              data: [
+                {
+                  id: 951,
+                  nama: "Rumah Negara Tipe A",
+                  tahun: "2026",
+                  luas_bangunan: "280.42",
+                  total_harga_satuan: "7050406.61",
+                  total_harga: "1977075021.59",
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/katalog")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              data: [
+                {
+                  id: 25566,
+                  nama: "Pipa HDPE DN 48",
+                  merk: "Vinilon",
+                  kategori: "Material",
+                  satuan: "M",
+                  wilayah: "JAKARTA SELATAN",
+                  harga: "18911100",
+                  tanggal: "2026",
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
         JSON.stringify({
           success: true,
           data: {
             data: [
               {
-                id: 951,
-                nama: "Rumah Negara Tipe A",
-                tahun: "2026",
-                luas_bangunan: "280.42",
-                total_harga_satuan: "7050406.61",
-                total_harga: "1977075021.59",
+                id: 6577,
+                pekerjaan: "3.9.5.5 Pemasangan Plint Granit",
+                reference: "SE DIRJEN Binkon No. 47/SE/Dk/2026",
+                total_harga_semua: "106234.77",
+                profit: "13856.71",
+                presentase_profit: "15",
+                parent_pekerjaan: { id: 3, nama: "Arsitektur" },
+                satuan: { id: 17, nama: "M" },
               },
             ],
           },
         }),
         { status: 200 },
-      ),
-    ) as typeof fetch;
+      );
+    }) as typeof fetch;
 
     const res = await request(app).get("/api/v1/price-references/public-overview");
     expect(res.status).toBe(200);
     expect(res.body.data.umk2026).toHaveLength(9);
     expect(res.body.data.umk2026[0].regionName).toBe("Kota Bekasi");
     expect(res.body.data.dkiHsb[0].name).toBe("Rumah Negara Tipe A");
+    expect(res.body.data.sampleMaterials[0].name).toBe("Pipa HDPE DN 48");
+    expect(res.body.data.sampleHsp[0].name).toBe("3.9.5.5 Pemasangan Plint Granit");
   });
 });

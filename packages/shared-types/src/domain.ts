@@ -486,6 +486,8 @@ export interface RegionalSshRegionSummary {
 export interface JabodetabekPublicOverview {
   umk2026: JabodetabekWageBenchmark[];
   dkiHsb: BangunJakartaHsbItem[];
+  sampleMaterials: BangunJakartaCatalogItem[];
+  sampleHsp: BangunJakartaHspItem[];
   regionalSshSummary: RegionalSshRegionSummary[];
   updatedAt: string;
 }
