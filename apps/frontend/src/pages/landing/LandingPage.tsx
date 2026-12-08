@@ -47,10 +47,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 
 type HeroPreviewTab = "rab" | "ahsp" | "monitoring";
-type ExplorerTab = "charts" | "prices" | "estimator";
+type ExplorerTab = "charts" | "prices";
 type PriceRowCategory = "MATERIAL" | "HSP" | "ALAT" | "UPAH";
 
 function shortenHsbLabel(raw: string): string {
@@ -362,8 +361,6 @@ export function LandingPage() {
   const [laborTotalCount, setLaborTotalCount] = useState<number>(0);
   const [activeMeta, setActiveMeta] = useState<PaginationMeta | undefined>();
   const [loadingPrices, setLoadingPrices] = useState(false);
-  const [selectedHsbId, setSelectedHsbId] = useState("");
-  const [simAreaM2, setSimAreaM2] = useState("150");
 
   useEffect(() => {
     let rafId = 0;
@@ -448,11 +445,6 @@ export function LandingPage() {
           if (res.umk2026?.length) setUmkData(res.umk2026);
           const hsbList = res.dkiHsb ?? [];
           setHsbData(hsbList);
-          if (hsbList.length > 0) {
-            const preferred =
-              hsbList.find((item) => item.name.toLowerCase().includes("gedung")) ?? hsbList[0];
-            if (preferred) setSelectedHsbId(String(preferred.id));
-          }
           setRegionalSummary(res.regionalSshSummary ?? []);
         }
         if (catRes.status === "fulfilled") {
@@ -634,16 +626,6 @@ export function LandingPage() {
       }),
     [hsbData],
   );
-
-  const selectedHsb = useMemo(
-    () => hsbData.find((item) => String(item.id) === selectedHsbId) ?? hsbData[0],
-    [hsbData, selectedHsbId],
-  );
-
-  const parsedArea = useMemo(() => {
-    const val = Number(simAreaM2);
-    return Number.isFinite(val) && val > 0 ? Math.min(val, 100000) : 0;
-  }, [simAreaM2]);
 
   const primaryActionPath = isAuthenticated ? "/dashboard" : "/login";
   const primaryActionLabel = isAuthenticated ? "Buka Dashboard" : "Masuk ke Sistem";
@@ -1102,9 +1084,8 @@ export function LandingPage() {
                   Panel Referensi Harga &amp; Upah 9 Wilayah Jabodetabek
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Pilih wilayah di panel kiri untuk membandingkan grafik UMP/UMK 2026, melihat
-                  cuplikan harga material &amp; HSP DKI, serta mencoba simulasi estimasi luas
-                  bangunan.
+                  Pilih wilayah di panel kiri untuk membandingkan grafik UMP/UMK 2026 serta
+                  melihat harga acuan resmi DKI Jakarta dan SSH Bodetabek.
                 </p>
               </div>
               <Button size="sm" variant="outline" asChild className="shrink-0">
@@ -1215,12 +1196,12 @@ export function LandingPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1 sm:gap-1.5 rounded-lg bg-muted/60 p-1">
+                    <div className="grid grid-cols-2 gap-1 sm:gap-1.5 rounded-lg bg-muted/60 p-1">
                       <Button
                         type="button"
                         size="sm"
                         variant={explorerTab === "charts" ? "default" : "ghost"}
-                        className="h-8 px-1.5 sm:px-3 gap-1 sm:gap-1.5 text-[11px] sm:text-xs whitespace-nowrap"
+                        className="h-8 px-2 sm:px-3 gap-1.5 text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("charts")}
                       >
                         <BarChart3 className="h-3.5 w-3.5 shrink-0" />
@@ -1230,21 +1211,11 @@ export function LandingPage() {
                         type="button"
                         size="sm"
                         variant={explorerTab === "prices" ? "default" : "ghost"}
-                        className="h-8 px-1.5 sm:px-3 gap-1 sm:gap-1.5 text-[11px] sm:text-xs whitespace-nowrap"
+                        className="h-8 px-2 sm:px-3 gap-1.5 text-xs whitespace-nowrap"
                         onClick={() => setExplorerTab("prices")}
                       >
                         <Layers className="h-3.5 w-3.5 shrink-0" />
                         <span>Cuplikan Harga</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={explorerTab === "estimator" ? "default" : "ghost"}
-                        className="h-8 px-1.5 sm:px-3 gap-1 sm:gap-1.5 text-[11px] sm:text-xs whitespace-nowrap"
-                        onClick={() => setExplorerTab("estimator")}
-                      >
-                        <Calculator className="h-3.5 w-3.5 shrink-0" />
-                        <span>Simulasi m²</span>
                       </Button>
                     </div>
                   </CardHeader>
@@ -1684,130 +1655,6 @@ export function LandingPage() {
                             </Button>
                           </div>
                         </div>
-                      </div>
-                    )}
-
-                    {explorerTab === "estimator" && (
-                      <div className="space-y-4">
-                        {!selectedHsb ? (
-                          <div className="py-10 text-center text-xs text-muted-foreground">
-                            {loadingPublicData
-                              ? "Memuat tarif HSB 2026..."
-                              : "Data HSB publik belum tersedia saat ini."}
-                          </div>
-                        ) : (
-                          <>
-                            <div className="grid gap-3 sm:grid-cols-3">
-                              <div className="sm:col-span-2 space-y-1">
-                                <label
-                                  htmlFor="explorer-hsb-select"
-                                  className="text-xs font-medium text-muted-foreground"
-                                >
-                                  Tipe Bangunan (Acuan HSB DKI 2026)
-                                </label>
-                                <Select
-                                  id="explorer-hsb-select"
-                                  name="explorerHsbType"
-                                  value={String(selectedHsb.id)}
-                                  onChange={(e) => setSelectedHsbId(e.target.value)}
-                                >
-                                  {hsbData.map((item) => (
-                                    <option key={item.id} value={String(item.id)}>
-                                      {item.name}
-                                    </option>
-                                  ))}
-                                </Select>
-                              </div>
-                              <div className="space-y-1">
-                                <label
-                                  htmlFor="explorer-area-input"
-                                  className="text-xs font-medium text-muted-foreground"
-                                >
-                                  Luas Bangunan (m²)
-                                </label>
-                                <Input
-                                  id="explorer-area-input"
-                                  name="explorerAreaM2"
-                                  type="number"
-                                  min={1}
-                                  max={100000}
-                                  value={simAreaM2}
-                                  onChange={(e) => setSimAreaM2(e.target.value)}
-                                  className="font-mono tabular-nums"
-                                />
-                              </div>
-                            </div>
-
-                            <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/60 dark:bg-blue-950/30 p-4 space-y-2">
-                              <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>Tarif Resmi HSB DKI ({selectedHsb.year})</span>
-                                <span className="font-mono font-semibold text-foreground">
-                                  {formatCurrency(selectedHsb.pricePerM2)} / m²
-                                </span>
-                              </div>
-                              <div className="flex justify-between text-[11px] text-muted-foreground">
-                                <span>Sumber Tarif</span>
-                                <span className="font-medium text-foreground">
-                                  API Bangun Jakarta (DCKTRP DKI)
-                                </span>
-                              </div>
-                              <div className="border-t border-blue-200/80 dark:border-blue-900 pt-2 flex flex-wrap items-baseline justify-between gap-2">
-                                <span className="text-xs font-semibold text-[#0f2b5c] dark:text-blue-200">
-                                  Total HSB DKI ({parsedArea.toLocaleString("id-ID")} m²)
-                                </span>
-                                <span className="text-2xl font-bold font-mono tabular-nums text-primary">
-                                  {formatCurrency(Math.round(selectedHsb.pricePerM2 * parsedArea))}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="space-y-2 pt-1">
-                              <p className="text-xs font-semibold text-foreground">
-                                Perbandingan Tipe Bangunan HSB DKI 2026 (
-                                {parsedArea.toLocaleString("id-ID")} m²)
-                              </p>
-                              <div className="overflow-x-auto rounded-lg border border-border/60">
-                                <table className="w-full min-w-[440px] text-left text-xs">
-                                  <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
-                                    <tr>
-                                      <th className="py-2 px-3">Tipe Bangunan</th>
-                                      <th className="py-2 px-3 text-right">Tarif DKI / m²</th>
-                                      <th className="py-2 px-3 text-right">
-                                        Total ({parsedArea.toLocaleString("id-ID")} m²)
-                                      </th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-border/50 bg-background">
-                                    {hsbData.slice(0, 6).map((item) => {
-                                      const isSelected = item.id === selectedHsb.id;
-                                      return (
-                                        <tr
-                                          key={item.id}
-                                          className={cn(
-                                            "hover:bg-muted/30",
-                                            isSelected && "bg-blue-50/50 dark:bg-blue-950/25",
-                                          )}
-                                        >
-                                          <td className="py-2 px-3 font-medium text-foreground">
-                                            {item.name}
-                                          </td>
-                                          <td className="py-2 px-3 text-right font-mono tabular-nums text-muted-foreground whitespace-nowrap">
-                                            {formatCurrency(item.pricePerM2)}
-                                          </td>
-                                          <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-primary whitespace-nowrap">
-                                            {formatCurrency(
-                                              Math.round(item.pricePerM2 * parsedArea),
-                                            )}
-                                          </td>
-                                        </tr>
-                                      );
-                                    })}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </div>
-                          </>
-                        )}
                       </div>
                     )}
                   </CardContent>
