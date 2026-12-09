@@ -684,16 +684,37 @@ export function LandingPage() {
 
   const highestUmk = umkData[0];
   const lowestUmk = umkData[umkData.length - 1];
-  const totalBodetabekSshItems = useMemo(() => {
-    const sum = regionalSummary.reduce((acc, r) => acc + r.itemCount, 0);
-    return sum > 0 ? sum : 47680;
-  }, [regionalSummary]);
-  const totalDkiNonSurveyItems =
-    (hspTotalCount || 2227) +
-    vendorTotalCount +
-    (equipmentTotalCount || 185) +
-    (laborTotalCount || 85);
-  const totalJabodetabekItems = totalBodetabekSshItems + totalDkiNonSurveyItems;
+  const jabodetabekCategoryTotals = useMemo(() => {
+    const bodetabekMaterial = regionalSummary.reduce((acc, r) => acc + (r.materialCount ?? 0), 0);
+    const bodetabekEquip = regionalSummary.reduce((acc, r) => acc + (r.equipmentCount ?? 0), 0);
+    const bodetabekWork = regionalSummary.reduce((acc, r) => acc + (r.workCount ?? 0), 0);
+    const bodetabekLabor = regionalSummary.reduce((acc, r) => acc + (r.laborCount ?? 0), 0);
+    const hasLiveRegional =
+      bodetabekMaterial + bodetabekEquip + bodetabekWork + bodetabekLabor > 0;
+
+    const material =
+      (hasLiveRegional ? bodetabekMaterial : 33164) +
+      (catalogTotalCount || 13750) +
+      vendorTotalCount;
+    const equipment = (hasLiveRegional ? bodetabekEquip : 14586) + (equipmentTotalCount || 185);
+    const work = (hasLiveRegional ? bodetabekWork : 368) + (hspTotalCount || 2227);
+    const labor = (hasLiveRegional ? bodetabekLabor : 62) + (laborTotalCount || 85);
+
+    return {
+      material,
+      equipment,
+      work,
+      labor,
+      total: material + equipment + work + labor,
+    };
+  }, [
+    regionalSummary,
+    catalogTotalCount,
+    vendorTotalCount,
+    equipmentTotalCount,
+    hspTotalCount,
+    laborTotalCount,
+  ]);
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground font-sans flex flex-col">
@@ -907,32 +928,36 @@ export function LandingPage() {
                             Cakupan Data Acuan Resmi Jabodetabek
                           </span>
                           <span className="font-mono tabular-nums font-bold text-primary shrink-0 whitespace-nowrap">
-                            {totalJabodetabekItems.toLocaleString("id-ID")} item
+                            {jabodetabekCategoryTotals.total.toLocaleString("id-ID")} item
                           </span>
                         </div>
                         {[
                           {
-                            label: "SSH & HSPK Bodetabek (5 Wilayah — JDIH BPK RI)",
-                            count: totalBodetabekSshItems,
+                            label: "Material & Barang (Jabodetabek)",
+                            count: jabodetabekCategoryTotals.material,
                             color: "bg-primary",
                           },
                           {
-                            label: "Jasa / HSP & AHSP DKI (SE DJBK 47/2026)",
-                            count: hspTotalCount || 2227,
+                            label: "Peralatan & Mesin (Jabodetabek)",
+                            count: jabodetabekCategoryTotals.equipment,
                             color: "bg-[#0f2b5c]",
                           },
                           {
-                            label: "Katalog Vendor, Peralatan & Upah DKI",
-                            count:
-                              vendorTotalCount +
-                              (equipmentTotalCount || 185) +
-                              (laborTotalCount || 85),
+                            label: "Jasa / HSP & HSPK (Jabodetabek)",
+                            count: jabodetabekCategoryTotals.work,
+                            color: "bg-blue-500",
+                          },
+                          {
+                            label: "Upah & Tenaga Kerja (Jabodetabek)",
+                            count: jabodetabekCategoryTotals.labor,
                             color: "bg-amber-500",
                           },
                         ].map((row) => {
                           const widthPct = Math.max(
                             4,
-                            Math.round((row.count / Math.max(totalJabodetabekItems, 1)) * 100),
+                            Math.round(
+                              (row.count / Math.max(jabodetabekCategoryTotals.total, 1)) * 100,
+                            ),
                           );
                           return (
                             <div key={row.label} className="space-y-1">
@@ -955,8 +980,8 @@ export function LandingPage() {
                           );
                         })}
                         <p className="text-[11px] text-muted-foreground pt-1">
-                          Mencakup API Live DKI Jakarta serta SSH/HSPK resmi Kota Bekasi, Kota
-                          Depok, Kab. Bogor, Kota &amp; Kab. Tangerang.
+                          Gabungan data resmi DKI Jakarta (Bangun Jakarta), Kota Bekasi, Kota
+                          Depok, Kab. Bogor, Kota Tangerang, dan Kab. Tangerang (JDIH BPK RI).
                         </p>
                       </div>
                     )}
