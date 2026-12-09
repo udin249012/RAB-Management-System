@@ -481,6 +481,10 @@ export interface RegionalSshRegionSummary {
   regionName: string;
   itemCount: number;
   latestYear: number;
+  materialCount?: number;
+  workCount?: number;
+  equipmentCount?: number;
+  laborCount?: number;
 }
 
 export interface JabodetabekPublicOverview {

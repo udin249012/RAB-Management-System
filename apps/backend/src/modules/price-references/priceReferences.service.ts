@@ -486,23 +486,45 @@ export class PriceReferencesService {
     let regionalSshSummary: RegionalSshRegionSummary[] = [];
     try {
       const allRegional = await this.getMergedRegionalPrices();
-      const grouped = new Map<string, { itemCount: number; latestYear: number }>();
+      const grouped = new Map<
+        string,
+        {
+          itemCount: number;
+          latestYear: number;
+          materialCount: number;
+          workCount: number;
+          equipmentCount: number;
+          laborCount: number;
+        }
+      >();
       for (const entry of allRegional) {
         const key = entry.regionName.trim();
         if (!key) continue;
-        const curr = grouped.get(key);
-        if (curr) {
-          curr.itemCount += 1;
-          curr.latestYear = Math.max(curr.latestYear, entry.year);
-        } else {
-          grouped.set(key, { itemCount: 1, latestYear: entry.year });
-        }
+        const curr = grouped.get(key) ?? {
+          itemCount: 0,
+          latestYear: entry.year,
+          materialCount: 0,
+          workCount: 0,
+          equipmentCount: 0,
+          laborCount: 0,
+        };
+        curr.itemCount += 1;
+        curr.latestYear = Math.max(curr.latestYear, entry.year);
+        if (entry.itemGroup === "PEKERJAAN") curr.workCount += 1;
+        else if (entry.itemGroup === "ALAT") curr.equipmentCount += 1;
+        else if (entry.itemGroup === "UPAH") curr.laborCount += 1;
+        else curr.materialCount += 1;
+        grouped.set(key, curr);
       }
       regionalSshSummary = Array.from(grouped.entries())
         .map(([regionName, info]) => ({
           regionName,
           itemCount: info.itemCount,
           latestYear: info.latestYear,
+          materialCount: info.materialCount,
+          workCount: info.workCount,
+          equipmentCount: info.equipmentCount,
+          laborCount: info.laborCount,
         }))
         .sort((a, b) => b.itemCount - a.itemCount);
     } catch {

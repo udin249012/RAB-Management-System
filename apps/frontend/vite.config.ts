@@ -15,6 +15,9 @@ export default defineConfig({
         manualChunks: {
           "vendor-react": ["react", "react-dom", "react-router-dom"],
           "vendor-firebase": ["firebase/app", "firebase/auth", "firebase/storage"],
+          "vendor-charts": ["recharts"],
+          "vendor-table": ["@tanstack/react-table"],
+          "vendor-ui": ["lucide-react", "sonner", "zod", "axios"],
         },
       },
     },

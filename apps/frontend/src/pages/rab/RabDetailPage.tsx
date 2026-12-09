@@ -6,6 +6,7 @@ import {
   CopyPlus,
   Download,
   FileSpreadsheet,
+  GitCompareArrows,
   Pencil,
   Printer,
   RefreshCw,
@@ -23,6 +24,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { RAB_MODE_LABELS, RAB_STATUS_LABELS, RAB_STATUS_VARIANTS } from "@/features/rab/labels";
 
 const COMPONENT_GROUP_LABELS: Record<AhspComponentType, string> = {
@@ -39,6 +41,10 @@ export function RabDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [resourceFilter, setResourceFilter] = useState<"ALL" | AhspComponentType>("ALL");
+  const [compareRevId, setCompareRevId] = useState("");
+  const [compareRab, setCompareRab] = useState<RabDetail | null>(null);
+  const [loadingCompare, setLoadingCompare] = useState(false);
 
   const fetchDetail = useCallback(async () => {
     if (!id) return;
@@ -69,6 +75,153 @@ export function RabDetailPage() {
     }
     return Array.from(map.entries());
   }, [rab]);
+
+  const siblingRevisions = useMemo(
+    () => revisions.filter((rev) => rev.id !== rab?.id),
+    [revisions, rab?.id],
+  );
+
+  useEffect(() => {
+    if (!compareRevId) {
+      setCompareRab(null);
+      return;
+    }
+    let active = true;
+    setLoadingCompare(true);
+    rabApi
+      .getById(compareRevId)
+      .then((detail) => {
+        if (active) setCompareRab(detail);
+      })
+      .catch((err) => {
+        if (active) {
+          setCompareRab(null);
+          toast.error(extractApiErrorMessage(err, "Gagal memuat revisi pembanding"));
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingCompare(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [compareRevId]);
+
+  const filteredResources = useMemo(() => {
+    if (!rab) return [];
+    if (resourceFilter === "ALL") return rab.resourceSummary;
+    return rab.resourceSummary.filter((r) => r.componentType === resourceFilter);
+  }, [rab, resourceFilter]);
+
+  const resourceGroupTotals = useMemo(() => {
+    const totals = {
+      [AhspComponentType.MATERIAL]: 0,
+      [AhspComponentType.LABOR]: 0,
+      [AhspComponentType.EQUIPMENT]: 0,
+    };
+    if (!rab) return totals;
+    for (const item of rab.resourceSummary) {
+      totals[item.componentType] += item.totalCost;
+    }
+    return totals;
+  }, [rab]);
+
+  const revisionDiffRows = useMemo(() => {
+    if (!rab || !compareRab) return [];
+    const keyOf = (sectionName: string, name: string, unit: string) =>
+      `${sectionName.trim().toLowerCase()}||${name.trim().toLowerCase()}||${unit.trim().toLowerCase()}`;
+
+    const baseMap = new Map(
+      compareRab.items.map((item) => [keyOf(item.sectionName, item.name, item.unitSnapshot), item]),
+    );
+    const currMap = new Map(
+      rab.items.map((item) => [keyOf(item.sectionName, item.name, item.unitSnapshot), item]),
+    );
+
+    const rows: Array<{
+      key: string;
+      status: "TAMBAH" | "KURANG" | "UBAH";
+      sectionName: string;
+      name: string;
+      unit: string;
+      oldVol: number;
+      newVol: number;
+      oldSubtotal: number;
+      newSubtotal: number;
+      delta: number;
+    }> = [];
+
+    for (const [k, curr] of currMap.entries()) {
+      const prev = baseMap.get(k);
+      if (!prev) {
+        rows.push({
+          key: k,
+          status: "TAMBAH",
+          sectionName: curr.sectionName,
+          name: curr.name,
+          unit: curr.unitSnapshot,
+          oldVol: 0,
+          newVol: curr.volume,
+          oldSubtotal: 0,
+          newSubtotal: curr.subtotal,
+          delta: curr.subtotal,
+        });
+      } else if (prev.volume !== curr.volume || prev.subtotal !== curr.subtotal) {
+        rows.push({
+          key: k,
+          status: "UBAH",
+          sectionName: curr.sectionName,
+          name: curr.name,
+          unit: curr.unitSnapshot,
+          oldVol: prev.volume,
+          newVol: curr.volume,
+          oldSubtotal: prev.subtotal,
+          newSubtotal: curr.subtotal,
+          delta: curr.subtotal - prev.subtotal,
+        });
+      }
+    }
+
+    for (const [k, prev] of baseMap.entries()) {
+      if (!currMap.has(k)) {
+        rows.push({
+          key: k,
+          status: "KURANG",
+          sectionName: prev.sectionName,
+          name: prev.name,
+          unit: prev.unitSnapshot,
+          oldVol: prev.volume,
+          newVol: 0,
+          oldSubtotal: prev.subtotal,
+          newSubtotal: 0,
+          delta: -prev.subtotal,
+        });
+      }
+    }
+    return rows;
+  }, [rab, compareRab]);
+
+  const handleDownloadResourceCsv = () => {
+    if (!rab || rab.resourceSummary.length === 0) return;
+    const header = ["Tipe", "ID Referensi", "Nama Komponen", "Total Kebutuhan", "Satuan", "Estimasi Biaya (IDR)"];
+    const lines = rab.resourceSummary.map((r) => [
+      COMPONENT_GROUP_LABELS[r.componentType],
+      r.referenceId,
+      `"${r.referenceName.replace(/"/g, '""')}"`,
+      String(r.totalQuantity),
+      r.unitSymbol,
+      String(Math.round(r.totalCost)),
+    ]);
+    const csv = "\uFEFF" + [header.join(","), ...lines.map((l) => l.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Rekap_Kebutuhan_${rab.documentNumber.replace(/[^a-zA-Z0-9_-]/g, "_")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Rekap kebutuhan Material, Upah & Alat diunduh (CSV)");
+  };
 
   const handleRecalculate = async () => {
     if (!rab) return;
@@ -340,16 +493,68 @@ export function RabDetailPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Aggregated AHSP Resource Needs */}
         <Card>
-          <CardHeader>
-            <CardTitle>Kebutuhan Material, Tenaga Kerja &amp; Peralatan (AHSP)</CardTitle>
-            <CardDescription>
-              Rekapitulasi kebutuhan sumber daya dari seluruh item pekerjaan berbasis AHSP.
-            </CardDescription>
+          <CardHeader className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <CardTitle>Kebutuhan Material, Tenaga Kerja &amp; Peralatan (AHSP)</CardTitle>
+                <CardDescription>
+                  Rekapitulasi volume pengadaan otomatis dari seluruh item berbasis AHSP.
+                </CardDescription>
+              </div>
+              {rab.resourceSummary.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="print:hidden shrink-0"
+                  onClick={handleDownloadResourceCsv}
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" />
+                  Unduh CSV
+                </Button>
+              )}
+            </div>
+            {rab.resourceSummary.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 print:hidden">
+                {(
+                  [
+                    { key: "ALL", label: `Semua (${rab.resourceSummary.length})` },
+                    {
+                      key: AhspComponentType.MATERIAL,
+                      label: `Material (${formatCurrency(resourceGroupTotals[AhspComponentType.MATERIAL])})`,
+                    },
+                    {
+                      key: AhspComponentType.LABOR,
+                      label: `Tenaga Kerja (${formatCurrency(resourceGroupTotals[AhspComponentType.LABOR])})`,
+                    },
+                    {
+                      key: AhspComponentType.EQUIPMENT,
+                      label: `Peralatan (${formatCurrency(resourceGroupTotals[AhspComponentType.EQUIPMENT])})`,
+                    },
+                  ] as const
+                ).map((tab) => (
+                  <Button
+                    key={tab.key}
+                    type="button"
+                    size="sm"
+                    variant={resourceFilter === tab.key ? "default" : "outline"}
+                    className="h-7 text-[11px] px-2.5"
+                    onClick={() => setResourceFilter(tab.key)}
+                  >
+                    {tab.label}
+                  </Button>
+                ))}
+              </div>
+            )}
           </CardHeader>
           <CardContent>
             {rab.resourceSummary.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Tidak ada item berbasis AHSP pada dokumen RAB ini.
+              </p>
+            ) : filteredResources.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Tidak ada komponen pada kategori yang dipilih.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -363,14 +568,18 @@ export function RabDetailPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {rab.resourceSummary.map((res) => (
+                    {filteredResources.map((res) => (
                       <tr key={`${res.componentType}-${res.referenceId}`}>
-                        <td className="px-2 py-2">{COMPONENT_GROUP_LABELS[res.componentType]}</td>
+                        <td className="px-2 py-2 whitespace-nowrap">
+                          {COMPONENT_GROUP_LABELS[res.componentType]}
+                        </td>
                         <td className="px-2 py-2 font-medium">{res.referenceName}</td>
-                        <td className="px-2 py-2 text-right">
+                        <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
                           {formatNumber(res.totalQuantity)} {res.unitSymbol}
                         </td>
-                        <td className="px-2 py-2 text-right">{formatCurrency(res.totalCost)}</td>
+                        <td className="px-2 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                          {formatCurrency(res.totalCost)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -423,28 +632,154 @@ export function RabDetailPage() {
         </Card>
       </div>
 
-      {/* Revision History */}
+      {/* Revision History & Comparison Diff (Pekerjaan Tambah / Kurang) */}
       {revisions.length > 0 && (
         <Card className="print:hidden">
-          <CardHeader>
-            <CardTitle>Riwayat Versi &amp; Revisi Dokumen Proyek</CardTitle>
-          </CardHeader>
-          <CardContent className="divide-y">
-            {revisions.map((rev) => (
-              <div key={rev.id} className="py-2.5 flex items-center justify-between text-sm">
-                <div>
-                  <Link to={`/rab/${rev.id}`} className="font-medium text-primary hover:underline">
-                    {rev.documentNumber} (v{rev.version})
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    {rev.documentDate} • {formatCurrency(rev.grandTotal)}
-                  </p>
-                </div>
-                <Badge variant={RAB_STATUS_VARIANTS[rev.status]}>
-                  {RAB_STATUS_LABELS[rev.status]}
-                </Badge>
+          <CardHeader className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Riwayat Versi &amp; Perbandingan Revisi (Tambah / Kurang)</CardTitle>
+                <CardDescription>
+                  Bandingkan dokumen v{rab.version} ini terhadap versi sebelumnya untuk meninjau
+                  selisih pekerjaan tambah/kurang.
+                </CardDescription>
               </div>
-            ))}
+              {siblingRevisions.length > 0 && (
+                <div className="flex items-center gap-2 sm:w-72">
+                  <GitCompareArrows className="h-4 w-4 text-primary shrink-0" />
+                  <Select
+                    aria-label="Pilih revisi pembanding"
+                    value={compareRevId}
+                    onChange={(e) => setCompareRevId(e.target.value)}
+                  >
+                    <option value="">Bandingkan dengan versi...</option>
+                    {siblingRevisions.map((rev) => (
+                      <option key={rev.id} value={rev.id}>
+                        v{rev.version} — {rev.documentNumber} ({formatCurrency(rev.grandTotal)})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {compareRevId && (
+              <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">
+                {loadingCompare ? (
+                  <p className="text-xs text-muted-foreground">Memuat perbandingan revisi...</p>
+                ) : compareRab ? (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-foreground">
+                        Selisih v{compareRab.version} → v{rab.version}
+                      </span>
+                      {(() => {
+                        const diffTotal = rab.grandTotal - compareRab.grandTotal;
+                        const diffPct =
+                          compareRab.grandTotal > 0
+                            ? ((diffTotal / compareRab.grandTotal) * 100).toFixed(2)
+                            : "0.00";
+                        return (
+                          <span
+                            className={
+                              diffTotal > 0
+                                ? "font-mono font-bold text-destructive"
+                                : diffTotal < 0
+                                  ? "font-mono font-bold text-emerald-600 dark:text-emerald-400"
+                                  : "font-mono font-semibold text-muted-foreground"
+                            }
+                          >
+                            {diffTotal >= 0 ? "+" : ""}
+                            {formatCurrency(diffTotal)} ({diffTotal >= 0 ? "+" : ""}
+                            {diffPct}%)
+                          </span>
+                        );
+                      })()}
+                    </div>
+                    {revisionDiffRows.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        Tidak ada perbedaan item pekerjaan antara v{compareRab.version} dan v
+                        {rab.version}.
+                      </p>
+                    ) : (
+                      <div className="overflow-x-auto rounded border border-border/60 bg-background">
+                        <table className="w-full text-xs">
+                          <thead className="bg-muted/50 border-b text-muted-foreground">
+                            <tr>
+                              <th className="px-2.5 py-2 text-left">Status</th>
+                              <th className="px-2.5 py-2 text-left">Pekerjaan</th>
+                              <th className="px-2.5 py-2 text-right">Vol. Lama → Baru</th>
+                              <th className="px-2.5 py-2 text-right">Selisih Biaya</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y">
+                            {revisionDiffRows.map((row) => (
+                              <tr key={row.key}>
+                                <td className="px-2.5 py-2 whitespace-nowrap">
+                                  <Badge
+                                    variant={
+                                      row.status === "TAMBAH"
+                                        ? "default"
+                                        : row.status === "KURANG"
+                                          ? "destructive"
+                                          : "secondary"
+                                    }
+                                    className="text-[10px]"
+                                  >
+                                    {row.status}
+                                  </Badge>
+                                </td>
+                                <td className="px-2.5 py-2">
+                                  <p className="font-medium text-foreground">{row.name}</p>
+                                  <p className="text-[11px] text-muted-foreground">
+                                    {row.sectionName}
+                                  </p>
+                                </td>
+                                <td className="px-2.5 py-2 text-right font-mono tabular-nums whitespace-nowrap">
+                                  {formatNumber(row.oldVol)} → {formatNumber(row.newVol)} {row.unit}
+                                </td>
+                                <td
+                                  className={`px-2.5 py-2 text-right font-mono tabular-nums font-semibold whitespace-nowrap ${
+                                    row.delta > 0
+                                      ? "text-destructive"
+                                      : "text-emerald-600 dark:text-emerald-400"
+                                  }`}
+                                >
+                                  {row.delta >= 0 ? "+" : ""}
+                                  {formatCurrency(row.delta)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </>
+                ) : null}
+              </div>
+            )}
+
+            <div className="divide-y">
+              {revisions.map((rev) => (
+                <div key={rev.id} className="py-2.5 flex items-center justify-between text-sm">
+                  <div>
+                    <Link
+                      to={`/rab/${rev.id}`}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {rev.documentNumber} (v{rev.version})
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {rev.documentDate} • {formatCurrency(rev.grandTotal)}
+                    </p>
+                  </div>
+                  <Badge variant={RAB_STATUS_VARIANTS[rev.status]}>
+                    {RAB_STATUS_LABELS[rev.status]}
+                  </Badge>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}

@@ -1546,6 +1546,9 @@ export function LandingPage() {
                               }}
                             >
                               Material
+                              {selectedRegionalSummary?.materialCount !== undefined
+                                ? ` (${selectedRegionalSummary.materialCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                             <Button
                               type="button"
@@ -1558,6 +1561,9 @@ export function LandingPage() {
                               }}
                             >
                               Jasa / HSPK
+                              {selectedRegionalSummary?.workCount !== undefined
+                                ? ` (${selectedRegionalSummary.workCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                             <Button
                               type="button"
@@ -1570,6 +1576,9 @@ export function LandingPage() {
                               }}
                             >
                               Peralatan
+                              {selectedRegionalSummary?.equipmentCount !== undefined
+                                ? ` (${selectedRegionalSummary.equipmentCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                             <Button
                               type="button"
@@ -1582,6 +1591,9 @@ export function LandingPage() {
                               }}
                             >
                               Upah Kerja
+                              {selectedRegionalSummary?.laborCount !== undefined
+                                ? ` (${selectedRegionalSummary.laborCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                           </div>
                         )}

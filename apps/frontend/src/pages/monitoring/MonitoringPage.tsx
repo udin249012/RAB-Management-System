@@ -378,6 +378,7 @@ export function MonitoringPage() {
         editingItem={editingItem}
         projects={projects}
         finalRabs={finalRabs}
+        projectSummaries={summary?.projects}
         onSaved={fetchMonitoring}
       />
 
