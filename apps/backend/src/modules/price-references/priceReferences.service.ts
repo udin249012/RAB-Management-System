@@ -878,6 +878,11 @@ export class PriceReferencesService {
         suffix += 1;
       }
 
+      const brand = cleanText(item.brand);
+      const specification = cleanText(item.specification);
+      const supplier = cleanText(item.supplier);
+      const vendorContact = cleanText(item.vendorContact);
+
       const created = await materialRepository.create(
         {
           code: finalCode,
@@ -886,10 +891,10 @@ export class PriceReferencesService {
           unitId: unit.id,
           unitPrice: item.unitPrice,
           priceSource: item.isVendorQuote ? PriceSource.VENDOR_QUOTE : PriceSource.SURVEY,
-          brand: cleanText(item.brand),
-          specification: cleanText(item.specification),
-          supplier: cleanText(item.supplier),
-          vendorContact: cleanText(item.vendorContact),
+          ...(brand ? { brand } : {}),
+          ...(specification ? { specification } : {}),
+          ...(supplier ? { supplier } : {}),
+          ...(vendorContact ? { vendorContact } : {}),
           notes:
             cleanText(item.sourceReference) ??
             "Disalin dari Referensi Harga Acuan Jabodetabek",
