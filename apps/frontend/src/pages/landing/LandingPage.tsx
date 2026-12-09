@@ -322,6 +322,19 @@ export function LandingPage() {
   const [priceSearchInput, setPriceSearchInput] = useState("");
   const [activeSearchQuery, setActiveSearchQuery] = useState("");
   const [pricePage, setPricePage] = useState(1);
+
+  useEffect(() => {
+    const trimmed = priceSearchInput.trim();
+    const timer = window.setTimeout(() => {
+      setActiveSearchQuery((prev) => {
+        if (prev !== trimmed) {
+          setPricePage(1);
+        }
+        return trimmed;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [priceSearchInput]);
   const [liveCatalogItems, setLiveCatalogItems] = useState<BangunJakartaCatalogItem[]>([]);
   const [liveHspItems, setLiveHspItems] = useState<BangunJakartaHspItem[]>([]);
   const [liveRegionalItems, setLiveRegionalItems] = useState<RegionalPriceEntry[]>([]);
@@ -791,7 +804,7 @@ export function LandingPage() {
                   <span className="truncate">Platform Internal Penyusunan RAB &amp; Kontrol Biaya</span>
                 </div>
 
-                <h1 className="animate-fade-up anim-delay-100 text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-foreground leading-[1.16]">
+                <h1 className="animate-fade-up anim-delay-100 text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-foreground leading-[1.28]">
                   Kendalikan Anggaran Proyek dari{" "}
                   <span className="text-primary">Harga Satuan hingga Realisasi</span>
                 </h1>
