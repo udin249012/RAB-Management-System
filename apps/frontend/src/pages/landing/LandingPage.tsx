@@ -50,7 +50,7 @@ import { Input } from "@/components/ui/input";
 
 type HeroPreviewTab = "rab" | "ahsp" | "monitoring";
 type ExplorerTab = "charts" | "prices";
-type PriceRowCategory = "MATERIAL" | "HSP" | "ALAT" | "UPAH";
+type PriceRowCategory = "MATERIAL" | "VENDOR" | "HSP" | "ALAT" | "UPAH";
 
 function shortenHsbLabel(raw: string): string {
   return raw
@@ -89,8 +89,8 @@ const REGION_OFFICIAL_SOURCES: Record<
 > = {
   "DKI Jakarta": {
     label: "API Publik Bangun Jakarta (DCKTRP Provinsi DKI Jakarta) — TA 2026",
-    portal: "dcktrp.jakarta.go.id/bangunjakarta",
-    url: "https://dcktrp.jakarta.go.id/bangunjakarta/",
+    portal: "dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
+    url: "https://dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
     isDirectApi: true,
   },
   "Kota Bekasi": {
@@ -356,6 +356,7 @@ export function LandingPage() {
   const [liveHspItems, setLiveHspItems] = useState<BangunJakartaHspItem[]>([]);
   const [liveRegionalItems, setLiveRegionalItems] = useState<RegionalPriceEntry[]>([]);
   const [catalogTotalCount, setCatalogTotalCount] = useState<number>(0);
+  const [vendorTotalCount, setVendorTotalCount] = useState<number>(0);
   const [hspTotalCount, setHspTotalCount] = useState<number>(0);
   const [equipmentTotalCount, setEquipmentTotalCount] = useState<number>(0);
   const [laborTotalCount, setLaborTotalCount] = useState<number>(0);
@@ -437,8 +438,13 @@ export function LandingPage() {
         limit: 1,
         kategoriMaterialId: 3,
       }),
+      priceReferencesApi.listPublicCatalog({
+        sourceMode: "vendor",
+        page: 1,
+        limit: 1,
+      }),
     ])
-      .then(([overviewRes, catRes, hspRes, eqpRes, labRes]) => {
+      .then(([overviewRes, catRes, hspRes, eqpRes, labRes, vendorRes]) => {
         if (!active) return;
         if (overviewRes.status === "fulfilled") {
           const res = overviewRes.value;
@@ -461,6 +467,9 @@ export function LandingPage() {
         }
         if (labRes.status === "fulfilled") {
           setLaborTotalCount(labRes.value.meta?.total ?? labRes.value.items.length);
+        }
+        if (vendorRes.status === "fulfilled") {
+          setVendorTotalCount(vendorRes.value.meta?.total ?? vendorRes.value.items.length);
         }
       })
       .finally(() => {
@@ -491,8 +500,8 @@ export function LandingPage() {
     REGION_OFFICIAL_SOURCES[selectedRegion?.regionName ?? "DKI Jakarta"] ??
     {
       label: "API Publik Bangun Jakarta (DCKTRP Provinsi DKI Jakarta) — TA 2026",
-      portal: "dcktrp.jakarta.go.id/bangunjakarta",
-      url: "https://dcktrp.jakarta.go.id/bangunjakarta/",
+      portal: "dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
+      url: "https://dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
       isDirectApi: true,
     };
   const selectedRegionalSummary = regionalCountMap.get(
@@ -528,6 +537,19 @@ export function LandingPage() {
           setActiveMeta(res.meta);
           if (!activeSearchQuery && res.meta?.total) {
             setHspTotalCount(res.meta.total);
+          }
+        } else if (priceCategory === "VENDOR") {
+          const res = await priceReferencesApi.listPublicCatalog({
+            sourceMode: "vendor",
+            search: activeSearchQuery || undefined,
+            page: pricePage,
+            limit: 10,
+          });
+          if (!active) return;
+          setLiveCatalogItems(res.items);
+          setActiveMeta(res.meta);
+          if (!activeSearchQuery && res.meta?.total) {
+            setVendorTotalCount(res.meta.total);
           }
         } else {
           const kategoriMaterialId: 1 | 2 | 3 =
@@ -595,12 +617,24 @@ export function LandingPage() {
       }));
     }
 
-    const prefix = priceCategory === "UPAH" ? "UPH" : priceCategory === "ALAT" ? "ALT" : "BJ";
+    const prefix =
+      priceCategory === "VENDOR"
+        ? "VND"
+        : priceCategory === "UPAH"
+          ? "UPH"
+          : priceCategory === "ALAT"
+            ? "ALT"
+            : "BJ";
     return liveCatalogItems.slice(0, 10).map((item) => ({
       id: `${prefix.toLowerCase()}-${item.id}`,
       code: `${prefix}-${item.id}`,
       name: item.name,
-      meta: [item.brand, item.subCategory || item.category, "Bangun Jakarta DKI"]
+      meta: [
+        item.brand,
+        priceCategory === "VENDOR" ? item.vendor : undefined,
+        item.subCategory || item.category,
+        priceCategory === "VENDOR" ? "Katalog Vendor DKI" : "Survei Bangun Jakarta DKI",
+      ]
         .filter(Boolean)
         .join(" • "),
       unit: item.unit,
@@ -1405,11 +1439,26 @@ export function LandingPage() {
                                 setPricePage(1);
                               }}
                             >
-                              Material (
+                              Survei Material (
                               {catalogTotalCount > 0
                                 ? catalogTotalCount.toLocaleString("id-ID")
                                 : "13.750"}
                               )
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "VENDOR" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("VENDOR");
+                                setPricePage(1);
+                              }}
+                            >
+                              Katalog Vendor
+                              {vendorTotalCount > 0
+                                ? ` (${vendorTotalCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                             <Button
                               type="button"
