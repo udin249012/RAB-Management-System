@@ -496,14 +496,23 @@ export function LandingPage() {
   );
 
   const isDkiSelected = selectedRegion?.regionName === "DKI Jakarta";
-  const selectedRegionSource =
-    REGION_OFFICIAL_SOURCES[selectedRegion?.regionName ?? "DKI Jakarta"] ??
-    {
-      label: "API Publik Bangun Jakarta (DCKTRP Provinsi DKI Jakarta) — TA 2026",
-      portal: "dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
-      url: "https://dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
-      isDirectApi: true,
-    };
+  const selectedRegionSource = useMemo(() => {
+    if (selectedRegion?.regionName === "Kota Depok" && priceCategory === "HSP") {
+      return {
+        label: "Perwali Kota Depok No. 31 Tahun 2024 (HSPK / Jasa Pekerjaan TA 2025)",
+        portal: "JDIH BPK RI (peraturan.bpk.go.id)",
+        url: "https://peraturan.bpk.go.id/Details/318862/perwali-kota-depok-no-31-tahun-2024",
+      };
+    }
+    return (
+      REGION_OFFICIAL_SOURCES[selectedRegion?.regionName ?? "DKI Jakarta"] ?? {
+        label: "API Publik Bangun Jakarta (DCKTRP Provinsi DKI Jakarta) — TA 2026",
+        portal: "dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
+        url: "https://dcktrp.jakarta.go.id/bangunjakarta/portal/katalog",
+        isDirectApi: true,
+      }
+    );
+  }, [selectedRegion?.regionName, priceCategory]);
   const selectedRegionalSummary = regionalCountMap.get(
     (selectedRegion?.regionName ?? "").toLowerCase(),
   );
@@ -517,8 +526,17 @@ export function LandingPage() {
     const run = async () => {
       try {
         if (!isDkiSelected && selectedRegion?.regionName) {
+          const itemGroup: "MATERIAL" | "UPAH" | "ALAT" | "PEKERJAAN" =
+            priceCategory === "HSP"
+              ? "PEKERJAAN"
+              : priceCategory === "ALAT"
+                ? "ALAT"
+                : priceCategory === "UPAH"
+                  ? "UPAH"
+                  : "MATERIAL";
           const res = await priceReferencesApi.listPublicRegionalPrices({
             regionName: selectedRegion.regionName,
+            itemGroup,
             search: activeSearchQuery || undefined,
             page: pricePage,
             limit: 10,
@@ -1158,6 +1176,9 @@ export function LandingPage() {
                           type="button"
                           onClick={() => {
                             setSelectedRegionName(region.regionName);
+                            if (region.regionName !== "DKI Jakarta" && priceCategory === "VENDOR") {
+                              setPriceCategory("MATERIAL");
+                            }
                             setPricePage(1);
                             setPriceSearchInput("");
                             setActiveSearchQuery("");
@@ -1427,7 +1448,7 @@ export function LandingPage() {
                           )}
                         </div>
 
-                        {isDkiSelected && (
+                        {isDkiSelected ? (
                           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
                             <Button
                               type="button"
@@ -1507,6 +1528,57 @@ export function LandingPage() {
                                 ? laborTotalCount.toLocaleString("id-ID")
                                 : "85"}
                               )
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "MATERIAL" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("MATERIAL");
+                                setPricePage(1);
+                              }}
+                            >
+                              Material
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "HSP" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("HSP");
+                                setPricePage(1);
+                              }}
+                            >
+                              Jasa / HSPK
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "ALAT" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("ALAT");
+                                setPricePage(1);
+                              }}
+                            >
+                              Peralatan
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="text-xs whitespace-nowrap"
+                              variant={priceCategory === "UPAH" ? "default" : "outline"}
+                              onClick={() => {
+                                setPriceCategory("UPAH");
+                                setPricePage(1);
+                              }}
+                            >
+                              Upah Kerja
                             </Button>
                           </div>
                         )}
