@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -173,8 +173,10 @@ export function ProjectDetailPage() {
   const [deleteTarget, setDeleteTarget] = useState<RabItem | null>(null);
   const [deletingItem, setDeletingItem] = useState(false);
 
-  // Table filter search
+  // Table filter search (deferred to keep typing smooth at 60fps)
   const [tableSearch, setTableSearch] = useState("");
+  const deferredTableSearch = useDeferredValue(tableSearch);
+  const deferredMaterialSearch = useDeferredValue(materialSearch);
 
   // Lookup maps
   const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
@@ -188,14 +190,14 @@ export function ProjectDetailPage() {
   );
 
   const filteredProjectItems = useMemo(() => {
-    if (!tableSearch.trim()) return projectItems;
-    const q = tableSearch.toLowerCase();
+    if (!deferredTableSearch.trim()) return projectItems;
+    const q = deferredTableSearch.toLowerCase();
     return projectItems.filter(
       (it) =>
         it.name.toLowerCase().includes(q) ||
         (it.sectionName && it.sectionName.toLowerCase().includes(q)),
     );
-  }, [projectItems, tableSearch]);
+  }, [projectItems, deferredTableSearch]);
 
   const groupByDivision = useCallback((items: RabItem[]) => {
     const groups = new Map<string, { divisionName: string; items: RabItem[]; subtotal: number }>();
@@ -522,8 +524,8 @@ export function ProjectDetailPage() {
   const activeCatalogOptions = useMemo(() => {
     if (catalogPickerTab === "acuan") return refOptions;
     const source = catalogPickerTab === "barang" ? barangCatalogOptions : jasaCatalogOptions;
-    if (!materialSearch.trim()) return source;
-    const q = materialSearch.toLowerCase();
+    if (!deferredMaterialSearch.trim()) return source;
+    const q = deferredMaterialSearch.toLowerCase();
     return source.filter(
       (opt) =>
         opt.name.toLowerCase().includes(q) ||
@@ -531,7 +533,7 @@ export function ProjectDetailPage() {
         opt.categoryName.toLowerCase().includes(q) ||
         (opt.specification && opt.specification.toLowerCase().includes(q)),
     );
-  }, [catalogPickerTab, refOptions, barangCatalogOptions, jasaCatalogOptions, materialSearch]);
+  }, [catalogPickerTab, refOptions, barangCatalogOptions, jasaCatalogOptions, deferredMaterialSearch]);
 
   const selectedKeySet = useMemo(
     () => new Set(selectedCatalogItems.map((it) => it.key)),

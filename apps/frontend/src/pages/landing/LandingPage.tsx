@@ -288,7 +288,7 @@ function Reveal({
       ref={ref}
       style={{ transitionDelay: `${delayMs}ms` }}
       className={cn(
-        "transition-all duration-700 ease-out motion-reduce:transition-none",
+        "transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none",
         visible
           ? "opacity-100 translate-y-0"
           : "opacity-0 translate-y-5 motion-reduce:opacity-100 motion-reduce:translate-y-0",
@@ -348,30 +348,31 @@ export function LandingPage() {
 
   useEffect(() => {
     let rafId = 0;
-
-    const getHeaderHeight = () =>
-      document.querySelector("header")?.getBoundingClientRect().height ?? 64;
+    const headerEl = document.querySelector("header");
+    const sectionEls = LANDING_SECTIONS.map((sec) => ({
+      id: sec.id,
+      el: document.getElementById(sec.id),
+    }));
 
     const updateActiveSection = () => {
       rafId = 0;
       const scrollBottom = window.scrollY + window.innerHeight;
       const docHeight = document.documentElement.scrollHeight;
       if (docHeight > 0 && scrollBottom >= docHeight - 40) {
-        setActiveSection("alur-kerja");
+        setActiveSection((prev) => (prev === "alur-kerja" ? prev : "alur-kerja"));
         return;
       }
 
-      const headerHeight = getHeaderHeight();
+      const headerHeight = headerEl?.offsetHeight ?? 64;
       const triggerY = Math.max(headerHeight + 36, window.innerHeight * 0.25);
       let current: LandingSectionId = "beranda";
-      for (const sec of LANDING_SECTIONS) {
-        const el = document.getElementById(sec.id);
+      for (const { id, el } of sectionEls) {
         if (!el) continue;
         if (el.getBoundingClientRect().top <= triggerY) {
-          current = sec.id;
+          current = id;
         }
       }
-      setActiveSection(current);
+      setActiveSection((prev) => (prev === current ? prev : current));
     };
 
     const onScroll = () => {
@@ -700,7 +701,7 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground font-sans flex flex-col">
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <Link
             to="/"
@@ -1141,7 +1142,7 @@ export function LandingPage() {
                     delayMs={idx * 65}
                     className={cn("min-w-0", mod.wide ? "md:col-span-3" : "md:col-span-2")}
                   >
-                    <Card className="h-full transition-all duration-300 hover:border-primary/60 hover:shadow-md">
+                    <Card className="h-full transition-[border-color,box-shadow] duration-200 hover:border-primary/60 hover:shadow-md">
                       <CardHeader className="space-y-3">
                         <div className="h-10 w-10 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200/70 dark:border-blue-900 flex items-center justify-center text-primary">
                           <Icon className="h-5 w-5" />

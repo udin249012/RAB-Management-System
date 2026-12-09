@@ -48,7 +48,7 @@ function GlassSidebar({
         data-slot="glass-sidebar"
         data-collapsed={collapsed || undefined}
         className={cn(
-          "flex h-full flex-col gap-1 overflow-hidden rounded-2xl border border-slate-200/85 dark:border-border/80 bg-white/95 dark:bg-card/95 p-2 text-slate-800 dark:text-foreground shadow-xs backdrop-blur-md transition-[width] duration-400 ease-glass-panel",
+          "flex h-full flex-col gap-1 overflow-hidden rounded-2xl border border-slate-200/85 dark:border-border/80 bg-white dark:bg-card p-2 text-slate-800 dark:text-foreground shadow-xs transition-[width] duration-300 ease-out",
           collapsed ? "w-[60px]" : "w-60",
           className,
         )}

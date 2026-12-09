@@ -190,7 +190,7 @@ export function Modal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-slate-950/55 transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />

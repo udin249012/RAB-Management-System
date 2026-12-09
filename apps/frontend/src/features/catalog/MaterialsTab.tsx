@@ -41,9 +41,21 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState<"" | MaterialCategoryGroup>("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch((prev) => {
+        if (prev !== trimmed) setPage(1);
+        return trimmed;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Material | null>(null);
@@ -68,7 +80,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
       const res = await catalogApi.listMaterials({
         page,
         limit: 15,
-        search: search.trim() || undefined,
+        search: debouncedSearch || undefined,
         group: groupFilter || undefined,
         categoryId: categoryFilter || undefined,
         isActive: statusFilter || undefined,
@@ -80,7 +92,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [page, search, groupFilter, categoryFilter, statusFilter]);
+  }, [page, debouncedSearch, groupFilter, categoryFilter, statusFilter]);
 
   useEffect(() => {
     void fetchMaterials();

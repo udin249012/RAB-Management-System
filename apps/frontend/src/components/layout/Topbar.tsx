@@ -28,7 +28,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
 
   return (
     <div className="sticky top-3 z-20">
-      <header className="flex h-16 items-center justify-between gap-4 rounded-2xl border border-slate-200/85 dark:border-border/80 bg-white/95 dark:bg-card/95 backdrop-blur-md px-4 text-foreground shadow-xs sm:px-6">
+      <header className="flex h-16 items-center justify-between gap-4 rounded-2xl border border-slate-200/85 dark:border-border/80 bg-white dark:bg-card px-4 text-foreground shadow-xs sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <Button
             variant="ghost"
