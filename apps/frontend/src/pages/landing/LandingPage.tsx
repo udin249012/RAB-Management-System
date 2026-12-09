@@ -127,8 +127,9 @@ const REGION_OFFICIAL_SOURCES: Record<
     portal: "Upload Excel SSH resmi via Katalog → Harga Acuan",
   },
   "Kota Tangerang Selatan": {
-    label: "Lampiran SSH konstruksi publik belum tersedia di JDIH BPK RI",
-    portal: "Upload Excel SSH resmi via Katalog → Harga Acuan",
+    label: "Perwali Kota Tangerang Selatan No. 25 Tahun 2024 (SSH Barang & Jasa TA 2025)",
+    portal: "JDIH BPK RI (peraturan.bpk.go.id)",
+    url: "https://peraturan.bpk.go.id/Details/307831/perwali-kota-tangerang-selatan-no-25-tahun-20",
   },
 };
 
@@ -194,7 +195,7 @@ const FALLBACK_JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5247870,
     dailyWageEstimate: 209915,
-    sshRegulation: "SK UMK Banten 2026 (SSH via Upload Excel)",
+    sshRegulation: "Perwali Tangsel No. 25 Tahun 2024 (JDIH BPK RI)",
   },
   {
     regionName: "Kab. Tangerang",
@@ -981,7 +982,8 @@ export function LandingPage() {
                         })}
                         <p className="text-[11px] text-muted-foreground pt-1">
                           Gabungan data resmi DKI Jakarta (Bangun Jakarta), Kota Bekasi, Kota
-                          Depok, Kab. Bogor, Kota Tangerang, dan Kab. Tangerang (JDIH BPK RI).
+                          Depok, Kab. Bogor, Kota Tangerang, Kota Tangsel, dan Kab. Tangerang
+                          (JDIH BPK RI).
                         </p>
                       </div>
                     )}

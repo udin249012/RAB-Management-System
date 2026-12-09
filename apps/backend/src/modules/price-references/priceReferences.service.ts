@@ -149,7 +149,7 @@ const JABODETABEK_UMK_2026: JabodetabekWageBenchmark[] = [
     wageType: "UMK",
     monthlyWage: 5247870,
     dailyWageEstimate: Math.round(5247870 / 25),
-    sshRegulation: "SK UMK Banten 2026 (SSH via Upload Excel)",
+    sshRegulation: "Perwali Tangsel No. 25 Tahun 2024 (JDIH BPK RI)",
   },
   {
     regionName: "Kab. Tangerang",
