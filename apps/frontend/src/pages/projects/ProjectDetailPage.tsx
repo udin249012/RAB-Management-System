@@ -18,12 +18,14 @@ import {
   Upload,
   User,
   Wallet,
+  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   RabItemMode,
   RabStatus,
   StorageProvider,
+  type AhspAnalysis,
   type Material,
   type MaterialCategory,
   type ProjectDetail,
@@ -32,6 +34,7 @@ import {
   type RabItem,
   type Unit,
 } from "@rab/shared-types";
+import { ahspApi } from "@/services/api/ahspApi";
 import { projectsApi } from "@/services/api/projectsApi";
 import { filesApi } from "@/services/api/filesApi";
 import { rabApi } from "@/services/api/rabApi";
@@ -40,6 +43,7 @@ import { reportsApi } from "@/services/api/reportsApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
 import { formatCurrency } from "@/utils/formatters";
+import { cn } from "@/lib/utils";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -65,11 +69,38 @@ const RAB_DIVISION_PRESETS = [
   "VII. Sewa Alat & Operasional",
 ];
 
+interface CatalogPickerOption {
+  key: string;
+  kind: "BARANG" | "JASA_AHSP" | "JASA_UPAH";
+  mode: RabItemMode;
+  ahspId?: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  unitPrice: number;
+  categoryName: string;
+  specification?: string;
+}
+
+interface SelectedCatalogDraft {
+  key: string;
+  kind: "BARANG" | "JASA_AHSP" | "JASA_UPAH";
+  mode: RabItemMode;
+  ahspId?: string;
+  code: string;
+  name: string;
+  unitSymbol: string;
+  unitPrice: number;
+  defaultDivision: string;
+  volume: string;
+}
+
 export function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [rabDoc, setRabDoc] = useState<RabDetail | null>(null);
   const [materials, setMaterials] = useState<Material[]>([]);
+  const [ahspList, setAhspList] = useState<AhspAnalysis[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [categories, setCategories] = useState<MaterialCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,12 +109,12 @@ export function ProjectDetailPage() {
   const [finalizing, setFinalizing] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "excel" | null>(null);
 
-  // Modal: Add Material from Catalog
+  // Modal: Add Multiple Barang & Jasa from Catalog
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [catalogPickerTab, setCatalogPickerTab] = useState<"barang" | "jasa">("barang");
   const [materialSearch, setMaterialSearch] = useState("");
-  const [selectedMaterialId, setSelectedMaterialId] = useState("");
+  const [selectedCatalogItems, setSelectedCatalogItems] = useState<SelectedCatalogDraft[]>([]);
   const [addDivisionInput, setAddDivisionInput] = useState("");
-  const [volumeInput, setVolumeInput] = useState<number | string>(1);
   const [notesInput, setNotesInput] = useState("");
   const [savingItem, setSavingItem] = useState(false);
 
@@ -165,16 +196,18 @@ export function ProjectDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const [projectDetail, rabListRes, matsRes, unitsRes, catsRes] = await Promise.all([
+      const [projectDetail, rabListRes, matsRes, ahspRes, unitsRes, catsRes] = await Promise.all([
         projectsApi.getById(id),
         rabApi.list({ projectId: id, limit: 100 }),
         catalogApi.listMaterials({ limit: 100 }),
+        ahspApi.list({ limit: 100, isActive: "true" }),
         catalogApi.listUnits(),
         catalogApi.listMaterialCategories(),
       ]);
 
       setProject(projectDetail);
       setMaterials(matsRes.items);
+      setAhspList(ahspRes.items);
       setUnits(unitsRes);
       setCategories(catsRes);
 
@@ -258,38 +291,126 @@ export function ProjectDetailPage() {
     }
   };
 
-  // Filter materials for dropdown search
-  const filteredMaterials = useMemo(() => {
-    if (!materialSearch.trim()) return materials;
-    const q = materialSearch.toLowerCase();
-    return materials.filter(
-      (m) =>
-        m.name.toLowerCase().includes(q) ||
-        m.code.toLowerCase().includes(q) ||
-        (m.specification && m.specification.toLowerCase().includes(q)),
-    );
-  }, [materials, materialSearch]);
+  const { barangCatalogOptions, jasaCatalogOptions } = useMemo(() => {
+    const isServiceOrLabor = (m: Material, catName: string, unitSym: string): boolean => {
+      const code = m.code.trim().toUpperCase();
+      const cat = catName.toLowerCase();
+      const unit = unitSym.trim().toUpperCase();
+      return (
+        code.startsWith("UPH-") ||
+        code.startsWith("JASA-") ||
+        code.startsWith("HSP-") ||
+        unit === "OH" ||
+        unit === "OJ" ||
+        unit === "HOK" ||
+        cat.includes("upah") ||
+        cat.includes("tenaga") ||
+        cat.includes("jasa") ||
+        cat.includes("pekerja")
+      );
+    };
 
-  const selectedMaterial = useMemo(
-    () => materials.find((m) => m.id === selectedMaterialId),
-    [materials, selectedMaterialId],
+    const barang: CatalogPickerOption[] = [];
+    const jasa: CatalogPickerOption[] = [];
+
+    for (const a of ahspList) {
+      jasa.push({
+        key: `ahsp:${a.id}`,
+        kind: "JASA_AHSP",
+        mode: RabItemMode.AHSP,
+        ahspId: a.id,
+        code: a.code,
+        name: a.name,
+        unitSymbol: unitMap.get(a.unitId)?.symbol ?? "Unit",
+        unitPrice: a.unitPriceTotal,
+        categoryName: "VI. Tenaga Kerja & Jasa Pemasangan",
+      });
+    }
+
+    for (const m of materials) {
+      const unitSymbol = unitMap.get(m.unitId)?.symbol ?? "-";
+      const categoryName = categoryMap.get(m.categoryId)?.name ?? "Material";
+      const serviceItem = isServiceOrLabor(m, categoryName, unitSymbol);
+      const option: CatalogPickerOption = {
+        key: `mat:${m.id}`,
+        kind: serviceItem ? "JASA_UPAH" : "BARANG",
+        mode: RabItemMode.MANUAL,
+        code: m.code,
+        name: m.name,
+        unitSymbol,
+        unitPrice: m.unitPrice,
+        categoryName,
+        specification: m.specification,
+      };
+      if (serviceItem) {
+        jasa.push(option);
+      } else {
+        barang.push(option);
+      }
+    }
+
+    return { barangCatalogOptions: barang, jasaCatalogOptions: jasa };
+  }, [materials, ahspList, unitMap, categoryMap]);
+
+  const activeCatalogOptions = useMemo(() => {
+    const source = catalogPickerTab === "barang" ? barangCatalogOptions : jasaCatalogOptions;
+    if (!materialSearch.trim()) return source;
+    const q = materialSearch.toLowerCase();
+    return source.filter(
+      (opt) =>
+        opt.name.toLowerCase().includes(q) ||
+        opt.code.toLowerCase().includes(q) ||
+        opt.categoryName.toLowerCase().includes(q) ||
+        (opt.specification && opt.specification.toLowerCase().includes(q)),
+    );
+  }, [catalogPickerTab, barangCatalogOptions, jasaCatalogOptions, materialSearch]);
+
+  const selectedKeySet = useMemo(
+    () => new Set(selectedCatalogItems.map((it) => it.key)),
+    [selectedCatalogItems],
   );
 
-  const selectedUnitSymbol = useMemo(() => {
-    if (!selectedMaterial) return "-";
-    return unitMap.get(selectedMaterial.unitId)?.symbol ?? "-";
-  }, [selectedMaterial, unitMap]);
+  const toggleCatalogOption = (opt: CatalogPickerOption) => {
+    setSelectedCatalogItems((prev) => {
+      if (prev.some((it) => it.key === opt.key)) {
+        return prev.filter((it) => it.key !== opt.key);
+      }
+      return [
+        ...prev,
+        {
+          key: opt.key,
+          kind: opt.kind,
+          mode: opt.mode,
+          ahspId: opt.ahspId,
+          code: opt.code,
+          name: opt.name,
+          unitSymbol: opt.unitSymbol,
+          unitPrice: opt.unitPrice,
+          defaultDivision: opt.categoryName,
+          volume: "1",
+        },
+      ];
+    });
+  };
 
-  const selectedCategoryName = useMemo(() => {
-    if (!selectedMaterial) return "Material";
-    return categoryMap.get(selectedMaterial.categoryId)?.name ?? "Material";
-  }, [selectedMaterial, categoryMap]);
+  const updateSelectedCatalogVolume = (key: string, volume: string) => {
+    setSelectedCatalogItems((prev) =>
+      prev.map((it) => (it.key === key ? { ...it, volume } : it)),
+    );
+  };
 
-  const estimatedSubtotal = useMemo(() => {
-    if (!selectedMaterial) return 0;
-    const vol = Number(volumeInput) || 0;
-    return vol * selectedMaterial.unitPrice;
-  }, [selectedMaterial, volumeInput]);
+  const removeSelectedCatalogItem = (key: string) => {
+    setSelectedCatalogItems((prev) => prev.filter((it) => it.key !== key));
+  };
+
+  const estimatedBatchSubtotal = useMemo(
+    () =>
+      selectedCatalogItems.reduce(
+        (sum, it) => sum + (Number(it.volume) || 0) * it.unitPrice,
+        0,
+      ),
+    [selectedCatalogItems],
+  );
 
   // Persist items seamlessly and keep Dashboard budget active (Final)
   const persistProjectItems = async (
@@ -382,45 +503,46 @@ export function ProjectDetailPage() {
     }
   };
 
-  // Add material to project
+  // Add one or more selected Barang / Jasa items to project RAB
   const handleAddMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!project || !selectedMaterial) {
-      toast.error("Silakan pilih barang atau jasa dari katalog");
+    if (!project || selectedCatalogItems.length === 0) {
+      toast.error("Pilih minimal satu barang atau jasa dari katalog");
       return;
     }
 
-    const vol = Number(volumeInput);
-    if (!vol || vol <= 0) {
-      toast.error("Volume kebutuhan harus lebih dari 0");
-      return;
+    for (const item of selectedCatalogItems) {
+      const vol = Number(item.volume);
+      if (!vol || vol <= 0) {
+        toast.error(`Volume untuk "${item.name}" harus lebih dari 0`);
+        return;
+      }
     }
 
     setSavingItem(true);
     try {
-      const itemTitle = notesInput.trim()
-        ? `${selectedMaterial.name} (${notesInput.trim()})`
-        : selectedMaterial.name;
       const existingItems = toEditableItems(rabDoc?.items ?? []);
+      const noteSuffix = notesInput.trim() ? ` (${notesInput.trim()})` : "";
+      const newRows = selectedCatalogItems.map((item, idx) => ({
+        sectionName: addDivisionInput.trim() || item.defaultDivision,
+        order: existingItems.length + idx + 1,
+        mode: item.mode,
+        ...(item.mode === RabItemMode.AHSP && item.ahspId ? { ahspId: item.ahspId } : {}),
+        name: `${item.name}${noteSuffix}`,
+        volume: Number(item.volume),
+        unitSnapshot: item.unitSymbol,
+        unitPriceSnapshot: item.unitPrice,
+      }));
 
-      await persistProjectItems([
-        ...existingItems,
-        {
-          sectionName: addDivisionInput.trim() || selectedCategoryName,
-          order: existingItems.length + 1,
-          mode: RabItemMode.MANUAL,
-          name: itemTitle,
-          volume: vol,
-          unitSnapshot: selectedUnitSymbol,
-          unitPriceSnapshot: selectedMaterial.unitPrice,
-        },
-      ]);
+      await persistProjectItems([...existingItems, ...newRows]);
 
-      toast.success(`"${selectedMaterial.name}" ditambahkan & total anggaran diperbarui`);
+      toast.success(
+        `${selectedCatalogItems.length} item ditambahkan & total anggaran diperbarui`,
+      );
       setAddModalOpen(false);
-      setSelectedMaterialId("");
+      setSelectedCatalogItems([]);
+      setMaterialSearch("");
       setAddDivisionInput("");
-      setVolumeInput(1);
       setNotesInput("");
     } catch (err) {
       toast.error(extractApiErrorMessage(err, "Gagal menambahkan item ke RAB"));
@@ -669,9 +791,10 @@ export function ProjectDetailPage() {
               size="sm"
               onClick={() => {
                 setAddModalOpen(true);
-                setSelectedMaterialId(materials[0]?.id ?? "");
+                setCatalogPickerTab("barang");
+                setMaterialSearch("");
+                setSelectedCatalogItems([]);
                 setAddDivisionInput("");
-                setVolumeInput(1);
                 setNotesInput("");
               }}
             >
@@ -748,13 +871,15 @@ export function ProjectDetailPage() {
                   type="button"
                   onClick={() => {
                     setAddModalOpen(true);
-                    setSelectedMaterialId(materials[0]?.id ?? "");
-                    setVolumeInput(1);
+                    setCatalogPickerTab("barang");
+                    setMaterialSearch("");
+                    setSelectedCatalogItems([]);
+                    setAddDivisionInput("");
                     setNotesInput("");
                   }}
                 >
                   <Plus className="h-4 w-4" />
-                  Pilih Barang dari Katalog
+                  Pilih Barang / Jasa dari Katalog
                 </Button>
               </div>
             </div>
@@ -1069,21 +1194,28 @@ export function ProjectDetailPage() {
         </Card>
       </div>
 
-      {/* Modal: Tambah Barang / Jasa dari Katalog */}
+      {/* Modal: Tambah Barang & Jasa dari Katalog (Multi-Pilih & Terpisah) */}
       <Modal
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        title="Tambah Barang / Jasa dari Katalog Kantor"
-        description="Pilih barang, perlengkapan IT, fasilitas, atau jasa rekanan. Harga satuan otomatis disinkronkan."
-        maxWidthClassName="max-w-3xl"
+        title="Tambah Barang & Jasa dari Katalog Kantor"
+        description="Pilih satu atau beberapa Barang / Material maupun Jasa, AHSP & Upah sekaligus. Harga satuan otomatis disinkronkan."
+        maxWidthClassName="max-w-4xl"
         footer={
           <ModalFooter
             className="px-0 py-0 border-0 bg-transparent"
             hint={
-              <>
-                Tanda <span className="text-destructive font-semibold">*</span> menandakan kolom
-                wajib diisi
-              </>
+              selectedCatalogItems.length > 0 ? (
+                <span>
+                  <strong className="text-foreground">{selectedCatalogItems.length} item</strong>{" "}
+                  dipilih • Estimasi{" "}
+                  <strong className="text-primary font-mono tabular-nums">
+                    {formatCurrency(estimatedBatchSubtotal)}
+                  </strong>
+                </span>
+              ) : (
+                "Centang satu atau lebih item dari tab Barang maupun Jasa"
+              )
             }
           >
             <Button
@@ -1097,9 +1229,11 @@ export function ProjectDetailPage() {
             <Button
               type="submit"
               form="add-project-material-form"
-              disabled={savingItem || !selectedMaterial}
+              disabled={savingItem || selectedCatalogItems.length === 0}
             >
-              {savingItem ? "Menyimpan..." : "Tambahkan ke RAB"}
+              {savingItem
+                ? "Menyimpan..."
+                : `Tambahkan ${selectedCatalogItems.length > 0 ? `${selectedCatalogItems.length} Item ` : ""}ke RAB`}
             </Button>
           </ModalFooter>
         }
@@ -1107,132 +1241,242 @@ export function ProjectDetailPage() {
         <form id="add-project-material-form" onSubmit={handleAddMaterial} className="space-y-5">
           <SectionCard
             badge="A"
-            title="Pilih Barang / Jasa Katalog"
-            subtitle="Cari dan pilih item aktif dari master katalog kantor"
+            title="Pilih Barang atau Jasa (Bisa Lebih dari Satu)"
+            subtitle="Tab Barang & Material dipisahkan dari Jasa, AHSP & Upah. Pilihan Anda tetap tersimpan saat berpindah tab."
           >
-            <div className="space-y-4">
-              <FormField label="Pencarian Barang / Jasa" htmlFor="search-mat">
+            <div className="space-y-3.5">
+              <div
+                role="tablist"
+                aria-label="Kategori katalog barang dan jasa"
+                className="grid grid-cols-2 gap-1.5 rounded-lg bg-muted/60 p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={catalogPickerTab === "barang"}
+                  onClick={() => setCatalogPickerTab("barang")}
+                  className={cn(
+                    "flex items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    catalogPickerTab === "barang"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Barang &amp; Material ({barangCatalogOptions.length})</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={catalogPickerTab === "jasa"}
+                  onClick={() => setCatalogPickerTab("jasa")}
+                  className={cn(
+                    "flex items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    catalogPickerTab === "jasa"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Jasa, AHSP &amp; Upah ({jasaCatalogOptions.length})</span>
+                </button>
+              </div>
+
+              <div className="relative">
+                <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                 <Input
                   id="search-mat"
-                  placeholder="Ketik nama item atau kode barang/jasa..."
+                  aria-label={
+                    catalogPickerTab === "barang"
+                      ? "Cari barang atau material"
+                      : "Cari jasa, AHSP, atau upah"
+                  }
+                  placeholder={
+                    catalogPickerTab === "barang"
+                      ? "Cari karpet, vinyl, cat, kabel, semen..."
+                      : "Cari tukang, pekerja, pemasangan stop kontak..."
+                  }
                   value={materialSearch}
                   onChange={(e) => setMaterialSearch(e.target.value)}
+                  className="pl-8 h-9 text-xs"
                 />
-              </FormField>
+              </div>
 
-              <FormField
-                label="Item Katalog Kantor"
-                htmlFor="select-mat"
-                required
-                error={
-                  materials.length === 0
-                    ? "Belum ada barang pada katalog. Buka menu Katalog Barang untuk menambahkan."
-                    : undefined
-                }
-              >
-                <Select
-                  id="select-mat"
-                  value={selectedMaterialId}
-                  onChange={(e) => setSelectedMaterialId(e.target.value)}
-                  required
-                >
-                  <option value="">Pilih Barang / Jasa dari Katalog Kantor</option>
-                  {filteredMaterials.map((m) => {
-                    const u = unitMap.get(m.unitId)?.symbol ?? "-";
+              <div className="rounded-lg border border-border/70 max-h-60 overflow-y-auto divide-y divide-border/50 bg-background">
+                {activeCatalogOptions.length === 0 ? (
+                  <div className="py-8 px-4 text-center text-xs text-muted-foreground">
+                    {catalogPickerTab === "barang"
+                      ? "Tidak ada barang/material yang cocok di katalog."
+                      : "Tidak ada jasa, AHSP, atau upah yang cocok di katalog."}
+                  </div>
+                ) : (
+                  activeCatalogOptions.map((opt) => {
+                    const checked = selectedKeySet.has(opt.key);
                     return (
-                      <option key={m.id} value={m.id}>
-                        {m.code} — {m.name} ({formatCurrency(m.unitPrice)} / {u})
-                      </option>
+                      <label
+                        key={opt.key}
+                        className={cn(
+                          "flex items-center justify-between gap-3 px-3 py-2.5 cursor-pointer transition-colors",
+                          checked ? "bg-blue-50/70 dark:bg-blue-950/30" : "hover:bg-muted/30",
+                        )}
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCatalogOption(opt)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-semibold text-foreground">
+                                {opt.name}
+                              </span>
+                              <Badge
+                                variant={opt.kind === "BARANG" ? "outline" : "secondary"}
+                                className="text-[10px] px-1.5 py-0 h-4"
+                              >
+                                {opt.kind === "BARANG"
+                                  ? "Barang"
+                                  : opt.kind === "JASA_AHSP"
+                                    ? "AHSP"
+                                    : "Upah / Jasa"}
+                              </Badge>
+                            </div>
+                            <p className="text-[11px] text-muted-foreground truncate">
+                              {opt.code} • {opt.categoryName}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-xs font-mono tabular-nums font-bold text-primary">
+                            {formatCurrency(opt.unitPrice)}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">/ {opt.unitSymbol}</p>
+                        </div>
+                      </label>
                     );
-                  })}
-                </Select>
-              </FormField>
-
-              {selectedMaterial && (
-                <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/80 dark:bg-muted/25 p-3.5 space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-muted-foreground">Kategori:</span>
-                    <span className="font-semibold text-right">{selectedCategoryName}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-muted-foreground">Satuan:</span>
-                    <span className="font-mono font-semibold">{selectedUnitSymbol}</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="text-muted-foreground">Harga Satuan Katalog:</span>
-                    <span className="font-bold text-primary tabular-nums">
-                      {formatCurrency(selectedMaterial.unitPrice)}
-                    </span>
-                  </div>
-                  {selectedMaterial.specification && (
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="text-muted-foreground">Spesifikasi:</span>
-                      <span className="text-right">{selectedMaterial.specification}</span>
-                    </div>
-                  )}
-                </div>
-              )}
+                  })
+                )}
+              </div>
             </div>
           </SectionCard>
 
           <SectionCard
             badge="B"
-            title="Volume Kebutuhan & Catatan"
-            subtitle="Tentukan kuantitas item dan estimasi subtotal RAB"
+            title={`Daftar Item Dipilih (${selectedCatalogItems.length}) & Volume`}
+            subtitle="Atur volume kebutuhan masing-masing item sebelum disimpan ke RAB"
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                label="Divisi / Kelompok Pekerjaan (Opsional)"
-                htmlFor="mat-div"
-                hint={`Kosongkan untuk memakai kategori "${selectedCategoryName}"`}
-                className="sm:col-span-2"
-              >
-                <Input
-                  id="mat-div"
-                  list="rab-division-presets"
-                  placeholder={`Default: ${selectedCategoryName}`}
-                  value={addDivisionInput}
-                  onChange={(e) => setAddDivisionInput(e.target.value)}
-                />
-              </FormField>
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField
+                  label="Divisi / Kelompok Pekerjaan (Opsional)"
+                  htmlFor="mat-div"
+                  hint="Kosongkan untuk memakai kategori bawaan masing-masing item"
+                >
+                  <Input
+                    id="mat-div"
+                    list="rab-division-presets"
+                    placeholder="Mis. Pekerjaan Lantai (Karpet & Vinyl)"
+                    value={addDivisionInput}
+                    onChange={(e) => setAddDivisionInput(e.target.value)}
+                  />
+                </FormField>
 
-              <FormField
-                label={`Volume / Jumlah Kebutuhan (${selectedUnitSymbol || "Satuan"})`}
-                htmlFor="mat-vol"
-                required
-              >
-                <Input
-                  id="mat-vol"
-                  type="number"
-                  step="any"
-                  min="0.001"
-                  placeholder="Mis. 50"
-                  value={volumeInput}
-                  onChange={(e) => setVolumeInput(e.target.value)}
-                  required
-                />
-              </FormField>
-
-              <FormField label="Catatan / Area Penempatan (Opsional)" htmlFor="mat-notes">
-                <Input
-                  id="mat-notes"
-                  placeholder="Mis. Ruang Rapat Lantai 2"
-                  value={notesInput}
-                  onChange={(e) => setNotesInput(e.target.value)}
-                />
-              </FormField>
-            </div>
-
-            {selectedMaterial && (
-              <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 p-3.5 flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Estimasi Subtotal Biaya:
-                </span>
-                <span className="text-base font-bold text-[#0f2b5c] dark:text-blue-300 font-mono tabular-nums">
-                  {formatCurrency(estimatedSubtotal)}
-                </span>
+                <FormField label="Catatan / Area Penempatan (Opsional)" htmlFor="mat-notes">
+                  <Input
+                    id="mat-notes"
+                    placeholder="Mis. Ruang Rapat Lantai 2"
+                    value={notesInput}
+                    onChange={(e) => setNotesInput(e.target.value)}
+                  />
+                </FormField>
               </div>
-            )}
+
+              {selectedCatalogItems.length === 0 ? (
+                <div className="rounded-lg border border-dashed py-6 px-4 text-center text-xs text-muted-foreground">
+                  Belum ada item yang dicentang. Centang satu atau beberapa item pada daftar di
+                  atas.
+                </div>
+              ) : (
+                <div className="rounded-lg border border-border/70 divide-y divide-border/50 bg-background">
+                  {selectedCatalogItems.map((item) => {
+                    const lineSub = (Number(item.volume) || 0) * item.unitPrice;
+                    return (
+                      <div
+                        key={item.key}
+                        className="p-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge
+                              variant={item.kind === "BARANG" ? "outline" : "secondary"}
+                              className="text-[10px] px-1.5 py-0 h-4"
+                            >
+                              {item.kind === "BARANG"
+                                ? "Barang"
+                                : item.kind === "JASA_AHSP"
+                                  ? "AHSP"
+                                  : "Upah / Jasa"}
+                            </Badge>
+                            <span className="text-xs font-semibold text-foreground truncate">
+                              {item.name}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {formatCurrency(item.unitPrice)} / {item.unitSymbol}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              aria-label={`Volume ${item.name}`}
+                              type="number"
+                              step="any"
+                              min="0.001"
+                              value={item.volume}
+                              onChange={(e) =>
+                                updateSelectedCatalogVolume(item.key, e.target.value)
+                              }
+                              className="h-8 w-20 text-xs font-mono tabular-nums text-right"
+                              required
+                            />
+                            <span className="text-[11px] text-muted-foreground w-10 truncate">
+                              {item.unitSymbol}
+                            </span>
+                          </div>
+                          <span className="text-xs font-mono tabular-nums font-bold text-primary w-28 text-right">
+                            {formatCurrency(lineSub)}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            aria-label={`Hapus ${item.name} dari daftar pilihan`}
+                            onClick={() => removeSelectedCatalogItem(item.key)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {selectedCatalogItems.length > 0 && (
+                <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/40 p-3.5 flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Total Estimasi ({selectedCatalogItems.length} Item):
+                  </span>
+                  <span className="text-base font-bold text-[#0f2b5c] dark:text-blue-300 font-mono tabular-nums">
+                    {formatCurrency(estimatedBatchSubtotal)}
+                  </span>
+                </div>
+              )}
+            </div>
           </SectionCard>
         </form>
       </Modal>
