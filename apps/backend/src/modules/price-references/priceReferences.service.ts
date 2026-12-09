@@ -1,3 +1,4 @@
+import { gunzipSync } from "node:zlib";
 import ExcelJS from "exceljs";
 import {
   AhspComponentType,
@@ -44,7 +45,7 @@ import {
   workItemRepository,
 } from "../catalog/catalog.repository.js";
 import { regionalPriceRepository } from "./priceReferences.repository.js";
-import officialBodetabekRaw from "./data/officialBodetabekSsh.json";
+import { OFFICIAL_BODETABEK_SSH_GZ_B64 } from "./data/officialBodetabekSsh.gz.js";
 
 interface CompactOfficialSshRow {
   r: string;
@@ -57,24 +58,30 @@ interface CompactOfficialSshRow {
   s: string;
 }
 
-const OFFICIAL_BODETABEK_BASELINE: RegionalPriceEntry[] = (
-  officialBodetabekRaw as CompactOfficialSshRow[]
-).map((row, idx) => ({
-  id: `jdih-bpk-${idx + 1}`,
-  regionName: row.r,
-  itemGroup: row.g,
-  code: row.c,
-  name: row.n,
-  unitSymbol: row.u,
-  unitPrice: row.p,
-  year: row.y,
-  sourceDocument: row.s,
-  notes: "Sumber resmi JDIH BPK RI (peraturan.bpk.go.id)",
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
-  createdBy: "system-jdih-bpk",
-  updatedBy: "system-jdih-bpk",
-}));
+let cachedOfficialBaseline: RegionalPriceEntry[] | null = null;
+
+function getOfficialBodetabekBaseline(): RegionalPriceEntry[] {
+  if (cachedOfficialBaseline) return cachedOfficialBaseline;
+  const rawJson = gunzipSync(Buffer.from(OFFICIAL_BODETABEK_SSH_GZ_B64, "base64")).toString("utf-8");
+  const parsed = JSON.parse(rawJson) as CompactOfficialSshRow[];
+  cachedOfficialBaseline = parsed.map((row, idx) => ({
+    id: `jdih-bpk-${idx + 1}`,
+    regionName: row.r,
+    itemGroup: row.g,
+    code: row.c,
+    name: row.n,
+    unitSymbol: row.u,
+    unitPrice: row.p,
+    year: row.y,
+    sourceDocument: row.s,
+    notes: "Sumber resmi JDIH BPK RI (peraturan.bpk.go.id)",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    createdBy: "system-jdih-bpk",
+    updatedBy: "system-jdih-bpk",
+  }));
+  return cachedOfficialBaseline;
+}
 
 const BANGUN_JAKARTA_BASE_URL = "https://dcktrp.jakarta.go.id/bangunjakarta/portal/api";
 const CATEGORY_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -1106,6 +1113,7 @@ export class PriceReferencesService {
   }
 
   private async getMergedRegionalPrices(): Promise<RegionalPriceEntry[]> {
+    const baseline = getOfficialBodetabekBaseline();
     let customRows: RegionalPriceEntry[] = [];
     try {
       customRows = await regionalPriceRepository.findAll();
@@ -1114,14 +1122,14 @@ export class PriceReferencesService {
     }
 
     if (customRows.length === 0) {
-      return OFFICIAL_BODETABEK_BASELINE;
+      return baseline;
     }
 
     const seenKeys = new Set(
       customRows.map((item) => normalizeRegionalKey(item.regionName, item.code, item.name)),
     );
     const merged = [...customRows];
-    for (const item of OFFICIAL_BODETABEK_BASELINE) {
+    for (const item of baseline) {
       const key = normalizeRegionalKey(item.regionName, item.code, item.name);
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
