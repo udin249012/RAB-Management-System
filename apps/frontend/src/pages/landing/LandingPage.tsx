@@ -688,13 +688,12 @@ export function LandingPage() {
     const sum = regionalSummary.reduce((acc, r) => acc + r.itemCount, 0);
     return sum > 0 ? sum : 47680;
   }, [regionalSummary]);
-  const totalBangunJakartaItems =
-    (catalogTotalCount || 13750) +
+  const totalDkiNonSurveyItems =
     (hspTotalCount || 2227) +
+    vendorTotalCount +
     (equipmentTotalCount || 185) +
-    (laborTotalCount || 85) +
-    vendorTotalCount;
-  const totalJabodetabekItems = totalBodetabekSshItems + totalBangunJakartaItems;
+    (laborTotalCount || 85);
+  const totalJabodetabekItems = totalBodetabekSshItems + totalDkiNonSurveyItems;
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground font-sans flex flex-col">
@@ -918,14 +917,9 @@ export function LandingPage() {
                             color: "bg-primary",
                           },
                           {
-                            label: "Survei Material DKI (Bangun Jakarta)",
-                            count: catalogTotalCount || 13750,
-                            color: "bg-[#0f2b5c]",
-                          },
-                          {
                             label: "Jasa / HSP & AHSP DKI (SE DJBK 47/2026)",
                             count: hspTotalCount || 2227,
-                            color: "bg-blue-500",
+                            color: "bg-[#0f2b5c]",
                           },
                           {
                             label: "Katalog Vendor, Peralatan & Upah DKI",
