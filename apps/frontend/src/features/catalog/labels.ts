@@ -9,6 +9,7 @@ import {
 export const MATERIAL_GROUP_LABELS: Record<MaterialCategoryGroup, string> = {
   [MaterialCategoryGroup.MATERIAL]: "Barang & Perlengkapan Utama",
   [MaterialCategoryGroup.EQUIPMENT]: "Peralatan & Perangkat IT",
+  [MaterialCategoryGroup.SERVICE]: "Jasa & Tenaga Kerja",
   [MaterialCategoryGroup.SUPPLIES]: "Perlengkapan & Sarana",
   [MaterialCategoryGroup.SUPPORTING]: "Bahan Pendukung & Aksesoris",
 };

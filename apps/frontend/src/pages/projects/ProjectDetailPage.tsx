@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
+  MaterialCategoryGroup,
   RabItemMode,
   RabStatus,
   StorageProvider,
@@ -292,11 +293,12 @@ export function ProjectDetailPage() {
   };
 
   const { barangCatalogOptions, jasaCatalogOptions } = useMemo(() => {
-    const isServiceOrLabor = (m: Material, catName: string, unitSym: string): boolean => {
+    const isServiceOrLabor = (m: Material, catObj: MaterialCategory | undefined, unitSym: string): boolean => {
       const code = m.code.trim().toUpperCase();
-      const cat = catName.toLowerCase();
+      const cat = (catObj?.name ?? "").toLowerCase();
       const unit = unitSym.trim().toUpperCase();
       return (
+        catObj?.group === MaterialCategoryGroup.SERVICE ||
         code.startsWith("UPH-") ||
         code.startsWith("JASA-") ||
         code.startsWith("HSP-") ||
@@ -329,8 +331,9 @@ export function ProjectDetailPage() {
 
     for (const m of materials) {
       const unitSymbol = unitMap.get(m.unitId)?.symbol ?? "-";
-      const categoryName = categoryMap.get(m.categoryId)?.name ?? "Material";
-      const serviceItem = isServiceOrLabor(m, categoryName, unitSymbol);
+      const catObj = categoryMap.get(m.categoryId);
+      const categoryName = catObj?.name ?? "Material";
+      const serviceItem = isServiceOrLabor(m, catObj, unitSymbol);
       const option: CatalogPickerOption = {
         key: `mat:${m.id}`,
         kind: serviceItem ? "JASA_UPAH" : "BARANG",

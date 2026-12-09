@@ -245,22 +245,44 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
     setCopyingMaterials(true);
     try {
       const res = await priceReferencesApi.copyMaterialsToCatalog({
-        items: itemsToCopy.map((item) => ({
-          code: `BJ-${item.id}`,
-          name: item.name,
-          unitSymbol: item.unit,
-          unitPrice: item.unitPrice,
-          categoryLabel: item.subCategory || item.category,
-          itemGroup: item.category.toLowerCase().includes("alat") ? "ALAT" : "MATERIAL",
-          brand: item.brand,
-          specification: item.region ? `Wilayah DKI: ${item.region}` : undefined,
-          supplier: item.vendor,
-          vendorContact: item.vendorPhone,
-          sourceReference: `Bangun Jakarta DKI (${item.year}) — ${
-            item.sourceMode === "survey" ? "Hasil Survei" : "Katalog Vendor"
-          }`,
-          isVendorQuote: item.sourceMode === "vendor",
-        })),
+        items: itemsToCopy.map((item) => {
+          const catLower = `${item.category} ${item.subCategory ?? ""}`.toLowerCase();
+          const unitUpper = item.unit.trim().toUpperCase();
+          const isUpah =
+            bjKategoriId === 3 ||
+            unitUpper === "OH" ||
+            unitUpper === "OJ" ||
+            catLower.includes("upah") ||
+            catLower.includes("tenaga") ||
+            catLower.includes("pekerja");
+          const isAlat = !isUpah && (bjKategoriId === 1 || catLower.includes("alat"));
+          const itemGroup: RegionalPriceItemGroup = isUpah
+            ? "UPAH"
+            : isAlat
+              ? "ALAT"
+              : "MATERIAL";
+          const codePrefix = isUpah ? "UPH" : isAlat ? "ALT" : "BJ";
+          return {
+            code: `${codePrefix}-${item.id}`,
+            name: item.name,
+            unitSymbol: item.unit,
+            unitPrice: item.unitPrice,
+            categoryLabel: isUpah
+              ? "Upah & Tenaga Kerja"
+              : isAlat
+                ? item.subCategory || "Peralatan Konstruksi"
+                : item.subCategory || item.category,
+            itemGroup,
+            brand: item.brand,
+            specification: item.region ? `Wilayah DKI: ${item.region}` : undefined,
+            supplier: item.vendor,
+            vendorContact: item.vendorPhone,
+            sourceReference: `Bangun Jakarta DKI (${item.year}) — ${
+              item.sourceMode === "survey" ? "Hasil Survei" : "Katalog Vendor"
+            }`,
+            isVendorQuote: item.sourceMode === "vendor",
+          };
+        }),
       });
       await onSyncedCatalog();
       setSelectedBjIds([]);

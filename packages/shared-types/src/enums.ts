@@ -22,6 +22,7 @@ export enum RabItemMode {
 export enum MaterialCategoryGroup {
   MATERIAL = "MATERIAL",
   EQUIPMENT = "EQUIPMENT",
+  SERVICE = "SERVICE",
   SUPPLIES = "SUPPLIES",
   SUPPORTING = "SUPPORTING",
 }

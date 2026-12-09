@@ -785,17 +785,44 @@ export class PriceReferencesService {
     actorUid: string,
   ): Promise<string> {
     const allCats = await materialCategoryRepository.findAll();
+    const labelLower = (labelRaw ?? "").toLowerCase();
+    const isService =
+      itemGroup === "UPAH" ||
+      itemGroup === "PEKERJAAN" ||
+      labelLower.includes("upah") ||
+      labelLower.includes("tenaga") ||
+      labelLower.includes("jasa") ||
+      labelLower.includes("pekerja");
     const isEquipment =
-      itemGroup === "ALAT" || (labelRaw ?? "").toLowerCase().includes("alat");
+      !isService && (itemGroup === "ALAT" || labelLower.includes("alat"));
+
+    const targetGroup = isService
+      ? MaterialCategoryGroup.SERVICE
+      : isEquipment
+        ? MaterialCategoryGroup.EQUIPMENT
+        : MaterialCategoryGroup.MATERIAL;
+
     const targetName =
       cleanText(labelRaw) ??
-      (isEquipment ? "Peralatan Konstruksi" : "Material Konstruksi");
+      (isService
+        ? itemGroup === "PEKERJAAN"
+          ? "Jasa & Pekerjaan (HSPK)"
+          : "Upah & Tenaga Kerja"
+        : isEquipment
+          ? "Peralatan Konstruksi"
+          : "Material Konstruksi");
     const targetLower = targetName.toLowerCase();
 
     const matched = allCats.find((c) => c.name.trim().toLowerCase() === targetLower);
-    if (matched) return matched.id;
+    if (matched) {
+      if (matched.group !== targetGroup) {
+        await materialCategoryRepository.update(matched.id, { group: targetGroup }, actorUid);
+      }
+      return matched.id;
+    }
 
-    let code = sanitizeCodePart(targetName, isEquipment ? "EQP" : "MAT", 16);
+    const prefix = isService ? "SVC" : isEquipment ? "EQP" : "MAT";
+    let code = sanitizeCodePart(targetName, prefix, 16);
     if (allCats.some((c) => c.code.toUpperCase() === code)) {
       code = `${code.slice(0, 12)}-${allCats.length + 1}`;
     }
@@ -804,7 +831,7 @@ export class PriceReferencesService {
       {
         code,
         name: targetName.slice(0, 100),
-        group: isEquipment ? MaterialCategoryGroup.EQUIPMENT : MaterialCategoryGroup.MATERIAL,
+        group: targetGroup,
         isActive: true,
       },
       actorUid,
