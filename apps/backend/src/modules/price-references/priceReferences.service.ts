@@ -44,6 +44,37 @@ import {
   workItemRepository,
 } from "../catalog/catalog.repository.js";
 import { regionalPriceRepository } from "./priceReferences.repository.js";
+import officialBodetabekRaw from "./data/officialBodetabekSsh.json";
+
+interface CompactOfficialSshRow {
+  r: string;
+  g: RegionalPriceItemGroup;
+  c: string;
+  n: string;
+  u: string;
+  p: number;
+  y: number;
+  s: string;
+}
+
+const OFFICIAL_BODETABEK_BASELINE: RegionalPriceEntry[] = (
+  officialBodetabekRaw as CompactOfficialSshRow[]
+).map((row, idx) => ({
+  id: `jdih-bpk-${idx + 1}`,
+  regionName: row.r,
+  itemGroup: row.g,
+  code: row.c,
+  name: row.n,
+  unitSymbol: row.u,
+  unitPrice: row.p,
+  year: row.y,
+  sourceDocument: row.s,
+  notes: "Sumber resmi JDIH BPK RI (peraturan.bpk.go.id)",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  createdBy: "system-jdih-bpk",
+  updatedBy: "system-jdih-bpk",
+}));
 
 const BANGUN_JAKARTA_BASE_URL = "https://dcktrp.jakarta.go.id/bangunjakarta/portal/api";
 const CATEGORY_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -447,7 +478,7 @@ export class PriceReferencesService {
 
     let regionalSshSummary: RegionalSshRegionSummary[] = [];
     try {
-      const allRegional = await regionalPriceRepository.findAll();
+      const allRegional = await this.getMergedRegionalPrices();
       const grouped = new Map<string, { itemCount: number; latestYear: number }>();
       for (const entry of allRegional) {
         const key = entry.regionName.trim();
@@ -1074,10 +1105,36 @@ export class PriceReferencesService {
     };
   }
 
+  private async getMergedRegionalPrices(): Promise<RegionalPriceEntry[]> {
+    let customRows: RegionalPriceEntry[] = [];
+    try {
+      customRows = await regionalPriceRepository.findAll();
+    } catch {
+      customRows = [];
+    }
+
+    if (customRows.length === 0) {
+      return OFFICIAL_BODETABEK_BASELINE;
+    }
+
+    const seenKeys = new Set(
+      customRows.map((item) => normalizeRegionalKey(item.regionName, item.code, item.name)),
+    );
+    const merged = [...customRows];
+    for (const item of OFFICIAL_BODETABEK_BASELINE) {
+      const key = normalizeRegionalKey(item.regionName, item.code, item.name);
+      if (!seenKeys.has(key)) {
+        seenKeys.add(key);
+        merged.push(item);
+      }
+    }
+    return merged;
+  }
+
   async listRegionalPrices(
     query: RegionalPriceListQuery,
   ): Promise<{ items: RegionalPriceEntry[]; meta: PaginationMeta }> {
-    const all = await regionalPriceRepository.findAll();
+    const all = await this.getMergedRegionalPrices();
     const searchLower = query.search?.toLowerCase();
     const regionLower = query.regionName?.toLowerCase();
 

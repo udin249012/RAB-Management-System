@@ -285,7 +285,7 @@ describe("Price References API (Bangun Jakarta & Regional SSH)", () => {
     expect(createRegRes.status).toBe(201);
 
     const listRegRes = await request(app)
-      .get("/api/v1/price-references/regional?regionName=Kota+Depok")
+      .get("/api/v1/price-references/regional?regionName=Kota+Depok&search=SSH-DPK-001")
       .set(authHeader);
     expect(listRegRes.status).toBe(200);
     expect(listRegRes.body.data).toHaveLength(1);
