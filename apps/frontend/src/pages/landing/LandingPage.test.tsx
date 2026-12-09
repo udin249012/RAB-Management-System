@@ -146,9 +146,8 @@ describe("LandingPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rentang Upah" }));
     expect(screen.getByText(/Rentang UMP \/ UMK 2026 \(9 Wilayah Jabodetabek\)/i)).toBeInTheDocument();
 
-    // Switch Jabodetabek explorer region & tab to Cuplikan Harga
+    // Switch Jabodetabek explorer region (price table is displayed directly)
     fireEvent.click(screen.getByRole("button", { name: /Kota Bekasi/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Cuplikan Harga/i }));
 
     await waitFor(() => {
       expect(screen.getByText("Semen Sika")).toBeInTheDocument();

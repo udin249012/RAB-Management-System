@@ -12,26 +12,14 @@ import {
   ExternalLink,
   FileSpreadsheet,
   FolderKanban,
-  Layers,
   Lock,
   MapPin,
   Search,
   ShieldCheck,
   TrendingUp,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import type {
   BangunJakartaCatalogItem,
-  BangunJakartaHsbItem,
   BangunJakartaHspItem,
   JabodetabekWageBenchmark,
   PaginationMeta,
@@ -49,22 +37,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 
 type HeroPreviewTab = "rab" | "ahsp" | "monitoring";
-type ExplorerTab = "charts" | "prices";
 type PriceRowCategory = "MATERIAL" | "VENDOR" | "HSP" | "ALAT" | "UPAH";
-
-function shortenHsbLabel(raw: string): string {
-  return raw
-    .replace(/Bangunan Gedung Negara/gi, "Gedung")
-    .replace(/Gedung Negara Tidak Sederhana/gi, "Gedung Tdk Sederhana")
-    .replace(/Gedung Negara Sederhana/gi, "Gedung Sederhana")
-    .replace(/Rumah Negara Tipe/gi, "Rumah Tipe")
-    .replace(/Rumah Tinggal/gi, "Rumah")
-    .replace(/Pagar Depan Gedung Negara/gi, "Pagar Depan Gedung")
-    .replace(/Pagar Belakang Gedung Negara/gi, "Pagar Blkg Gedung")
-    .replace(/Pagar Belakang Rumah Negara/gi, "Pagar Blkg Rumah")
-    .replace(/Pagar Depan Rumah Negara/gi, "Pagar Depan Rumah")
-    .trim();
-}
 
 function buildPageNumbers(current: number, total: number): Array<number | "..."> {
   if (total <= 7) {
@@ -342,13 +315,10 @@ export function LandingPage() {
   const [activeSection, setActiveSection] = useState<LandingSectionId>("beranda");
 
   const [umkData, setUmkData] = useState<JabodetabekWageBenchmark[]>(FALLBACK_JABODETABEK_UMK_2026);
-  const [hsbData, setHsbData] = useState<BangunJakartaHsbItem[]>([]);
   const [regionalSummary, setRegionalSummary] = useState<RegionalSshRegionSummary[]>([]);
-  const [loadingPublicData, setLoadingPublicData] = useState(true);
 
   const [heroPreviewTab, setHeroPreviewTab] = useState<HeroPreviewTab>("rab");
   const [selectedRegionName, setSelectedRegionName] = useState<string>("DKI Jakarta");
-  const [explorerTab, setExplorerTab] = useState<ExplorerTab>("charts");
   const [priceCategory, setPriceCategory] = useState<PriceRowCategory>("MATERIAL");
   const [priceSearchInput, setPriceSearchInput] = useState("");
   const [activeSearchQuery, setActiveSearchQuery] = useState("");
@@ -450,8 +420,6 @@ export function LandingPage() {
         if (overviewRes.status === "fulfilled") {
           const res = overviewRes.value;
           if (res.umk2026?.length) setUmkData(res.umk2026);
-          const hsbList = res.dkiHsb ?? [];
-          setHsbData(hsbList);
           setRegionalSummary(res.regionalSshSummary ?? []);
         }
         if (catRes.status === "fulfilled") {
@@ -472,9 +440,6 @@ export function LandingPage() {
         if (vendorRes.status === "fulfilled") {
           setVendorTotalCount(vendorRes.value.meta?.total ?? vendorRes.value.items.length);
         }
-      })
-      .finally(() => {
-        if (active) setLoadingPublicData(false);
       });
     return () => {
       active = false;
@@ -519,8 +484,6 @@ export function LandingPage() {
   );
 
   useEffect(() => {
-    if (explorerTab !== "prices") return;
-
     let active = true;
     setLoadingPrices(true);
 
@@ -605,7 +568,6 @@ export function LandingPage() {
       active = false;
     };
   }, [
-    explorerTab,
     isDkiSelected,
     selectedRegion?.regionName,
     priceCategory,
@@ -666,18 +628,6 @@ export function LandingPage() {
   const pageNumberButtons = useMemo(
     () => buildPageNumbers(pricePage, effectiveTotalPages),
     [pricePage, effectiveTotalPages],
-  );
-
-  const hsbChartData = useMemo(
-    () =>
-      hsbData.slice(0, 7).map((item) => {
-        const clean = shortenHsbLabel(item.name);
-        return {
-          ...item,
-          shortName: clean.length > 21 ? `${clean.slice(0, 19)}…` : clean,
-        };
-      }),
-    [hsbData],
   );
 
   const primaryActionPath = isAuthenticated ? "/dashboard" : "/login";
@@ -859,7 +809,7 @@ export function LandingPage() {
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
-                    <span>Acuan DKI &amp; SSH 2026</span>
+                    <span>Acuan DKI &amp; SSH 2025–2026</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
@@ -878,7 +828,7 @@ export function LandingPage() {
                       </span>
                     </div>
                     <Badge className="bg-amber-400 text-[#0f2b5c] hover:bg-amber-400 text-[10px] font-semibold whitespace-nowrap shrink-0">
-                      Data 2026
+                      Data 2025–2026
                     </Badge>
                   </div>
 
@@ -995,7 +945,7 @@ export function LandingPage() {
                             Komposisi Analisis Harga Satuan (AHSP) Jabodetabek
                           </span>
                           <Badge variant="secondary" className="text-[10px] shrink-0 whitespace-nowrap">
-                            SE DJBK &amp; SSH 2026
+                            SE DJBK &amp; SSH 2025–2026
                           </Badge>
                         </div>
                         <div className="grid grid-cols-3 gap-2.5 text-center">
@@ -1161,14 +1111,14 @@ export function LandingPage() {
               <div className="max-w-2xl space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
                   <MapPin className="h-3.5 w-3.5" />
-                  Eksplorasi Acuan Publik Jabodetabek 2026
+                  Eksplorasi Acuan Publik Jabodetabek 2025–2026
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                   Panel Referensi Harga &amp; Upah 9 Wilayah Jabodetabek
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Pilih wilayah di panel kiri untuk membandingkan grafik UMP/UMK 2026 serta
-                  melihat harga acuan resmi DKI Jakarta dan SSH Bodetabek.
+                  Pilih wilayah di panel kiri untuk melihat dasar hukum, UMP/UMK 2026, serta
+                  mencari harga acuan resmi material, jasa, peralatan, dan upah.
                 </p>
               </div>
               <Button size="sm" variant="outline" asChild className="shrink-0">
@@ -1261,7 +1211,7 @@ export function LandingPage() {
                 </Card>
 
                 <Card className="min-w-0 lg:col-span-8 border-slate-200/90 dark:border-border overflow-hidden">
-                  <CardHeader className="border-b border-border/60 pb-4 space-y-3">
+                  <CardHeader className="border-b border-border/60 pb-4">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
                         <CardTitle className="text-base truncate">
@@ -1281,180 +1231,10 @@ export function LandingPage() {
                         </Badge>
                       )}
                     </div>
-
-                    <div className="grid grid-cols-2 gap-1 sm:gap-1.5 rounded-lg bg-muted/60 p-1">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={explorerTab === "charts" ? "default" : "ghost"}
-                        className="h-8 px-2 sm:px-3 gap-1.5 text-xs whitespace-nowrap"
-                        onClick={() => setExplorerTab("charts")}
-                      >
-                        <BarChart3 className="h-3.5 w-3.5 shrink-0" />
-                        <span>Grafik</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={explorerTab === "prices" ? "default" : "ghost"}
-                        className="h-8 px-2 sm:px-3 gap-1.5 text-xs whitespace-nowrap"
-                        onClick={() => setExplorerTab("prices")}
-                      >
-                        <Layers className="h-3.5 w-3.5 shrink-0" />
-                        <span>Cuplikan Harga</span>
-                      </Button>
-                    </div>
                   </CardHeader>
 
                   <CardContent className="pt-5 min-w-0">
-                    {explorerTab === "charts" && (
-                      <div className="space-y-6">
-                        <div>
-                          <p className="text-xs font-semibold text-foreground mb-1">
-                            Perbandingan UMP / UMK 2026 — 9 Wilayah Jabodetabek
-                          </p>
-                          <p className="text-[11px] text-muted-foreground mb-3">
-                            Wilayah terpilih ({selectedRegion?.shortLabel}) ditandai warna kuning.
-                          </p>
-                          <div className="h-[260px] w-full">
-                            <ResponsiveContainer width="100%" height="100%">
-                              <BarChart
-                                data={umkData}
-                                layout="vertical"
-                                margin={{ top: 4, right: 18, left: 6, bottom: 4 }}
-                              >
-                                <CartesianGrid
-                                  strokeDasharray="3 3"
-                                  horizontal={false}
-                                  opacity={0.35}
-                                />
-                                <XAxis
-                                  type="number"
-                                  domain={[4800000, 6200000]}
-                                  tickFormatter={(val: number) => `${(val / 1000000).toFixed(1)} jt`}
-                                  tick={{ fontSize: 11 }}
-                                />
-                                <YAxis
-                                  type="category"
-                                  dataKey="shortLabel"
-                                  width={100}
-                                  tick={{ fontSize: 11 }}
-                                />
-                                <Tooltip
-                                  formatter={(value: number, _name, item) => {
-                                    const daily = (
-                                      item?.payload as JabodetabekWageBenchmark | undefined
-                                    )?.dailyWageEstimate;
-                                    return [
-                                      `${formatCurrency(value)} / bln${
-                                        daily ? ` (Est. ${formatCurrency(daily)}/hari)` : ""
-                                      }`,
-                                      "UMP/UMK 2026",
-                                    ];
-                                  }}
-                                  contentStyle={{
-                                    borderRadius: "8px",
-                                    border: "1px solid hsl(var(--border))",
-                                    fontSize: "12px",
-                                  }}
-                                />
-                                <Bar
-                                  dataKey="monthlyWage"
-                                  radius={[0, 6, 6, 0]}
-                                  isAnimationActive
-                                  animationDuration={700}
-                                >
-                                  {umkData.map((entry) => (
-                                    <Cell
-                                      key={entry.regionName}
-                                      fill={
-                                        entry.regionName === selectedRegion?.regionName
-                                          ? "#eab308"
-                                          : entry.regionName === "DKI Jakarta"
-                                            ? "#0f2b5c"
-                                            : "#2563eb"
-                                      }
-                                    />
-                                  ))}
-                                </Bar>
-                              </BarChart>
-                            </ResponsiveContainer>
-                          </div>
-                        </div>
-
-                        <div className="border-t border-border/60 pt-5">
-                          <p className="text-xs font-semibold text-foreground mb-1">
-                            Harga Satuan Bangunan (HSB) per m² — DKI Jakarta 2026
-                          </p>
-                          <p className="text-[11px] text-muted-foreground mb-3">
-                            Data publik resmi portal Bangun Jakarta (DCKTRP DKI).
-                          </p>
-                          {loadingPublicData ? (
-                            <div className="h-[230px] flex items-center justify-center text-xs text-muted-foreground">
-                              Memuat data HSB DKI 2026...
-                            </div>
-                          ) : hsbChartData.length === 0 ? (
-                            <div className="h-[180px] flex flex-col items-center justify-center text-xs text-muted-foreground gap-2">
-                              <Building2 className="h-6 w-6 opacity-60" />
-                              <span>Data HSB publik belum tersedia saat ini.</span>
-                            </div>
-                          ) : (
-                            <div className="h-[280px] w-full">
-                              <ResponsiveContainer width="100%" height="100%">
-                                <BarChart
-                                  data={hsbChartData}
-                                  layout="vertical"
-                                  margin={{ top: 12, right: 20, left: 4, bottom: 4 }}
-                                >
-                                  <CartesianGrid
-                                    strokeDasharray="3 3"
-                                    horizontal={false}
-                                    opacity={0.35}
-                                  />
-                                  <XAxis
-                                    type="number"
-                                    tickFormatter={(val: number) =>
-                                      `${(val / 1000000).toFixed(1)} jt`
-                                    }
-                                    tick={{ fontSize: 11 }}
-                                  />
-                                  <YAxis
-                                    type="category"
-                                    dataKey="shortName"
-                                    width={142}
-                                    tick={{ fontSize: 11 }}
-                                  />
-                                  <Tooltip
-                                    formatter={(value: number) => [
-                                      `${formatCurrency(value)} / m²`,
-                                      "Tarif HSB 2026",
-                                    ]}
-                                    labelFormatter={(_label, payload) =>
-                                      payload?.[0]?.payload?.name ?? ""
-                                    }
-                                    contentStyle={{
-                                      borderRadius: "8px",
-                                      border: "1px solid hsl(var(--border))",
-                                      fontSize: "12px",
-                                    }}
-                                  />
-                                  <Bar
-                                    dataKey="pricePerM2"
-                                    fill="#1d4ed8"
-                                    radius={[0, 6, 6, 0]}
-                                    isAnimationActive
-                                    animationDuration={750}
-                                  />
-                                </BarChart>
-                              </ResponsiveContainer>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {explorerTab === "prices" && (
-                      <div className="space-y-3.5 min-w-0">
+                    <div className="space-y-3.5 min-w-0">
                         <div className="rounded-lg border border-blue-200/80 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/25 px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-[11px]">
                           <div className="min-w-0">
                             <span className="font-semibold text-[#0f2b5c] dark:text-blue-200">
@@ -1820,7 +1600,6 @@ export function LandingPage() {
                           </div>
                         </div>
                       </div>
-                    )}
                   </CardContent>
                 </Card>
               </div>
