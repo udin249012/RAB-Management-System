@@ -988,41 +988,42 @@ export function LandingPage() {
 
                     {heroPreviewTab === "ahsp" && (
                       <div className="space-y-3">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-foreground">
-                            Komposisi Analisis Harga Satuan (AHSP)
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-foreground min-w-0">
+                            Komposisi Analisis Harga Satuan (AHSP) Jabodetabek
                           </span>
-                          <Badge variant="secondary" className="text-[10px]">
-                            SE DJBK 47/2026
+                          <Badge variant="secondary" className="text-[10px] shrink-0 whitespace-nowrap">
+                            SE DJBK &amp; SSH 2026
                           </Badge>
                         </div>
                         <div className="grid grid-cols-3 gap-2.5 text-center">
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Tenaga Kerja</p>
                             <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
-                              {laborTotalCount || 85} acuan
+                              {jabodetabekCategoryTotals.labor.toLocaleString("id-ID")} acuan
                             </p>
                           </div>
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Material</p>
                             <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
-                              {(catalogTotalCount || 13750).toLocaleString("id-ID")}
+                              {jabodetabekCategoryTotals.material.toLocaleString("id-ID")}
                             </p>
                           </div>
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Peralatan</p>
                             <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
-                              {equipmentTotalCount || 185} alat
+                              {jabodetabekCategoryTotals.equipment.toLocaleString("id-ID")} alat
                             </p>
                           </div>
                         </div>
                         <div className="rounded-lg border border-blue-200/80 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 p-3 text-xs text-muted-foreground leading-relaxed">
                           Tersedia{" "}
                           <strong className="text-foreground">
-                            {(hspTotalCount || 2227).toLocaleString("id-ID")} pekerjaan HSP
+                            {jabodetabekCategoryTotals.work.toLocaleString("id-ID")} pekerjaan HSP
+                            &amp; HSPK
                           </strong>{" "}
-                          yang dapat disalin 1 klik ke menu AHSP lengkap dengan koefisien tenaga,
-                          material, dan peralatannya.
+                          lintas Jabodetabek yang siap disalin ke menu AHSP lengkap dengan
+                          komponen tenaga kerja, material, dan peralatannya.
                         </div>
                       </div>
                     )}
