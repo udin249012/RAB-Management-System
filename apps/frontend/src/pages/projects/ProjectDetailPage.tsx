@@ -937,10 +937,29 @@ export function ProjectDetailPage() {
                                 </Badge>
                               </div>
                             </td>
-                            <td className="py-2.5 px-4 text-right font-mono text-xs font-bold text-[#0f2b5c] dark:text-blue-200">
+                            <td className="py-2.5 px-4 text-right font-mono text-xs font-bold text-[#0f2b5c] dark:text-blue-200 whitespace-nowrap">
                               {formatCurrency(group.subtotal)}
                             </td>
-                            <td />
+                            <td className="py-2 px-3 text-center whitespace-nowrap">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px] bg-white/90 dark:bg-background hover:bg-primary hover:text-primary-foreground border-blue-200/90 dark:border-blue-800"
+                                aria-label={`Tambah item ke Divisi ${groupIdx + 1}: ${group.divisionName}`}
+                                onClick={() => {
+                                  setAddModalOpen(true);
+                                  setCatalogPickerTab("barang");
+                                  setMaterialSearch("");
+                                  setSelectedCatalogItems([]);
+                                  setAddDivisionInput(group.divisionName);
+                                  setNotesInput("");
+                                }}
+                              >
+                                <Plus className="h-3 w-3" />
+                                <span>Tambah</span>
+                              </Button>
+                            </td>
                           </tr>
                           {group.items.map((item, idx) => (
                             <tr key={item.id} className="hover:bg-muted/30 transition-colors">
@@ -1723,7 +1742,9 @@ export function ProjectDetailPage() {
       />
 
       <datalist id="rab-division-presets">
-        {RAB_DIVISION_PRESETS.map((divName) => (
+        {Array.from(
+          new Set([...divisionSummary.map((d) => d.divisionName), ...RAB_DIVISION_PRESETS]),
+        ).map((divName) => (
           <option key={divName} value={divName} />
         ))}
       </datalist>
