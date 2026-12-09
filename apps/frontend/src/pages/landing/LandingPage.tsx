@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  BarChart3,
   Building2,
   Calculator,
   CheckCircle2,
@@ -202,14 +201,14 @@ const CORE_MODULES = [
     icon: Database,
     title: "Katalog Master & Harga Acuan Jabodetabek",
     description:
-      "Kelola master barang internal sekaligus tarik referensi 14.000+ survei material Bangun Jakarta DKI dan import Excel SSH Bodetabek.",
+      "Kelola master barang internal sekaligus akses referensi resmi Bangun Jakarta DKI, SSH/HSPK Bodetabek (JDIH BPK RI), dan import Excel.",
     wide: true,
   },
   {
     icon: Calculator,
     title: "Analisis Harga Satuan (AHSP)",
     description:
-      "Hitung harga satuan dari koefisien tenaga, material, dan peralatan atau salin 1 klik dari 2.200+ acuan HSP DKI 2026.",
+      "Hitung harga satuan dari koefisien tenaga, material, dan peralatan atau salin langsung dari acuan HSP DKI dan HSPK Bodetabek.",
     wide: false,
   },
   {
@@ -640,23 +639,20 @@ export function LandingPage() {
     const bodetabekEquip = regionalSummary.reduce((acc, r) => acc + (r.equipmentCount ?? 0), 0);
     const bodetabekWork = regionalSummary.reduce((acc, r) => acc + (r.workCount ?? 0), 0);
     const bodetabekLabor = regionalSummary.reduce((acc, r) => acc + (r.laborCount ?? 0), 0);
-    const hasLiveRegional =
-      bodetabekMaterial + bodetabekEquip + bodetabekWork + bodetabekLabor > 0;
 
-    const material =
-      (hasLiveRegional ? bodetabekMaterial : 33164) +
-      (catalogTotalCount || 13750) +
-      vendorTotalCount;
-    const equipment = (hasLiveRegional ? bodetabekEquip : 14586) + (equipmentTotalCount || 185);
-    const work = (hasLiveRegional ? bodetabekWork : 368) + (hspTotalCount || 2227);
-    const labor = (hasLiveRegional ? bodetabekLabor : 62) + (laborTotalCount || 85);
+    const material = bodetabekMaterial + catalogTotalCount + vendorTotalCount;
+    const equipment = bodetabekEquip + equipmentTotalCount;
+    const work = bodetabekWork + hspTotalCount;
+    const labor = bodetabekLabor + laborTotalCount;
+    const total = material + equipment + work + labor;
 
     return {
       material,
       equipment,
       work,
       labor,
-      total: material + equipment + work + labor,
+      total,
+      ready: total > 0,
     };
   }, [
     regionalSummary,
@@ -667,11 +663,36 @@ export function LandingPage() {
     laborTotalCount,
   ]);
 
+  const pickRegionalCategory = (
+    current: PriceRowCategory,
+    summary?: RegionalSshRegionSummary,
+  ): PriceRowCategory => {
+    const countOf = (cat: PriceRowCategory): number => {
+      if (!summary) return 0;
+      if (cat === "MATERIAL") return summary.materialCount ?? 0;
+      if (cat === "HSP") return summary.workCount ?? 0;
+      if (cat === "ALAT") return summary.equipmentCount ?? 0;
+      if (cat === "UPAH") return summary.laborCount ?? 0;
+      return 0;
+    };
+
+    const candidate: PriceRowCategory = current === "VENDOR" ? "MATERIAL" : current;
+    if (!summary || summary.itemCount === 0 || countOf(candidate) > 0) {
+      return candidate;
+    }
+
+    const order: PriceRowCategory[] = ["MATERIAL", "HSP", "ALAT", "UPAH"];
+    return order.find((cat) => countOf(cat) > 0) ?? "MATERIAL";
+  };
+
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground font-sans flex flex-col">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link to="/" className="flex items-center gap-2.5 min-w-0">
+          <Link
+            to="/"
+            className="flex items-center gap-2.5 min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <BrandLogo className="h-9 w-9 shrink-0 shadow-sm" />
             <div className="min-w-0">
               <p className="text-sm font-bold tracking-tight text-foreground leading-tight truncate">
@@ -699,7 +720,7 @@ export function LandingPage() {
                     scrollToSection(sec.id);
                   }}
                   className={cn(
-                    "relative px-3 py-1.5 rounded-md transition-colors whitespace-nowrap",
+                    "relative px-3 py-1.5 rounded-md transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isActive
                       ? "text-primary font-semibold bg-primary/10"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
@@ -743,7 +764,7 @@ export function LandingPage() {
                     scrollToSection(sec.id);
                   }}
                   className={cn(
-                    "text-center text-[11px] py-1 px-1 rounded-md transition-colors whitespace-nowrap truncate",
+                    "text-center text-[11px] py-1 px-1 rounded-md transition-colors whitespace-nowrap truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isActive
                       ? "bg-primary/10 text-primary font-semibold"
                       : "text-muted-foreground hover:text-foreground",
@@ -796,7 +817,7 @@ export function LandingPage() {
                         scrollToSection("eksplorasi-jabodetabek");
                       }}
                     >
-                      <BarChart3 className="h-4 w-4" />
+                      <Database className="h-4 w-4" aria-hidden="true" />
                       Eksplorasi Acuan Jabodetabek
                     </a>
                   </Button>
@@ -832,9 +853,15 @@ export function LandingPage() {
                     </Badge>
                   </div>
 
-                  <div className="border-b border-border/70 px-3 sm:px-4 py-2 grid grid-cols-3 gap-1.5 bg-slate-50/80 dark:bg-muted/30">
+                  <div
+                    role="tablist"
+                    aria-label="Ringkasan data acuan"
+                    className="border-b border-border/70 px-3 sm:px-4 py-2 grid grid-cols-3 gap-1.5 bg-slate-50/80 dark:bg-muted/30"
+                  >
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={heroPreviewTab === "rab"}
                       onClick={() => setHeroPreviewTab("rab")}
                       className={cn(
                         "px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium whitespace-nowrap text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -847,6 +874,8 @@ export function LandingPage() {
                     </button>
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={heroPreviewTab === "ahsp"}
                       onClick={() => setHeroPreviewTab("ahsp")}
                       className={cn(
                         "px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium whitespace-nowrap text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -859,6 +888,8 @@ export function LandingPage() {
                     </button>
                     <button
                       type="button"
+                      role="tab"
+                      aria-selected={heroPreviewTab === "monitoring"}
                       onClick={() => setHeroPreviewTab("monitoring")}
                       className={cn(
                         "px-2 py-1.5 rounded-md text-[11px] sm:text-xs font-medium whitespace-nowrap text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -879,7 +910,9 @@ export function LandingPage() {
                             Cakupan Data Acuan Resmi Jabodetabek
                           </span>
                           <span className="font-mono tabular-nums font-bold text-primary shrink-0 whitespace-nowrap">
-                            {jabodetabekCategoryTotals.total.toLocaleString("id-ID")} item
+                            {jabodetabekCategoryTotals.ready
+                              ? `${jabodetabekCategoryTotals.total.toLocaleString("id-ID")} item`
+                              : "Memuat..."}
                           </span>
                         </div>
                         {[
@@ -904,18 +937,22 @@ export function LandingPage() {
                             color: "bg-amber-500",
                           },
                         ].map((row) => {
-                          const widthPct = Math.max(
-                            4,
-                            Math.round(
-                              (row.count / Math.max(jabodetabekCategoryTotals.total, 1)) * 100,
-                            ),
-                          );
+                          const widthPct = jabodetabekCategoryTotals.ready
+                            ? Math.max(
+                                4,
+                                Math.round(
+                                  (row.count / Math.max(jabodetabekCategoryTotals.total, 1)) * 100,
+                                ),
+                              )
+                            : 0;
                           return (
                             <div key={row.label} className="space-y-1">
                               <div className="flex justify-between gap-2 text-xs">
                                 <span className="text-muted-foreground truncate">{row.label}</span>
                                 <span className="font-mono tabular-nums font-semibold text-foreground shrink-0 whitespace-nowrap">
-                                  {row.count.toLocaleString("id-ID")} item
+                                  {jabodetabekCategoryTotals.ready
+                                    ? `${row.count.toLocaleString("id-ID")} item`
+                                    : "—"}
                                 </span>
                               </div>
                               <div className="h-2 rounded-full bg-muted overflow-hidden">
@@ -952,27 +989,34 @@ export function LandingPage() {
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Tenaga Kerja</p>
                             <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
-                              {jabodetabekCategoryTotals.labor.toLocaleString("id-ID")} acuan
+                              {jabodetabekCategoryTotals.ready
+                                ? `${jabodetabekCategoryTotals.labor.toLocaleString("id-ID")} acuan`
+                                : "—"}
                             </p>
                           </div>
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Material</p>
                             <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
-                              {jabodetabekCategoryTotals.material.toLocaleString("id-ID")}
+                              {jabodetabekCategoryTotals.ready
+                                ? jabodetabekCategoryTotals.material.toLocaleString("id-ID")
+                                : "—"}
                             </p>
                           </div>
                           <div className="rounded-lg border p-3 bg-muted/25">
                             <p className="text-[11px] text-muted-foreground">Peralatan</p>
                             <p className="text-sm font-bold font-mono tabular-nums text-primary mt-1">
-                              {jabodetabekCategoryTotals.equipment.toLocaleString("id-ID")} alat
+                              {jabodetabekCategoryTotals.ready
+                                ? `${jabodetabekCategoryTotals.equipment.toLocaleString("id-ID")} alat`
+                                : "—"}
                             </p>
                           </div>
                         </div>
                         <div className="rounded-lg border border-blue-200/80 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 p-3 text-xs text-muted-foreground leading-relaxed">
                           Tersedia{" "}
                           <strong className="text-foreground">
-                            {jabodetabekCategoryTotals.work.toLocaleString("id-ID")} pekerjaan HSP
-                            &amp; HSPK
+                            {jabodetabekCategoryTotals.ready
+                              ? `${jabodetabekCategoryTotals.work.toLocaleString("id-ID")} pekerjaan HSP & HSPK`
+                              : "acuan pekerjaan HSP & HSPK"}
                           </strong>{" "}
                           lintas Jabodetabek yang siap disalin ke menu AHSP lengkap dengan
                           komponen tenaga kerja, material, dan peralatannya.
@@ -1143,7 +1187,7 @@ export function LandingPage() {
                       {isDkiSelected
                         ? "API Live Bangun Jakarta"
                         : selectedRegionalSummary
-                          ? `${selectedRegionalSummary.itemCount} Item SSH Resmi`
+                          ? `${selectedRegionalSummary.itemCount.toLocaleString("id-ID")} Item SSH Resmi`
                           : "Acuan UMK 2026"}
                     </CardDescription>
                   </CardHeader>
@@ -1155,10 +1199,11 @@ export function LandingPage() {
                         <button
                           key={region.regionName}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => {
                             setSelectedRegionName(region.regionName);
-                            if (region.regionName !== "DKI Jakarta" && priceCategory === "VENDOR") {
-                              setPriceCategory("MATERIAL");
+                            if (region.regionName !== "DKI Jakarta") {
+                              setPriceCategory((prev) => pickRegionalCategory(prev, sshInfo));
                             }
                             setPricePage(1);
                             setPriceSearchInput("");
@@ -1200,7 +1245,7 @@ export function LandingPage() {
                               {region.regionName === "DKI Jakarta"
                                 ? "API DKI Aktif"
                                 : sshInfo
-                                  ? `${sshInfo.itemCount} SSH`
+                                  ? `${sshInfo.itemCount.toLocaleString("id-ID")} SSH`
                                   : region.wageType}
                             </p>
                           </div>
@@ -1247,10 +1292,10 @@ export function LandingPage() {
                               href={selectedRegionSource.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-primary font-medium hover:underline shrink-0"
+                              className="inline-flex items-center gap-1 text-primary font-medium hover:underline shrink-0 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               <span>{selectedRegionSource.portal}</span>
-                              <ExternalLink className="h-3 w-3" />
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
                             </a>
                           ) : (
                             <span className="text-muted-foreground shrink-0">
@@ -1271,11 +1316,10 @@ export function LandingPage() {
                                 setPricePage(1);
                               }}
                             >
-                              Survei Material (
+                              Survei Material
                               {catalogTotalCount > 0
-                                ? catalogTotalCount.toLocaleString("id-ID")
-                                : "13.750"}
-                              )
+                                ? ` (${catalogTotalCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                             <Button
                               type="button"
@@ -1302,11 +1346,10 @@ export function LandingPage() {
                                 setPricePage(1);
                               }}
                             >
-                              Jasa / HSP (
+                              Jasa / HSP
                               {hspTotalCount > 0
-                                ? hspTotalCount.toLocaleString("id-ID")
-                                : "2.227"}
-                              )
+                                ? ` (${hspTotalCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                             <Button
                               type="button"
@@ -1318,11 +1361,10 @@ export function LandingPage() {
                                 setPricePage(1);
                               }}
                             >
-                              Peralatan (
+                              Peralatan
                               {equipmentTotalCount > 0
-                                ? equipmentTotalCount.toLocaleString("id-ID")
-                                : "185"}
-                              )
+                                ? ` (${equipmentTotalCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                             <Button
                               type="button"
@@ -1334,11 +1376,10 @@ export function LandingPage() {
                                 setPricePage(1);
                               }}
                             >
-                              Upah Kerja (
+                              Upah Kerja
                               {laborTotalCount > 0
-                                ? laborTotalCount.toLocaleString("id-ID")
-                                : "85"}
-                              )
+                                ? ` (${laborTotalCount.toLocaleString("id-ID")})`
+                                : ""}
                             </Button>
                           </div>
                         ) : (
@@ -1450,88 +1491,173 @@ export function LandingPage() {
                           )}
                         </form>
 
-                        <div className="overflow-x-auto rounded-lg border border-border/60 min-h-[540px] flex flex-col justify-between bg-background">
-                          <table className="w-full min-w-[520px] table-fixed text-left text-xs">
-                            <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
-                              <tr>
-                                <th className="py-2.5 px-3 w-[60%]">Uraian &amp; Sumber Dokumen</th>
-                                <th className="py-2.5 px-3 text-center w-[15%]">Satuan</th>
-                                <th className="py-2.5 px-3 text-right w-[25%] bg-blue-50/70 dark:bg-blue-950/30 text-[#0f2b5c] dark:text-blue-200">
-                                  Harga Resmi {selectedRegion?.shortLabel}
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border/50 bg-background">
-                              {loadingPrices ? (
-                                Array.from({ length: 10 }, (_, idx) => (
-                                  <tr key={`skeleton-${idx}`} className="h-[49px]">
-                                    <td className="py-2.5 px-3">
-                                      <div className="h-3.5 w-3/4 rounded bg-muted animate-pulse" />
-                                      <div className="h-2.5 w-1/2 rounded bg-muted/70 mt-1.5 animate-pulse" />
-                                    </td>
-                                    <td className="py-2.5 px-3 text-center">
-                                      <div className="h-3 w-8 mx-auto rounded bg-muted animate-pulse" />
-                                    </td>
-                                    <td className="py-2.5 px-3 text-right bg-blue-50/40 dark:bg-blue-950/20">
-                                      <div className="h-3 w-20 ml-auto rounded bg-muted animate-pulse" />
-                                    </td>
-                                  </tr>
-                                ))
-                              ) : priceRows.length === 0 ? (
-                                <tr className="h-[490px]">
-                                  <td
-                                    colSpan={3}
-                                    className="py-8 px-6 text-center text-muted-foreground align-middle"
-                                  >
-                                    {!isDkiSelected && !activeSearchQuery ? (
-                                      <div className="max-w-md mx-auto space-y-2">
-                                        <p className="font-semibold text-foreground">
-                                          Data SSH Resmi {selectedRegion?.regionName} Belum Tersedia di
-                                          Portal Publik
-                                        </p>
-                                        <p className="text-xs leading-relaxed">
-                                          Sistem tidak menggunakan angka estimasi/rumus. Admin dapat
-                                          mengunggah file Excel SSH resmi Pemda{" "}
-                                          {selectedRegion?.regionName} melalui menu{" "}
-                                          <strong className="text-foreground">
-                                            Katalog → Harga Acuan
-                                          </strong>
-                                          .
-                                        </p>
-                                      </div>
-                                    ) : (
-                                      "Tidak ada item yang cocok. Coba kata kunci lain (mis. semen, besi, beton, pipa, cat)."
-                                    )}
-                                  </td>
-                                </tr>
-                              ) : (
-                                priceRows.map((row) => (
-                                  <tr key={row.id} className="h-[49px] hover:bg-muted/30">
-                                    <td className="py-2 px-3">
-                                      <p
-                                        className="font-semibold text-foreground truncate"
-                                        title={row.name}
-                                      >
-                                        {row.name}
+                        <div className="rounded-lg border border-border/60 min-h-[540px] flex flex-col justify-between bg-background overflow-hidden">
+                          <div className="sm:hidden divide-y divide-border/50">
+                            {loadingPrices ? (
+                              Array.from({ length: 6 }, (_, idx) => (
+                                <div key={`m-skeleton-${idx}`} className="p-3 space-y-2">
+                                  <div className="h-3.5 w-4/5 rounded bg-muted animate-pulse" />
+                                  <div className="h-2.5 w-3/5 rounded bg-muted/70 animate-pulse" />
+                                  <div className="flex justify-between pt-1">
+                                    <div className="h-3 w-12 rounded bg-muted animate-pulse" />
+                                    <div className="h-3.5 w-24 rounded bg-muted animate-pulse" />
+                                  </div>
+                                </div>
+                              ))
+                            ) : priceRows.length === 0 ? (
+                              <div className="py-12 px-5 text-center text-xs text-muted-foreground">
+                                {!isDkiSelected && !activeSearchQuery ? (
+                                  (selectedRegionalSummary?.itemCount ?? 0) > 0 ? (
+                                    <div className="space-y-2">
+                                      <p className="font-semibold text-foreground">
+                                        Kategori Ini Belum Tersedia pada Dokumen SSH{" "}
+                                        {selectedRegion?.regionName}
                                       </p>
-                                      <p
-                                        className="text-[11px] text-muted-foreground truncate"
-                                        title={`${row.code} • ${row.meta}`}
-                                      >
-                                        {row.code} • {row.meta}
+                                      <p className="leading-relaxed">
+                                        Pilih kategori lain di atas yang memiliki jumlah item untuk
+                                        melihat daftar harga resmi {selectedRegion?.regionName}.
                                       </p>
-                                    </td>
-                                    <td className="py-2 px-3 text-center font-medium truncate">
+                                    </div>
+                                  ) : (
+                                    <div className="space-y-2">
+                                      <p className="font-semibold text-foreground">
+                                        Data SSH Resmi {selectedRegion?.regionName} Belum Tersedia
+                                        di Portal Publik
+                                      </p>
+                                      <p className="leading-relaxed">
+                                        Sistem tidak menggunakan angka estimasi/rumus. Admin dapat
+                                        mengunggah file Excel SSH resmi Pemda{" "}
+                                        {selectedRegion?.regionName} melalui menu{" "}
+                                        <strong className="text-foreground">
+                                          Katalog → Harga Acuan
+                                        </strong>
+                                        .
+                                      </p>
+                                    </div>
+                                  )
+                                ) : (
+                                  "Tidak ada item yang cocok. Coba kata kunci lain (mis. semen, besi, beton, pipa, cat)."
+                                )}
+                              </div>
+                            ) : (
+                              priceRows.map((row) => (
+                                <div key={`m-${row.id}`} className="p-3 space-y-1.5">
+                                  <p className="text-xs font-semibold text-foreground leading-snug line-clamp-2">
+                                    {row.name}
+                                  </p>
+                                  <p className="text-[11px] text-muted-foreground truncate">
+                                    {row.code} • {row.meta}
+                                  </p>
+                                  <div className="flex items-center justify-between gap-2 pt-1">
+                                    <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                                       {row.unit}
-                                    </td>
-                                    <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-primary bg-blue-50/40 dark:bg-blue-950/20 whitespace-nowrap">
+                                    </span>
+                                    <span className="text-xs font-mono tabular-nums font-bold text-primary">
                                       {formatCurrency(row.officialPrice)}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
+
+                          <div className="hidden sm:block overflow-x-auto">
+                            <table className="w-full min-w-[520px] table-fixed text-left text-xs">
+                              <thead className="bg-muted/50 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground border-b border-border/60">
+                                <tr>
+                                  <th className="py-2.5 px-3 w-[60%]">Uraian &amp; Sumber Dokumen</th>
+                                  <th className="py-2.5 px-3 text-center w-[15%]">Satuan</th>
+                                  <th className="py-2.5 px-3 text-right w-[25%] bg-blue-50/70 dark:bg-blue-950/30 text-[#0f2b5c] dark:text-blue-200">
+                                    Harga Resmi {selectedRegion?.shortLabel}
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-border/50 bg-background">
+                                {loadingPrices ? (
+                                  Array.from({ length: 10 }, (_, idx) => (
+                                    <tr key={`skeleton-${idx}`} className="h-[49px]">
+                                      <td className="py-2.5 px-3">
+                                        <div className="h-3.5 w-3/4 rounded bg-muted animate-pulse" />
+                                        <div className="h-2.5 w-1/2 rounded bg-muted/70 mt-1.5 animate-pulse" />
+                                      </td>
+                                      <td className="py-2.5 px-3 text-center">
+                                        <div className="h-3 w-8 mx-auto rounded bg-muted animate-pulse" />
+                                      </td>
+                                      <td className="py-2.5 px-3 text-right bg-blue-50/40 dark:bg-blue-950/20">
+                                        <div className="h-3 w-20 ml-auto rounded bg-muted animate-pulse" />
+                                      </td>
+                                    </tr>
+                                  ))
+                                ) : priceRows.length === 0 ? (
+                                  <tr className="h-[490px]">
+                                    <td
+                                      colSpan={3}
+                                      className="py-8 px-6 text-center text-muted-foreground align-middle"
+                                    >
+                                      {!isDkiSelected && !activeSearchQuery ? (
+                                        (selectedRegionalSummary?.itemCount ?? 0) > 0 ? (
+                                          <div className="max-w-md mx-auto space-y-2">
+                                            <p className="font-semibold text-foreground">
+                                              Kategori Ini Belum Tersedia pada Dokumen SSH{" "}
+                                              {selectedRegion?.regionName}
+                                            </p>
+                                            <p className="text-xs leading-relaxed">
+                                              Pilih kategori lain di atas yang memiliki jumlah item
+                                              untuk melihat daftar harga resmi{" "}
+                                              {selectedRegion?.regionName}.
+                                            </p>
+                                          </div>
+                                        ) : (
+                                          <div className="max-w-md mx-auto space-y-2">
+                                            <p className="font-semibold text-foreground">
+                                              Data SSH Resmi {selectedRegion?.regionName} Belum
+                                              Tersedia di Portal Publik
+                                            </p>
+                                            <p className="text-xs leading-relaxed">
+                                              Sistem tidak menggunakan angka estimasi/rumus. Admin
+                                              dapat mengunggah file Excel SSH resmi Pemda{" "}
+                                              {selectedRegion?.regionName} melalui menu{" "}
+                                              <strong className="text-foreground">
+                                                Katalog → Harga Acuan
+                                              </strong>
+                                              .
+                                            </p>
+                                          </div>
+                                        )
+                                      ) : (
+                                        "Tidak ada item yang cocok. Coba kata kunci lain (mis. semen, besi, beton, pipa, cat)."
+                                      )}
                                     </td>
                                   </tr>
-                                ))
-                              )}
-                            </tbody>
-                          </table>
+                                ) : (
+                                  priceRows.map((row) => (
+                                    <tr key={row.id} className="h-[49px] hover:bg-muted/30">
+                                      <td className="py-2 px-3">
+                                        <p
+                                          className="font-semibold text-foreground truncate"
+                                          title={row.name}
+                                        >
+                                          {row.name}
+                                        </p>
+                                        <p
+                                          className="text-[11px] text-muted-foreground truncate"
+                                          title={`${row.code} • ${row.meta}`}
+                                        >
+                                          {row.code} • {row.meta}
+                                        </p>
+                                      </td>
+                                      <td className="py-2 px-3 text-center font-medium truncate">
+                                        {row.unit}
+                                      </td>
+                                      <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-primary bg-blue-50/40 dark:bg-blue-950/20 whitespace-nowrap">
+                                        {formatCurrency(row.officialPrice)}
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
                         </div>
 
                         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between text-[11px] text-muted-foreground">
@@ -1671,8 +1797,8 @@ export function LandingPage() {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
             <span>
-              RAB Management System • Acuan publik: Bangun Jakarta DCKTRP DKI, SE DJBK No.
-              47/SE/Dk/2026, &amp; SK UMP/UMK 2026 Jabodetabek.
+              RAB Management System • Acuan publik: Bangun Jakarta DCKTRP DKI, JDIH BPK RI
+              (SSH/HSPK Bodetabek), SE DJBK No. 47/SE/Dk/2026, &amp; SK UMP/UMK 2026 Jabodetabek.
             </span>
           </div>
           <span>Akses khusus administrator internal</span>

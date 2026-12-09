@@ -143,14 +143,14 @@ describe("LandingPage", () => {
     ).toBeInTheDocument();
 
     // Switch Hero live summary tab
-    fireEvent.click(screen.getByRole("button", { name: "Rentang Upah" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Rentang Upah" }));
     expect(screen.getByText(/Rentang UMP \/ UMK 2026 \(9 Wilayah Jabodetabek\)/i)).toBeInTheDocument();
 
     // Switch Jabodetabek explorer region (price table is displayed directly)
     fireEvent.click(screen.getByRole("button", { name: /Kota Bekasi/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Semen Sika")).toBeInTheDocument();
+      expect(screen.getAllByText("Semen Sika").length).toBeGreaterThan(0);
       expect(screen.getByText("Harga Resmi Kota Bekasi")).toBeInTheDocument();
     });
   });
