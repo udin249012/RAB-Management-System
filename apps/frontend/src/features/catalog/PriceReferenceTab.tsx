@@ -80,9 +80,21 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
 
   // 1. Bangun Jakarta Katalog state
   const [bjSourceMode, setBjSourceMode] = useState<BangunJakartaCatalogSourceMode>("survey");
+  const [bjKategoriId, setBjKategoriId] = useState<"" | 1 | 2 | 3>("");
   const [bjCatalogSearchInput, setBjCatalogSearchInput] = useState("");
   const [bjCatalogSearch, setBjCatalogSearch] = useState("");
   const [bjCatalogPage, setBjCatalogPage] = useState(1);
+
+  useEffect(() => {
+    const trimmed = bjCatalogSearchInput.trim();
+    const timer = window.setTimeout(() => {
+      setBjCatalogSearch((prev) => {
+        if (prev !== trimmed) setBjCatalogPage(1);
+        return trimmed;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [bjCatalogSearchInput]);
   const [bjCatalogItems, setBjCatalogItems] = useState<BangunJakartaCatalogItem[]>([]);
   const [bjCatalogMeta, setBjCatalogMeta] = useState<PaginationMeta | undefined>();
   const [bjCatalogLoading, setBjCatalogLoading] = useState(false);
@@ -149,6 +161,7 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
         page: bjCatalogPage,
         limit: 15,
         search: bjCatalogSearch || undefined,
+        kategoriMaterialId: bjSourceMode === "survey" && bjKategoriId !== "" ? bjKategoriId : undefined,
       });
       setBjCatalogItems(res.items);
       setBjCatalogMeta(res.meta);
@@ -158,7 +171,7 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
     } finally {
       setBjCatalogLoading(false);
     }
-  }, [bjSourceMode, bjCatalogPage, bjCatalogSearch]);
+  }, [bjSourceMode, bjKategoriId, bjCatalogPage, bjCatalogSearch]);
 
   const loadBjHspCategories = useCallback(async () => {
     try {
@@ -518,7 +531,7 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
 
           <CardContent className="pt-4 space-y-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   size="sm"
@@ -541,6 +554,32 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
                 >
                   Katalog Vendor DKI
                 </Button>
+                {bjSourceMode === "survey" && (
+                  <div className="flex flex-wrap items-center gap-1.5 border-l border-border/70 pl-2">
+                    {(
+                      [
+                        { id: "", label: "Semua" },
+                        { id: 2, label: "Material" },
+                        { id: 1, label: "Peralatan" },
+                        { id: 3, label: "Upah Kerja" },
+                      ] as const
+                    ).map((cat) => (
+                      <Button
+                        key={String(cat.id)}
+                        type="button"
+                        size="sm"
+                        className="h-8 text-xs"
+                        variant={bjKategoriId === cat.id ? "secondary" : "ghost"}
+                        onClick={() => {
+                          setBjKategoriId(cat.id);
+                          setBjCatalogPage(1);
+                        }}
+                      >
+                        {cat.label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <form

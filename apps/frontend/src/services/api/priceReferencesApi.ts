@@ -74,6 +74,7 @@ export const priceReferencesApi = {
     page?: number;
     limit?: number;
     search?: string;
+    kategoriMaterialId?: 1 | 2 | 3;
   }): Promise<{ items: BangunJakartaCatalogItem[]; meta?: PaginationMeta }> {
     const res = await apiClient.get<ApiSuccessResponse<BangunJakartaCatalogItem[]>>(
       "/price-references/bangun-jakarta/katalog",
