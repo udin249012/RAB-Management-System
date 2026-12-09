@@ -66,17 +66,17 @@ export function CatalogPage() {
   }, [loadReferences]);
 
   const tabs: Array<{ key: CatalogTabKey; label: string }> = [
-    { key: "materials", label: "Barang & Perlengkapan" },
+    { key: "materials", label: "Daftar Item & Harga" },
+    { key: "acuan", label: "Harga Acuan Pemerintah (DKI & Bodetabek)" },
     { key: "references", label: "Kategori & Satuan" },
-    { key: "standards", label: "Referensi Item Standar" },
-    { key: "acuan", label: "Harga Acuan (DKI & Jabodetabek)" },
+    { key: "standards", label: "Template Item Standar" },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Katalog Barang & Referensi Harga"
-        description="Kelola master data barang, kategori & satuan, pustaka item standar, serta harga acuan resmi DKI Jakarta dan SSH/HSPK Jabodetabek."
+        title="Master Harga & Katalog"
+        description="Kelola daftar barang, peralatan, upah, dan jasa internal serta akses harga acuan resmi DKI Jakarta dan SSH/HSPK Bodetabek."
       />
 
       <div className="border-b flex gap-2 overflow-x-auto" role="tablist">

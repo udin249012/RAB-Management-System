@@ -497,7 +497,7 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
           onClick={() => setActiveView("dki-katalog")}
         >
           <Building2 className="h-4 w-4" />
-          Material &amp; Survei DKI (Bangun Jakarta)
+          Harga DKI Jakarta (Bangun Jakarta)
         </Button>
         <Button
           type="button"
@@ -506,7 +506,7 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
           onClick={() => setActiveView("dki-hsp")}
         >
           <Layers className="h-4 w-4" />
-          HSP / AHSP DKI 2026
+          Paket Pekerjaan / Jasa (HSP DKI)
         </Button>
         <Button
           type="button"
@@ -515,7 +515,7 @@ export function PriceReferenceTab({ onSyncedCatalog }: PriceReferenceTabProps) {
           onClick={() => setActiveView("bodetabek-ssh")}
         >
           <MapPin className="h-4 w-4" />
-          SSH / HSPK Bodetabek (Excel &amp; Manual)
+          Harga Daerah Bodetabek (SSH)
         </Button>
       </div>
 

@@ -4,7 +4,10 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Coins,
+  Database,
   Download,
   FileSpreadsheet,
   FileText,
@@ -17,6 +20,7 @@ import {
   Trash2,
   Upload,
   User,
+  Users,
   Wallet,
   Wrench,
 } from "lucide-react";
@@ -29,10 +33,12 @@ import {
   type AhspAnalysis,
   type Material,
   type MaterialCategory,
+  type PaginationMeta,
   type ProjectDetail,
   type ProjectStatus,
   type RabDetail,
   type RabItem,
+  type RegionalPriceItemGroup,
   type Unit,
 } from "@rab/shared-types";
 import { ahspApi } from "@/services/api/ahspApi";
@@ -40,6 +46,7 @@ import { projectsApi } from "@/services/api/projectsApi";
 import { filesApi } from "@/services/api/filesApi";
 import { rabApi } from "@/services/api/rabApi";
 import { catalogApi } from "@/services/api/catalogApi";
+import { priceReferencesApi } from "@/services/api/priceReferencesApi";
 import { reportsApi } from "@/services/api/reportsApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { isFirebaseClientConfigured, uploadFileToFirebaseStorage } from "@/services/firebase";
@@ -70,9 +77,23 @@ const RAB_DIVISION_PRESETS = [
   "VII. Sewa Alat & Operasional",
 ];
 
+const BODETABEK_REF_REGIONS = [
+  "Kota Bekasi",
+  "Kota Depok",
+  "Kab. Bogor",
+  "Kota Tangerang",
+  "Kota Tangerang Selatan",
+  "Kab. Tangerang",
+] as const;
+
+function isOhUnitSymbol(unitSymbol: string): boolean {
+  const u = unitSymbol.trim().toUpperCase();
+  return u === "OH" || u === "HOK";
+}
+
 interface CatalogPickerOption {
   key: string;
-  kind: "BARANG" | "JASA_AHSP" | "JASA_UPAH";
+  kind: "BARANG" | "JASA_AHSP" | "JASA_UPAH" | "ACUAN_RESMI";
   mode: RabItemMode;
   ahspId?: string;
   code: string;
@@ -85,7 +106,7 @@ interface CatalogPickerOption {
 
 interface SelectedCatalogDraft {
   key: string;
-  kind: "BARANG" | "JASA_AHSP" | "JASA_UPAH";
+  kind: "BARANG" | "JASA_AHSP" | "JASA_UPAH" | "ACUAN_RESMI";
   mode: RabItemMode;
   ahspId?: string;
   code: string;
@@ -94,6 +115,8 @@ interface SelectedCatalogDraft {
   unitPrice: number;
   defaultDivision: string;
   volume: string;
+  ohPeople?: string;
+  ohDays?: string;
 }
 
 export function ProjectDetailPage() {
@@ -110,14 +133,25 @@ export function ProjectDetailPage() {
   const [finalizing, setFinalizing] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "excel" | null>(null);
 
-  // Modal: Add Multiple Barang & Jasa from Catalog
+  // Modal: Add Multiple Barang, Jasa & Acuan Resmi
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [catalogPickerTab, setCatalogPickerTab] = useState<"barang" | "jasa">("barang");
+  const [catalogPickerTab, setCatalogPickerTab] = useState<"barang" | "jasa" | "acuan">("barang");
   const [materialSearch, setMaterialSearch] = useState("");
   const [selectedCatalogItems, setSelectedCatalogItems] = useState<SelectedCatalogDraft[]>([]);
   const [addDivisionInput, setAddDivisionInput] = useState("");
   const [notesInput, setNotesInput] = useState("");
   const [savingItem, setSavingItem] = useState(false);
+
+  // Live official reference search inside Project modal
+  const [refSource, setRefSource] = useState<"dki" | "bodetabek">("dki");
+  const [refDkiCategory, setRefDkiCategory] = useState<"MATERIAL" | "VENDOR" | "HSP" | "ALAT" | "UPAH">("MATERIAL");
+  const [refRegion, setRefRegion] = useState<string>("Kota Bekasi");
+  const [refGroup, setRefGroup] = useState<RegionalPriceItemGroup>("MATERIAL");
+  const [refDebouncedSearch, setRefDebouncedSearch] = useState("");
+  const [refPage, setRefPage] = useState(1);
+  const [refOptions, setRefOptions] = useState<CatalogPickerOption[]>([]);
+  const [refMeta, setRefMeta] = useState<PaginationMeta | undefined>();
+  const [refLoading, setRefLoading] = useState(false);
 
   // Modal: Add Manual Cost / Custom Item
   const [manualModalOpen, setManualModalOpen] = useState(false);
@@ -355,7 +389,138 @@ export function ProjectDetailPage() {
     return { barangCatalogOptions: barang, jasaCatalogOptions: jasa };
   }, [materials, ahspList, unitMap, categoryMap]);
 
+  useEffect(() => {
+    const trimmed = materialSearch.trim();
+    const timer = window.setTimeout(() => {
+      setRefDebouncedSearch((prev) => {
+        if (prev !== trimmed) setRefPage(1);
+        return trimmed;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [materialSearch]);
+
+  useEffect(() => {
+    if (!addModalOpen || catalogPickerTab !== "acuan") return;
+    let active = true;
+    setRefLoading(true);
+
+    const run = async () => {
+      try {
+        if (refSource === "dki") {
+          if (refDkiCategory === "HSP") {
+            const res = await priceReferencesApi.listPublicHsp({
+              search: refDebouncedSearch || undefined,
+              page: refPage,
+              limit: 8,
+            });
+            if (!active) return;
+            setRefOptions(
+              res.items.map((item) => ({
+                key: `ref-hsp:${item.id}`,
+                kind: "ACUAN_RESMI",
+                mode: RabItemMode.MANUAL,
+                code: `HSP-${item.id}`,
+                name: item.name,
+                unitSymbol: item.unit,
+                unitPrice: item.totalPrice,
+                categoryName: `Jasa / HSP DKI • ${item.categoryName}`,
+              })),
+            );
+            setRefMeta(res.meta);
+          } else if (refDkiCategory === "VENDOR") {
+            const res = await priceReferencesApi.listPublicCatalog({
+              sourceMode: "vendor",
+              search: refDebouncedSearch || undefined,
+              page: refPage,
+              limit: 8,
+            });
+            if (!active) return;
+            setRefOptions(
+              res.items.map((item) => ({
+                key: `ref-vnd:${item.id}`,
+                kind: "ACUAN_RESMI",
+                mode: RabItemMode.MANUAL,
+                code: `VND-${item.id}`,
+                name: item.name,
+                unitSymbol: item.unit,
+                unitPrice: item.unitPrice,
+                categoryName: item.subCategory || "Katalog Vendor DKI",
+              })),
+            );
+            setRefMeta(res.meta);
+          } else {
+            const kategoriMaterialId: 1 | 2 | 3 =
+              refDkiCategory === "ALAT" ? 1 : refDkiCategory === "UPAH" ? 3 : 2;
+            const prefix =
+              refDkiCategory === "ALAT" ? "ALT" : refDkiCategory === "UPAH" ? "UPH" : "BJ";
+            const res = await priceReferencesApi.listPublicCatalog({
+              sourceMode: "survey",
+              kategoriMaterialId,
+              search: refDebouncedSearch || undefined,
+              page: refPage,
+              limit: 8,
+            });
+            if (!active) return;
+            setRefOptions(
+              res.items.map((item) => ({
+                key: `ref-${prefix}:${item.id}`,
+                kind: "ACUAN_RESMI",
+                mode: RabItemMode.MANUAL,
+                code: `${prefix}-${item.id}`,
+                name: item.name,
+                unitSymbol: item.unit,
+                unitPrice: item.unitPrice,
+                categoryName:
+                  refDkiCategory === "UPAH"
+                    ? "Upah & Tenaga Kerja (DKI)"
+                    : refDkiCategory === "ALAT"
+                      ? "Peralatan (DKI)"
+                      : item.subCategory || "Material DKI 2026",
+              })),
+            );
+            setRefMeta(res.meta);
+          }
+        } else {
+          const res = await priceReferencesApi.listPublicRegionalPrices({
+            regionName: refRegion,
+            itemGroup: refGroup,
+            search: refDebouncedSearch || undefined,
+            page: refPage,
+            limit: 8,
+          });
+          if (!active) return;
+          setRefOptions(
+            res.items.map((item) => ({
+              key: `ref-reg:${item.id}`,
+              kind: "ACUAN_RESMI",
+              mode: RabItemMode.MANUAL,
+              code: item.code,
+              name: item.name,
+              unitSymbol: item.unitSymbol,
+              unitPrice: item.unitPrice,
+              categoryName: `${item.regionName} • ${item.itemGroup}`,
+            })),
+          );
+          setRefMeta(res.meta);
+        }
+      } catch {
+        if (!active) return;
+        setRefOptions([]);
+        setRefMeta({ page: 1, limit: 8, total: 0, totalPages: 1 });
+      } finally {
+        if (active) setRefLoading(false);
+      }
+    };
+
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [addModalOpen, catalogPickerTab, refSource, refDkiCategory, refRegion, refGroup, refDebouncedSearch, refPage]);
+
   const activeCatalogOptions = useMemo(() => {
+    if (catalogPickerTab === "acuan") return refOptions;
     const source = catalogPickerTab === "barang" ? barangCatalogOptions : jasaCatalogOptions;
     if (!materialSearch.trim()) return source;
     const q = materialSearch.toLowerCase();
@@ -366,7 +531,7 @@ export function ProjectDetailPage() {
         opt.categoryName.toLowerCase().includes(q) ||
         (opt.specification && opt.specification.toLowerCase().includes(q)),
     );
-  }, [catalogPickerTab, barangCatalogOptions, jasaCatalogOptions, materialSearch]);
+  }, [catalogPickerTab, refOptions, barangCatalogOptions, jasaCatalogOptions, materialSearch]);
 
   const selectedKeySet = useMemo(
     () => new Set(selectedCatalogItems.map((it) => it.key)),
@@ -398,7 +563,24 @@ export function ProjectDetailPage() {
 
   const updateSelectedCatalogVolume = (key: string, volume: string) => {
     setSelectedCatalogItems((prev) =>
-      prev.map((it) => (it.key === key ? { ...it, volume } : it)),
+      prev.map((it) =>
+        it.key === key ? { ...it, volume, ohPeople: undefined, ohDays: undefined } : it,
+      ),
+    );
+  };
+
+  const updateSelectedCatalogOh = (key: string, patch: { ohPeople?: string; ohDays?: string }) => {
+    setSelectedCatalogItems((prev) =>
+      prev.map((it) => {
+        if (it.key !== key) return it;
+        const next = { ...it, ...patch };
+        const people = Number(next.ohPeople) || 0;
+        const days = Number(next.ohDays) || 0;
+        if (people > 0 && days > 0) {
+          next.volume = String(people * days);
+        }
+        return next;
+      }),
     );
   };
 
@@ -1269,8 +1451,8 @@ export function ProjectDetailPage() {
             <div className="space-y-3.5">
               <div
                 role="tablist"
-                aria-label="Kategori katalog barang dan jasa"
-                className="grid grid-cols-2 gap-1.5 rounded-lg bg-muted/60 p-1"
+                aria-label="Sumber pilihan barang, jasa, dan harga acuan"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-lg bg-muted/60 p-1"
               >
                 <button
                   type="button"
@@ -1278,14 +1460,14 @@ export function ProjectDetailPage() {
                   aria-selected={catalogPickerTab === "barang"}
                   onClick={() => setCatalogPickerTab("barang")}
                   className={cn(
-                    "flex items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     catalogPickerTab === "barang"
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted",
                   )}
                 >
                   <Package className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Barang &amp; Material ({barangCatalogOptions.length})</span>
+                  <span>Barang ({barangCatalogOptions.length})</span>
                 </button>
                 <button
                   type="button"
@@ -1293,16 +1475,136 @@ export function ProjectDetailPage() {
                   aria-selected={catalogPickerTab === "jasa"}
                   onClick={() => setCatalogPickerTab("jasa")}
                   className={cn(
-                    "flex items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     catalogPickerTab === "jasa"
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted",
                   )}
                 >
                   <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Jasa, AHSP &amp; Upah ({jasaCatalogOptions.length})</span>
+                  <span>Jasa &amp; Upah ({jasaCatalogOptions.length})</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={catalogPickerTab === "acuan"}
+                  onClick={() => {
+                    setCatalogPickerTab("acuan");
+                    setRefPage(1);
+                  }}
+                  className={cn(
+                    "flex items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    catalogPickerTab === "acuan"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Database className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Acuan Resmi (DKI &amp; Bodetabek)</span>
                 </button>
               </div>
+
+              {catalogPickerTab === "acuan" && (
+                <div className="space-y-2 rounded-lg border border-border/70 bg-muted/25 p-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-7 text-xs"
+                      variant={refSource === "dki" ? "default" : "outline"}
+                      onClick={() => {
+                        setRefSource("dki");
+                        setRefPage(1);
+                      }}
+                    >
+                      DKI Jakarta (Live)
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-7 text-xs"
+                      variant={refSource === "bodetabek" ? "default" : "outline"}
+                      onClick={() => {
+                        setRefSource("bodetabek");
+                        setRefPage(1);
+                      }}
+                    >
+                      SSH Bodetabek (6 Wilayah)
+                    </Button>
+                  </div>
+
+                  {refSource === "dki" ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: "MATERIAL", label: "Material" },
+                          { id: "VENDOR", label: "Katalog Vendor" },
+                          { id: "HSP", label: "Jasa / HSP" },
+                          { id: "ALAT", label: "Peralatan" },
+                          { id: "UPAH", label: "Upah Kerja" },
+                        ] as const
+                      ).map((cat) => (
+                        <Button
+                          key={cat.id}
+                          type="button"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          variant={refDkiCategory === cat.id ? "secondary" : "ghost"}
+                          onClick={() => {
+                            setRefDkiCategory(cat.id);
+                            setRefPage(1);
+                          }}
+                        >
+                          {cat.label}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-12 items-center">
+                      <div className="sm:col-span-5">
+                        <Select
+                          aria-label="Pilih wilayah Bodetabek"
+                          value={refRegion}
+                          onChange={(e) => {
+                            setRefRegion(e.target.value);
+                            setRefPage(1);
+                          }}
+                        >
+                          {BODETABEK_REF_REGIONS.map((region) => (
+                            <option key={region} value={region}>
+                              {region}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      <div className="sm:col-span-7 flex flex-wrap gap-1">
+                        {(
+                          [
+                            { id: "MATERIAL", label: "Material" },
+                            { id: "PEKERJAAN", label: "Jasa / HSPK" },
+                            { id: "ALAT", label: "Peralatan" },
+                            { id: "UPAH", label: "Upah" },
+                          ] as const
+                        ).map((grp) => (
+                          <Button
+                            key={grp.id}
+                            type="button"
+                            size="sm"
+                            className="h-7 text-[11px]"
+                            variant={refGroup === grp.id ? "secondary" : "ghost"}
+                            onClick={() => {
+                              setRefGroup(grp.id);
+                              setRefPage(1);
+                            }}
+                          >
+                            {grp.label}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="relative">
                 <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -1311,12 +1613,16 @@ export function ProjectDetailPage() {
                   aria-label={
                     catalogPickerTab === "barang"
                       ? "Cari barang atau material"
-                      : "Cari jasa, AHSP, atau upah"
+                      : catalogPickerTab === "jasa"
+                        ? "Cari jasa, AHSP, atau upah"
+                        : "Cari harga acuan resmi DKI atau Bodetabek"
                   }
                   placeholder={
                     catalogPickerTab === "barang"
                       ? "Cari karpet, vinyl, cat, kabel, semen..."
-                      : "Cari tukang, pekerja, pemasangan stop kontak..."
+                      : catalogPickerTab === "jasa"
+                        ? "Cari tukang, pekerja, pemasangan stop kontak..."
+                        : "Ketik kata kunci (mis. karpet, cat tembok, tukang batu, stop kontak)..."
                   }
                   value={materialSearch}
                   onChange={(e) => setMaterialSearch(e.target.value)}
@@ -1325,11 +1631,17 @@ export function ProjectDetailPage() {
               </div>
 
               <div className="rounded-lg border border-border/70 max-h-60 overflow-y-auto divide-y divide-border/50 bg-background">
-                {activeCatalogOptions.length === 0 ? (
+                {catalogPickerTab === "acuan" && refLoading ? (
+                  <div className="py-8 px-4 text-center text-xs text-muted-foreground">
+                    Memuat harga acuan resmi...
+                  </div>
+                ) : activeCatalogOptions.length === 0 ? (
                   <div className="py-8 px-4 text-center text-xs text-muted-foreground">
                     {catalogPickerTab === "barang"
                       ? "Tidak ada barang/material yang cocok di katalog."
-                      : "Tidak ada jasa, AHSP, atau upah yang cocok di katalog."}
+                      : catalogPickerTab === "jasa"
+                        ? "Tidak ada jasa, AHSP, atau upah yang cocok di katalog."
+                        : "Tidak ada item acuan resmi yang cocok. Coba kata kunci lebih singkat."}
                   </div>
                 ) : (
                   activeCatalogOptions.map((opt) => {
@@ -1362,7 +1674,9 @@ export function ProjectDetailPage() {
                                   ? "Barang"
                                   : opt.kind === "JASA_AHSP"
                                     ? "AHSP"
-                                    : "Upah / Jasa"}
+                                    : opt.kind === "ACUAN_RESMI"
+                                      ? "Acuan Resmi"
+                                      : "Upah / Jasa"}
                               </Badge>
                             </div>
                             <p className="text-[11px] text-muted-foreground truncate">
@@ -1381,6 +1695,40 @@ export function ProjectDetailPage() {
                   })
                 )}
               </div>
+
+              {catalogPickerTab === "acuan" && refMeta && refMeta.totalPages > 1 && (
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>
+                    Total <strong className="text-foreground">{refMeta.total.toLocaleString("id-ID")}</strong>{" "}
+                    item • Halaman <strong className="text-foreground">{refPage}</strong> /{" "}
+                    <strong className="text-foreground">{refMeta.totalPages.toLocaleString("id-ID")}</strong>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      aria-label="Halaman acuan sebelumnya"
+                      className="h-7 w-7"
+                      disabled={refPage <= 1 || refLoading}
+                      onClick={() => setRefPage((p) => Math.max(1, p - 1))}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      aria-label="Halaman acuan berikutnya"
+                      className="h-7 w-7"
+                      disabled={refPage >= refMeta.totalPages || refLoading}
+                      onClick={() => setRefPage((p) => Math.min(refMeta.totalPages, p + 1))}
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </SectionCard>
 
@@ -1450,7 +1798,37 @@ export function ProjectDetailPage() {
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {isOhUnitSymbol(item.unitSymbol) && (
+                            <div className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted/40 rounded-md px-1.5 py-0.5">
+                              <Users className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />
+                              <Input
+                                aria-label={`Jumlah orang untuk ${item.name}`}
+                                type="number"
+                                min="1"
+                                step="1"
+                                placeholder="Org"
+                                value={item.ohPeople ?? ""}
+                                onChange={(e) =>
+                                  updateSelectedCatalogOh(item.key, { ohPeople: e.target.value })
+                                }
+                                className="h-6 w-11 px-1 text-[10px] font-mono tabular-nums text-center"
+                              />
+                              <span>×</span>
+                              <Input
+                                aria-label={`Jumlah hari untuk ${item.name}`}
+                                type="number"
+                                min="1"
+                                step="0.5"
+                                placeholder="Hr"
+                                value={item.ohDays ?? ""}
+                                onChange={(e) =>
+                                  updateSelectedCatalogOh(item.key, { ohDays: e.target.value })
+                                }
+                                className="h-6 w-11 px-1 text-[10px] font-mono tabular-nums text-center"
+                              />
+                            </div>
+                          )}
                           <div className="flex items-center gap-1.5">
                             <Input
                               aria-label={`Volume ${item.name}`}

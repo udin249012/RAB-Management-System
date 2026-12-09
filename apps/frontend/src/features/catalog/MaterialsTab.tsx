@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Download, History, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import type { Material, MaterialCategory, PaginationMeta, Unit } from "@rab/shared-types";
+import {
+  MaterialCategoryGroup,
+  type Material,
+  type MaterialCategory,
+  type PaginationMeta,
+  type Unit,
+} from "@rab/shared-types";
 import { catalogApi, type MaterialImportResponse } from "@/services/api/catalogApi";
 import { extractApiErrorMessage } from "@/services/api/axiosClient";
 import { formatCurrency, formatDateTime } from "@/utils/formatters";
@@ -35,6 +41,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [groupFilter, setGroupFilter] = useState<"" | MaterialCategoryGroup>("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
@@ -62,6 +69,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
         page,
         limit: 15,
         search: search.trim() || undefined,
+        group: groupFilter || undefined,
         categoryId: categoryFilter || undefined,
         isActive: statusFilter || undefined,
       });
@@ -72,7 +80,7 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
     } finally {
       setLoading(false);
     }
-  }, [page, search, categoryFilter, statusFilter]);
+  }, [page, search, groupFilter, categoryFilter, statusFilter]);
 
   useEffect(() => {
     void fetchMaterials();
@@ -267,6 +275,32 @@ export function MaterialsTab({ units, categories }: MaterialsTabProps) {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(
+          [
+            { id: "", label: "Semua" },
+            { id: MaterialCategoryGroup.MATERIAL, label: "Barang & Material" },
+            { id: MaterialCategoryGroup.EQUIPMENT, label: "Peralatan" },
+            { id: MaterialCategoryGroup.SERVICE, label: "Upah & Jasa" },
+          ] as const
+        ).map((pill) => (
+          <Button
+            key={pill.id || "all"}
+            type="button"
+            size="sm"
+            className="h-8 text-xs"
+            variant={groupFilter === pill.id ? "default" : "outline"}
+            onClick={() => {
+              setGroupFilter(pill.id);
+              setCategoryFilter("");
+              setPage(1);
+            }}
+          >
+            {pill.label}
+          </Button>
+        ))}
+      </div>
+
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="grid gap-2 sm:grid-cols-3 flex-1">
           <div className="relative">
