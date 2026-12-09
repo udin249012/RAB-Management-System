@@ -684,11 +684,17 @@ export function LandingPage() {
 
   const highestUmk = umkData[0];
   const lowestUmk = umkData[umkData.length - 1];
+  const totalBodetabekSshItems = useMemo(() => {
+    const sum = regionalSummary.reduce((acc, r) => acc + r.itemCount, 0);
+    return sum > 0 ? sum : 47680;
+  }, [regionalSummary]);
   const totalBangunJakartaItems =
     (catalogTotalCount || 13750) +
     (hspTotalCount || 2227) +
     (equipmentTotalCount || 185) +
-    (laborTotalCount || 85);
+    (laborTotalCount || 85) +
+    vendorTotalCount;
+  const totalJabodetabekItems = totalBodetabekSshItems + totalBangunJakartaItems;
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-background text-foreground font-sans flex flex-col">
@@ -866,7 +872,7 @@ export function LandingPage() {
                           : "text-muted-foreground hover:text-foreground hover:bg-muted",
                       )}
                     >
-                      Cakupan DKI
+                      Cakupan Data
                     </button>
                     <button
                       type="button"
@@ -899,43 +905,46 @@ export function LandingPage() {
                       <div className="space-y-3.5">
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-foreground min-w-0">
-                            Komposisi Referensi Publik Bangun Jakarta 2026
+                            Cakupan Data Acuan Resmi Jabodetabek
                           </span>
                           <span className="font-mono tabular-nums font-bold text-primary shrink-0 whitespace-nowrap">
-                            {totalBangunJakartaItems.toLocaleString("id-ID")} item
+                            {totalJabodetabekItems.toLocaleString("id-ID")} item
                           </span>
                         </div>
                         {[
                           {
-                            label: "Material Konstruksi (Survei DKI)",
-                            count: catalogTotalCount || 13750,
+                            label: "SSH & HSPK Bodetabek (5 Wilayah — JDIH BPK RI)",
+                            count: totalBodetabekSshItems,
                             color: "bg-primary",
                           },
                           {
-                            label: "Harga Satuan Pekerjaan (HSP / AHSP)",
-                            count: hspTotalCount || 2227,
+                            label: "Survei Material DKI (Bangun Jakarta)",
+                            count: catalogTotalCount || 13750,
                             color: "bg-[#0f2b5c]",
                           },
                           {
-                            label: "Peralatan & Sewa Alat",
-                            count: equipmentTotalCount || 185,
+                            label: "Jasa / HSP & AHSP DKI (SE DJBK 47/2026)",
+                            count: hspTotalCount || 2227,
                             color: "bg-blue-500",
                           },
                           {
-                            label: "Upah & Tenaga Kerja",
-                            count: laborTotalCount || 85,
+                            label: "Katalog Vendor, Peralatan & Upah DKI",
+                            count:
+                              vendorTotalCount +
+                              (equipmentTotalCount || 185) +
+                              (laborTotalCount || 85),
                             color: "bg-amber-500",
                           },
                         ].map((row) => {
                           const widthPct = Math.max(
                             4,
-                            Math.round((row.count / Math.max(totalBangunJakartaItems, 1)) * 100),
+                            Math.round((row.count / Math.max(totalJabodetabekItems, 1)) * 100),
                           );
                           return (
                             <div key={row.label} className="space-y-1">
-                              <div className="flex justify-between text-xs">
-                                <span className="text-muted-foreground">{row.label}</span>
-                                <span className="font-mono tabular-nums font-semibold text-foreground">
+                              <div className="flex justify-between gap-2 text-xs">
+                                <span className="text-muted-foreground truncate">{row.label}</span>
+                                <span className="font-mono tabular-nums font-semibold text-foreground shrink-0 whitespace-nowrap">
                                   {row.count.toLocaleString("id-ID")} item
                                 </span>
                               </div>
@@ -952,8 +961,8 @@ export function LandingPage() {
                           );
                         })}
                         <p className="text-[11px] text-muted-foreground pt-1">
-                          Seluruh item dapat disalin langsung ke Katalog Barang dan AHSP internal
-                          setelah login administrator.
+                          Mencakup API Live DKI Jakarta serta SSH/HSPK resmi Kota Bekasi, Kota
+                          Depok, Kab. Bogor, Kota &amp; Kab. Tangerang.
                         </p>
                       </div>
                     )}
