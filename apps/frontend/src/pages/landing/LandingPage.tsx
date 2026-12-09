@@ -804,7 +804,7 @@ export function LandingPage() {
                   <span className="truncate">Platform Internal Penyusunan RAB &amp; Kontrol Biaya</span>
                 </div>
 
-                <h1 className="animate-fade-up anim-delay-100 text-2xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-foreground leading-[1.28]">
+                <h1 className="animate-fade-up anim-delay-100 text-2xl/[1.3] sm:text-4xl/[1.25] lg:text-[42px]/[1.26] font-bold tracking-tight text-foreground">
                   Kendalikan Anggaran Proyek dari{" "}
                   <span className="text-primary">Harga Satuan hingga Realisasi</span>
                 </h1>
