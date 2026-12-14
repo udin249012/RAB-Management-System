@@ -15,7 +15,6 @@ import {
   MapPin,
   Package,
   Pencil,
-  Percent,
   Plus,
   Search,
   Trash2,
@@ -174,13 +173,6 @@ export function ProjectDetailPage() {
   const [renameDivisionTarget, setRenameDivisionTarget] = useState<string | null>(null);
   const [renameDivisionValue, setRenameDivisionValue] = useState("");
   const [savingDivisionRename, setSavingDivisionRename] = useState(false);
-
-  // Modal: Quick PPN / Overhead / Profit settings
-  const [taxModalOpen, setTaxModalOpen] = useState(false);
-  const [taxPercentInput, setTaxPercentInput] = useState("11");
-  const [overheadPercentInput, setOverheadPercentInput] = useState("0");
-  const [profitPercentInput, setProfitPercentInput] = useState("0");
-  const [savingTax, setSavingTax] = useState(false);
 
   // Modal: Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<RabItem | null>(null);
@@ -892,39 +884,6 @@ export function ProjectDetailPage() {
     }
   };
 
-  const handleSaveTaxSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!rabDoc) return;
-    const taxPercent = Math.max(0, Number(taxPercentInput) || 0);
-    const overheadPercent = Math.max(0, Number(overheadPercentInput) || 0);
-    const profitPercent = Math.max(0, Number(profitPercentInput) || 0);
-
-    setSavingTax(true);
-    try {
-      const payload = {
-        taxPercent,
-        overheadPercent,
-        profitPercent,
-      };
-      if (rabDoc.status === RabStatus.FINAL) {
-        const revision = await rabApi.createRevision(rabDoc.id);
-        await rabApi.update(revision.id, payload);
-        const finalized = await rabApi.finalize(revision.id);
-        setRabDoc(finalized);
-      } else {
-        await rabApi.update(rabDoc.id, payload);
-        const finalized = await rabApi.finalize(rabDoc.id);
-        setRabDoc(finalized);
-      }
-      toast.success(`Pengaturan PPN (${taxPercent}%) & biaya diperbarui`);
-      setTaxModalOpen(false);
-    } catch (err) {
-      toast.error(extractApiErrorMessage(err, "Gagal memperbarui PPN & parameter biaya"));
-    } finally {
-      setSavingTax(false);
-    }
-  };
-
   // Delete Material from Project
   const handleConfirmDelete = async () => {
     if (!rabDoc || !deleteTarget) return;
@@ -1025,22 +984,6 @@ export function ProjectDetailPage() {
               >
                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                 <span>{finalizing ? "Mengaktifkan..." : "Aktifkan ke Dashboard"}</span>
-              </Button>
-            )}
-            {rabDoc && projectItems.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setTaxPercentInput(String(rabDoc.taxPercent ?? 0));
-                  setOverheadPercentInput(String(rabDoc.overheadPercent ?? 0));
-                  setProfitPercentInput(String(rabDoc.profitPercent ?? 0));
-                  setTaxModalOpen(true);
-                }}
-              >
-                <Percent className="h-4 w-4 text-primary" />
-                <span>PPN ({rabDoc.taxPercent ?? 0}%)</span>
               </Button>
             )}
             <Button
@@ -1329,61 +1272,10 @@ export function ProjectDetailPage() {
                       ))
                     )}
                   </tbody>
-                  <tfoot className="border-t-2 border-border/80 bg-muted/30">
-                    {rabDoc &&
-                      ((rabDoc.taxAmount ?? 0) > 0 ||
-                        (rabDoc.overheadAmount ?? 0) > 0 ||
-                        (rabDoc.profitAmount ?? 0) > 0) && (
-                        <>
-                          <tr className="text-xs text-muted-foreground">
-                            <td colSpan={6} className="py-2 px-4 text-right font-medium">
-                              Subtotal Pekerjaan:
-                            </td>
-                            <td className="py-2 px-4 text-right font-mono font-semibold text-foreground">
-                              {formatCurrency(rabDoc.subtotal)}
-                            </td>
-                            <td />
-                          </tr>
-                          {(rabDoc.overheadAmount ?? 0) > 0 && (
-                            <tr className="text-xs text-muted-foreground">
-                              <td colSpan={6} className="py-1.5 px-4 text-right">
-                                Overhead ({rabDoc.overheadPercent}%):
-                              </td>
-                              <td className="py-1.5 px-4 text-right font-mono">
-                                {formatCurrency(rabDoc.overheadAmount)}
-                              </td>
-                              <td />
-                            </tr>
-                          )}
-                          {(rabDoc.profitAmount ?? 0) > 0 && (
-                            <tr className="text-xs text-muted-foreground">
-                              <td colSpan={6} className="py-1.5 px-4 text-right">
-                                Profit ({rabDoc.profitPercent}%):
-                              </td>
-                              <td className="py-1.5 px-4 text-right font-mono">
-                                {formatCurrency(rabDoc.profitAmount)}
-                              </td>
-                              <td />
-                            </tr>
-                          )}
-                          {(rabDoc.taxAmount ?? 0) > 0 && (
-                            <tr className="text-xs text-muted-foreground">
-                              <td colSpan={6} className="py-1.5 px-4 text-right">
-                                PPN ({rabDoc.taxPercent}%):
-                              </td>
-                              <td className="py-1.5 px-4 text-right font-mono">
-                                {formatCurrency(rabDoc.taxAmount)}
-                              </td>
-                              <td />
-                            </tr>
-                          )}
-                        </>
-                      )}
-                    <tr className="font-bold border-t border-border/60">
+                  <tfoot className="border-t-2 border-border/80 bg-muted/30 font-bold">
+                    <tr>
                       <td colSpan={6} className="py-3.5 px-4 text-right text-sm">
-                        {rabDoc && (rabDoc.taxPercent ?? 0) > 0
-                          ? `TOTAL ESTIMASI RAB (TERMASUK PPN ${rabDoc.taxPercent}%):`
-                          : "TOTAL ESTIMASI RAB:"}
+                        TOTAL ESTIMASI RAB:
                       </td>
                       <td className="py-3.5 px-4 text-right text-base text-primary font-mono">
                         {formatCurrency(grandTotalCost)}
@@ -2325,87 +2217,6 @@ export function ProjectDetailPage() {
               required
             />
           </FormField>
-        </form>
-      </Modal>
-
-      {/* Modal: Atur PPN, Overhead & Profit */}
-      <Modal
-        open={taxModalOpen}
-        onClose={() => setTaxModalOpen(false)}
-        title="Pengaturan PPN & Biaya Tambahan (%)"
-        description="Atur tarif PPN (0% atau 11%), overhead, dan profit untuk dokumen RAB ini."
-        maxWidthClassName="max-w-md"
-        footer={
-          <ModalFooter className="px-0 py-0 border-0 bg-transparent">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setTaxModalOpen(false)}
-              disabled={savingTax}
-            >
-              Batal
-            </Button>
-            <Button type="submit" form="rab-tax-settings-form" disabled={savingTax}>
-              {savingTax ? "Menyimpan..." : "Simpan & Hitung Ulang"}
-            </Button>
-          </ModalFooter>
-        }
-      >
-        <form id="rab-tax-settings-form" onSubmit={handleSaveTaxSettings} className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={taxPercentInput === "11" ? "default" : "outline"}
-              onClick={() => setTaxPercentInput("11")}
-            >
-              Pakai PPN 11%
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={taxPercentInput === "0" ? "default" : "outline"}
-              onClick={() => setTaxPercentInput("0")}
-            >
-              Tanpa PPN (0%)
-            </Button>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <FormField label="PPN (%)" htmlFor="quick-tax-pct">
-              <Input
-                id="quick-tax-pct"
-                type="number"
-                step="any"
-                min="0"
-                max="100"
-                value={taxPercentInput}
-                onChange={(e) => setTaxPercentInput(e.target.value)}
-              />
-            </FormField>
-            <FormField label="Overhead (%)" htmlFor="quick-oh-pct">
-              <Input
-                id="quick-oh-pct"
-                type="number"
-                step="any"
-                min="0"
-                max="100"
-                value={overheadPercentInput}
-                onChange={(e) => setOverheadPercentInput(e.target.value)}
-              />
-            </FormField>
-            <FormField label="Profit (%)" htmlFor="quick-profit-pct">
-              <Input
-                id="quick-profit-pct"
-                type="number"
-                step="any"
-                min="0"
-                max="100"
-                value={profitPercentInput}
-                onChange={(e) => setProfitPercentInput(e.target.value)}
-              />
-            </FormField>
-          </div>
         </form>
       </Modal>
 
