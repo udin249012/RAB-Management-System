@@ -1,8 +1,10 @@
 import {
+  Calculator,
   FolderKanban,
   LayoutDashboard,
   Package,
   Settings,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 
@@ -17,20 +19,32 @@ export const MAIN_NAV_ITEMS: NavItem[] = [
   {
     path: "/dashboard",
     label: "Dashboard",
-    description: "Ringkasan RAB kantor dan estimasi anggaran barang",
+    description: "Ringkasan proyek RAB dan serapan anggaran",
     icon: LayoutDashboard,
   },
   {
     path: "/projects",
     label: "Daftar RAB",
-    description: "Kelola daftar RAB kantor dan input kebutuhan barang langsung dari katalog",
+    description: "Kelola proyek dan rincian RAB per divisi pekerjaan",
     icon: FolderKanban,
   },
   {
     path: "/catalog",
-    label: "Katalog Barang",
-    description: "Master data barang, perlengkapan kantor, harga satuan, kategori, dan satuan",
+    label: "Master Harga",
+    description: "Master barang, peralatan, upah, jasa, dan harga acuan Jabodetabek",
     icon: Package,
+  },
+  {
+    path: "/ahsp",
+    label: "Analisis AHSP",
+    description: "Susun koefisien tenaga, bahan, dan alat berbasis SNI & HSP DKI",
+    icon: Calculator,
+  },
+  {
+    path: "/monitoring",
+    label: "Monitoring Realisasi",
+    description: "Pantau realisasi biaya aktual terhadap pagu RAB proyek",
+    icon: TrendingUp,
   },
   {
     path: "/settings",

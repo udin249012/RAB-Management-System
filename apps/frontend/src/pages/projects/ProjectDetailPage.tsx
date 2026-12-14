@@ -169,6 +169,11 @@ export function ProjectDetailPage() {
   const [editPriceInput, setEditPriceInput] = useState<string>("");
   const [savingEdit, setSavingEdit] = useState(false);
 
+  // Modal: Batch Rename Division
+  const [renameDivisionTarget, setRenameDivisionTarget] = useState<string | null>(null);
+  const [renameDivisionValue, setRenameDivisionValue] = useState("");
+  const [savingDivisionRename, setSavingDivisionRename] = useState(false);
+
   // Modal: Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<RabItem | null>(null);
   const [deletingItem, setDeletingItem] = useState(false);
@@ -837,6 +842,48 @@ export function ProjectDetailPage() {
     }
   };
 
+  // Batch rename all items in a division
+  const handleRenameDivision = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rabDoc || !renameDivisionTarget) return;
+    const nextName = renameDivisionValue.trim();
+    if (!nextName) {
+      toast.error("Nama divisi baru wajib diisi");
+      return;
+    }
+    if (nextName === renameDivisionTarget) {
+      setRenameDivisionTarget(null);
+      return;
+    }
+
+    setSavingDivisionRename(true);
+    try {
+      const updatedItems = rabDoc.items.map((it, idx) => {
+        const currentDiv = (it.sectionName || "Umum & Lainnya").trim() || "Umum & Lainnya";
+        return {
+          sectionName: currentDiv === renameDivisionTarget ? nextName : it.sectionName,
+          order: idx + 1,
+          mode: it.mode,
+          workItemId: it.workItemId,
+          ahspId: it.ahspId,
+          name: it.name,
+          volume: it.volume,
+          unitSnapshot: it.unitSnapshot,
+          unitPriceSnapshot: it.unitPriceSnapshot,
+        };
+      });
+
+      await persistProjectItems(updatedItems);
+      toast.success(`Nama divisi diperbarui menjadi "${nextName}"`);
+      setRenameDivisionTarget(null);
+      setRenameDivisionValue("");
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, "Gagal mengubah nama divisi"));
+    } finally {
+      setSavingDivisionRename(false);
+    }
+  };
+
   // Delete Material from Project
   const handleConfirmDelete = async () => {
     if (!rabDoc || !deleteTarget) return;
@@ -1122,6 +1169,20 @@ export function ProjectDetailPage() {
                                 <Badge variant="outline" className="text-[10px] bg-white/80 dark:bg-background/60">
                                   {group.items.length} item
                                 </Badge>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-6 w-6 text-[#0f2b5c]/80 hover:text-primary dark:text-blue-200"
+                                  aria-label={`Ubah nama Divisi ${groupIdx + 1}: ${group.divisionName}`}
+                                  title="Ubah nama divisi"
+                                  onClick={() => {
+                                    setRenameDivisionTarget(group.divisionName);
+                                    setRenameDivisionValue(group.divisionName);
+                                  }}
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </Button>
                               </div>
                             </td>
                             <td className="py-2.5 px-4 text-right font-mono text-xs font-bold text-[#0f2b5c] dark:text-blue-200 whitespace-nowrap">
@@ -2110,6 +2171,52 @@ export function ProjectDetailPage() {
               )}
             </div>
           </SectionCard>
+        </form>
+      </Modal>
+
+      {/* Modal: Ubah Nama Divisi Sekaligus */}
+      <Modal
+        open={Boolean(renameDivisionTarget)}
+        onClose={() => setRenameDivisionTarget(null)}
+        title="Ubah Nama Divisi Pekerjaan"
+        description="Seluruh item di dalam divisi ini akan otomatis dipindahkan ke nama divisi baru."
+        maxWidthClassName="max-w-lg"
+        footer={
+          <ModalFooter className="px-0 py-0 border-0 bg-transparent">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRenameDivisionTarget(null)}
+              disabled={savingDivisionRename}
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form="rename-division-form"
+              disabled={savingDivisionRename || !renameDivisionValue.trim()}
+            >
+              {savingDivisionRename ? "Menyimpan..." : "Simpan Nama Divisi"}
+            </Button>
+          </ModalFooter>
+        }
+      >
+        <form id="rename-division-form" onSubmit={handleRenameDivision} className="space-y-4">
+          <FormField
+            label="Nama Divisi Baru"
+            htmlFor="rename-division-input"
+            required
+            hint={`Sebelumnya: "${renameDivisionTarget ?? ""}"`}
+          >
+            <Input
+              id="rename-division-input"
+              list="rab-division-presets"
+              value={renameDivisionValue}
+              onChange={(e) => setRenameDivisionValue(e.target.value)}
+              placeholder="Contoh: Pekerjaan Lantai (Karpet & Vinyl)"
+              required
+            />
+          </FormField>
         </form>
       </Modal>
 
