@@ -15,8 +15,6 @@ describe("Sidebar navigation", () => {
       "Dashboard",
       "Daftar RAB",
       "Master Harga",
-      "Analisis AHSP",
-      "Monitoring Realisasi",
       "Pengaturan",
     ];
 
