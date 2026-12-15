@@ -23,6 +23,7 @@ import { reportsRouter } from "./modules/reports/reports.routes.js";
 import { settingsRouter } from "./modules/settings/settings.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
 import { priceReferencesRouter } from "./modules/price-references/priceReferences.routes.js";
+import { aiChatRouter } from "./modules/ai-chat/aiChat.routes.js";
 
 export function createApp(): Express {
   const env = loadEnvironment();
@@ -97,6 +98,7 @@ export function createApp(): Express {
   app.use("/api/v1/settings", settingsRouter);
   app.use("/api/v1/users", usersRouter);
   app.use("/api/v1/price-references", priceReferencesRouter);
+  app.use("/api/v1/ai-chat", aiChatRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

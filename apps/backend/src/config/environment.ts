@@ -27,6 +27,11 @@ const environmentSchema = z.object({
   FIREBASE_AUTH_EMULATOR_HOST: z.string().default("127.0.0.1:9099"),
   FIREBASE_STORAGE_EMULATOR_HOST: z.string().default("127.0.0.1:9199"),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  OPENAI_API_KEY: z
+    .string()
+    .optional()
+    .transform((val) => (val ? val.replace(/^["']|["']$/g, "").trim() : undefined)),
+  OPENAI_MODEL: z.string().default("gpt-4o-mini"),
 });
 
 export type AppEnvironment = z.infer<typeof environmentSchema>;
