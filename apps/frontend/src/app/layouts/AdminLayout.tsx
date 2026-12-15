@@ -3,7 +3,6 @@ import { Outlet } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
-import { RabAiChatbot } from "@/components/shared/RabAiChatbot";
 
 export function AdminLayout() {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -33,8 +32,6 @@ export function AdminLayout() {
           </main>
         </div>
       </div>
-
-      <RabAiChatbot />
     </div>
   );
 }
