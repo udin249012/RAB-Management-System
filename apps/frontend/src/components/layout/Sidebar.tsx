@@ -78,10 +78,18 @@ export function Sidebar({
           {!collapsed && (
             <GlassSidebarFooter>
               <div className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/90 dark:bg-muted/30 px-3 py-2.5 text-xs">
-                <p className="font-semibold text-slate-800 dark:text-foreground">
-                  Mode Administrator
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2 w-2 rounded-full bg-emerald-500 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <p className="font-semibold text-slate-800 dark:text-foreground">
+                    Mode Administrator
+                  </p>
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Sistem Aktif • Siap Hitung RAB
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">REST API v1 Terintegrasi</p>
               </div>
             </GlassSidebarFooter>
           )}

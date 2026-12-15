@@ -79,7 +79,11 @@ export function CatalogPage() {
         description="Kelola daftar barang, peralatan, upah, dan jasa internal serta akses harga acuan resmi DKI Jakarta dan SSH/HSPK Bodetabek."
       />
 
-      <div className="border-b flex gap-2 overflow-x-auto" role="tablist">
+      <div
+        className="rounded-xl border border-slate-200/85 dark:border-border bg-white dark:bg-card p-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex gap-1.5 overflow-x-auto"
+        role="tablist"
+        aria-label="Navigasi master harga dan katalog"
+      >
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -88,10 +92,10 @@ export function CatalogPage() {
             aria-selected={activeTab === tab.key}
             onClick={() => selectTab(tab.key)}
             className={cn(
-              "px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition-colors",
+              "px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               activeTab === tab.key
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground",
+                ? "bg-[#0f2b5c] text-white shadow-xs"
+                : "text-muted-foreground hover:text-foreground hover:bg-slate-100/80 dark:hover:bg-muted",
             )}
           >
             {tab.label}

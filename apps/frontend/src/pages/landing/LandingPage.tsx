@@ -795,7 +795,7 @@ export function LandingPage() {
       <main className="flex-1 min-w-0">
         <section
           id="beranda"
-          className="relative overflow-hidden border-b border-border/60 dot-bg scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center"
+          className="relative overflow-hidden border-b border-border/60 bg-[#F8FAFC] dark:bg-background dot-bg scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center"
         >
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 py-10 sm:py-14 lg:py-12">
             <div className="grid gap-8 lg:gap-10 lg:grid-cols-12 lg:items-center">
@@ -1162,7 +1162,7 @@ export function LandingPage() {
 
         <section
           id="eksplorasi-jabodetabek"
-          className="py-12 sm:py-16 lg:py-16 bg-muted/25 border-b border-border/60 scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center"
+          className="py-12 sm:py-16 lg:py-16 bg-[#F8FAFC] dark:bg-muted/25 border-b border-border/60 scroll-mt-24 md:scroll-mt-16 lg:min-h-[calc(100vh-4rem)] lg:flex lg:flex-col lg:justify-center"
         >
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 space-y-8">
             <Reveal className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">

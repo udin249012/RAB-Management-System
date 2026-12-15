@@ -1,5 +1,5 @@
 import { signOut } from "firebase/auth";
-import { LogOut, Menu, Moon, Sun, ShieldCheck } from "lucide-react";
+import { LogOut, Menu, Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { useTheme } from "@/app/providers/ThemeProvider";
 import { useAuthStore } from "@/features/authentication/authStore";
@@ -55,8 +55,13 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
           </Button>
 
           {admin && (
-            <div className="hidden md:flex items-center gap-2 rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/40 px-3 py-1.5">
-              <ShieldCheck className="h-4 w-4 text-primary" />
+            <div className="hidden md:flex items-center gap-2.5 rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/40 py-1.5 pl-1.5 pr-3">
+              <span
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0f2b5c] text-xs font-bold text-white"
+                aria-hidden="true"
+              >
+                {(admin.displayName || admin.email || "A").trim().charAt(0).toUpperCase()}
+              </span>
               <div className="text-left leading-tight">
                 <p className="text-xs font-semibold">{admin.displayName}</p>
                 <p className="text-[11px] text-muted-foreground">{admin.email}</p>

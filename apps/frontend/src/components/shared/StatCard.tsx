@@ -37,6 +37,8 @@ interface StatCardProps {
   progressPercent?: number;
   secondaryProgressPercent?: number;
   secondaryProgressClassName?: string;
+  /** `hero` renders the single most important figure on a navy surface. */
+  emphasis?: "default" | "hero";
   className?: string;
 }
 
@@ -53,8 +55,10 @@ export function StatCard({
   progressPercent,
   secondaryProgressPercent,
   secondaryProgressClassName = "bg-emerald-500",
+  emphasis = "default",
   className,
 }: StatCardProps) {
+  const isHero = emphasis === "hero";
   const clampedPrimary =
     progressPercent !== undefined ? Math.min(100, Math.max(0, progressPercent)) : undefined;
   const clampedSecondary =
@@ -62,19 +66,54 @@ export function StatCard({
       ? Math.min(100 - (clampedPrimary ?? 0), Math.max(0, secondaryProgressPercent))
       : undefined;
 
+  if (isHero) {
+    return (
+      <Card
+        className={cn(
+          "relative min-w-0 overflow-hidden border-[#0f2b5c] bg-[#0f2b5c] text-white shadow-sm",
+          className,
+        )}
+      >
+        <CardContent className="p-5 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-100/85">
+                {title}
+              </p>
+              <div className="text-xl sm:text-2xl font-bold tracking-tight font-mono tabular-nums text-white mt-1.5 truncate">
+                {value}
+              </div>
+            </div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-amber-400">
+              {icon}
+            </div>
+          </div>
+          {(subtitle || badge) && (
+            <div className="flex items-center justify-between gap-2 text-xs text-blue-100/85">
+              <div className="min-w-0 truncate">{subtitle}</div>
+              {badge && <div className="shrink-0">{badge}</div>}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card
       className={cn(
-        "relative min-w-0 overflow-hidden bg-gradient-to-b from-white to-slate-50/45 dark:from-card dark:to-card/85 hover:shadow-md hover:border-primary/30 transition-all duration-200",
+        "relative min-w-0 overflow-hidden bg-white dark:bg-card border-slate-200/90 dark:border-border shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:shadow-md hover:border-primary/35 transition-[border-color,box-shadow] duration-200",
         className,
       )}
     >
-      <div className={cn("h-0.5 w-full", TOP_BAR_STYLES[tone])} aria-hidden="true" />
+      <div className={cn("h-1 w-full", TOP_BAR_STYLES[tone])} aria-hidden="true" />
       <CardContent className="p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-muted-foreground">{title}</p>
-            <div className="text-xl sm:text-[25px] font-bold tracking-tight tabular-nums text-foreground mt-1 truncate">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {title}
+            </p>
+            <div className="text-xl sm:text-2xl font-bold tracking-tight font-mono tabular-nums text-slate-900 dark:text-foreground mt-1.5 truncate">
               {value}
             </div>
           </div>
@@ -100,12 +139,12 @@ export function StatCard({
             {clampedPrimary !== undefined && (
               <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-muted overflow-hidden flex">
                 <div
-                  className={cn("h-full transition-all duration-300", TOP_BAR_STYLES[tone])}
+                  className={cn("h-full transition-[width] duration-300", TOP_BAR_STYLES[tone])}
                   style={{ width: `${clampedPrimary}%` }}
                 />
                 {clampedSecondary !== undefined && clampedSecondary > 0 && (
                   <div
-                    className={cn("h-full transition-all duration-300", secondaryProgressClassName)}
+                    className={cn("h-full transition-[width] duration-300", secondaryProgressClassName)}
                     style={{ width: `${clampedSecondary}%` }}
                   />
                 )}

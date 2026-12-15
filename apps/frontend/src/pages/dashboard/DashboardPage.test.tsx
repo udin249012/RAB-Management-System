@@ -115,10 +115,10 @@ describe("DashboardPage", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Aktif: 2 • Selesai: 1")).toBeInTheDocument();
-      expect(screen.getByText("Estimasi RAB")).toBeInTheDocument();
-      expect(screen.getByText("Rata-rata RAB")).toBeInTheDocument();
-      expect(screen.getAllByText("3 RAB").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText("Aktif 2 • Selesai 1")).toBeInTheDocument();
+      expect(screen.getByText("Total Estimasi RAB")).toBeInTheDocument();
+      expect(screen.getByText("Rata-rata per RAB")).toBeInTheDocument();
+      expect(screen.getByText("Dari 3 RAB terdaftar")).toBeInTheDocument();
       expect(screen.getByText("RAB/2026/04/0001 — RAB Proyek A")).toBeInTheDocument();
       expect(screen.getByText("Memfinalisasi dokumen RAB/2026/04/0001")).toBeInTheDocument();
       expect(screen.getByText("RAB Ditunda")).toBeInTheDocument();

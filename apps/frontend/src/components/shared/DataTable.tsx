@@ -40,16 +40,16 @@ export function DataTable<TData>({
 
   return (
     <div className="space-y-3 min-w-0">
-      <div className="rounded-xl border border-slate-200/85 dark:border-border/80 bg-white dark:bg-card overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
+      <div className="rounded-xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="overflow-x-auto max-h-[70vh]">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50/90 dark:bg-muted/40 border-b border-slate-200/80 dark:border-border/70">
+            <thead className="sticky top-0 z-10 bg-slate-100/95 dark:bg-muted border-b border-slate-200 dark:border-border/70">
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
                     <th
                       key={header.id}
-                      className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-muted-foreground whitespace-nowrap"
+                      className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-muted-foreground whitespace-nowrap"
                     >
                       {header.isPlaceholder
                         ? null
@@ -63,10 +63,10 @@ export function DataTable<TData>({
               {table.getRowModel().rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="hover:bg-blue-50/35 dark:hover:bg-muted/30 transition-colors"
+                  className="hover:bg-blue-50/50 dark:hover:bg-muted/30 transition-colors"
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-4 py-3.5 align-middle">
+                    <td key={cell.id} className="px-4 py-3 align-middle">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   ))}

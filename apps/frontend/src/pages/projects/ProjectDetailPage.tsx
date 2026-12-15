@@ -1041,37 +1041,45 @@ export function ProjectDetailPage() {
         <CardContent className="pt-6 space-y-6">
           {/* Quick Metrics Bar */}
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-blue-200/80 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-950/35 p-4 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-[#0f2b5c]/20 bg-[#0f2b5c] text-white p-4 shadow-sm flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Estimasi RAB</p>
-                <p className="text-2xl font-bold text-primary mt-1 tabular-nums truncate">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-100/85">
+                  Estimasi RAB
+                </p>
+                <p className="text-2xl font-bold text-white mt-1 font-mono tabular-nums truncate">
                   {formatCurrency(grandTotalCost)}
                 </p>
               </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <Coins className="h-5 w-5" />
+              <div className="h-10 w-10 shrink-0 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-amber-400">
+                <Coins className="h-5 w-5" aria-hidden="true" />
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/25 p-4 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-slate-200/90 dark:border-border bg-white dark:bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Jenis Item Terdaftar</p>
-                <p className="text-2xl font-bold mt-1 tabular-nums">{projectItems.length} Item</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Jenis Item Terdaftar
+                </p>
+                <p className="text-2xl font-bold mt-1 font-mono tabular-nums text-slate-900 dark:text-foreground">
+                  {projectItems.length} Item
+                </p>
               </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-muted flex items-center justify-center text-foreground">
-                <Package className="h-5 w-5" />
+              <div className="h-10 w-10 shrink-0 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200/70 dark:border-blue-800/60 flex items-center justify-center text-primary">
+                <Package className="h-5 w-5" aria-hidden="true" />
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200/85 dark:border-border/70 bg-slate-50/70 dark:bg-muted/25 p-4 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-slate-200/90 dark:border-border bg-white dark:bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-muted-foreground">Total Akumulasi Volume</p>
-                <p className="text-2xl font-bold mt-1 tabular-nums">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Total Akumulasi Volume
+                </p>
+                <p className="text-2xl font-bold mt-1 font-mono tabular-nums text-slate-900 dark:text-foreground">
                   {totalVolume.toLocaleString("id-ID")} Unit
                 </p>
               </div>
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-muted flex items-center justify-center text-foreground">
-                <FileText className="h-5 w-5" />
+              <div className="h-10 w-10 shrink-0 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-[#0f2b5c] dark:text-sky-300">
+                <FileText className="h-5 w-5" aria-hidden="true" />
               </div>
             </div>
           </div>
